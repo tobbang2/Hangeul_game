@@ -1,4 +1,4 @@
-// 음성 안내: 1순위 사전 녹음 음성(audio/pack.bin 묶음) → 2순위 iPad 내장 음성.
+// 음성 안내: 1순위 사전 녹음 음성(audio/pack.mp3 묶음) → 2순위 iPad 내장 음성.
 // 실시간 클라우드 TTS는 쓰지 않는다. (음성 파일은 개발 단계 스크립트로 생성)
 import { audio } from './context';
 import { norm } from './lines';
@@ -69,7 +69,7 @@ class VoiceSystem {
     if (!a || !at) return null;
     let p = this.buffers.get(key);
     if (!p) {
-      this.pack ??= fetch('./audio/pack.bin').then(r => { if (!r.ok) throw new Error('pack'); return r.arrayBuffer(); });
+      this.pack ??= fetch('./audio/pack.mp3').then(r => { if (!r.ok) throw new Error('pack'); return r.arrayBuffer(); });
       p = this.pack.then(buf => a.ctx.decodeAudioData(buf.slice(at[0], at[0] + at[1])));
       p.catch(() => this.buffers.delete(key));
       this.buffers.set(key, p);
