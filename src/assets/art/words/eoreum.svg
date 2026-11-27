@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <defs><clipPath id="clip"><path d="M60 74 L 126 106 L 124 196 L 58 162 Z"  /><path d="M126 106 L 196 80 L 192 168 L 124 196 Z"  /><path d="M60 74 L 130 48 L 196 80 L 126 106 Z"  /></clipPath></defs>
+  <g id="ground"><ellipse cx="120" cy="222" rx="70" ry="7" fill="#3B2A4F" opacity="0.12"/></g>
+  <g id="body" stroke="#3B2A4F" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"><path d="M60 74 L 126 106 L 124 196 L 58 162 Z" fill="#A5D8FF" /><path d="M126 106 L 196 80 L 192 168 L 124 196 Z" fill="#74C0FC" /><path d="M60 74 L 130 48 L 196 80 L 126 106 Z" fill="#E7F5FF" /></g>
+  <g id="shade"><path d="M74 92 L 74 140" fill="none" stroke="#fff" stroke-width="8" opacity=".8"/><path d="M140 124 L 180 108" fill="none" stroke="#fff" stroke-width="6" opacity=".6"/><circle cx="150" cy="70" r="6" fill="#fff" opacity=".8"/></g>
+  <g id="detail" stroke="#3B2A4F" stroke-linecap="round" stroke-linejoin="round" fill="none"></g>
+</svg>

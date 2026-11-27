@@ -19,11 +19,10 @@ export interface StepParams {
 export const STEPS: StepParams[] = [
   { step: 0, level: 'easy',      label: '쉬움',            minSyl: 2, maxSyl: 2, ghost: 'strong',    distractors: 1, distractorKind: 'clear' },
   { step: 1, level: 'normal',    label: '보통',            minSyl: 2, maxSyl: 3, ghost: 'faint',     distractors: 2, distractorKind: 'random' },
-  { step: 2, level: 'challenge', label: '도전 · 첫 글자만', minSyl: 2, maxSyl: 4, ghost: 'firstOnly', distractors: 2, distractorKind: 'similar' },
-  { step: 3, level: 'challenge', label: '도전 · 글자 없음', minSyl: 2, maxSyl: 4, ghost: 'none',      distractors: 3, distractorKind: 'similar' },
+  { step: 2, level: 'challenge', label: '도전 · 첫 글자만', minSyl: 3, maxSyl: 4, ghost: 'firstOnly', distractors: 2, distractorKind: 'similar' },
+  { step: 3, level: 'challenge', label: '도전 · 글자 없음', minSyl: 3, maxSyl: 4, ghost: 'none',      distractors: 3, distractorKind: 'similar' },
 ];
-// 참고: 정식 버전의 도전 단계는 3~4음절 중심이다. 슬라이스는 낱말이 10개뿐이라 2음절도 허용하고,
-//       3~4음절을 우선 출제한다(deck의 prefer 옵션).
+// 도전 단계는 3~4음절만(4차에서 낱말이 늘어 3~4음절 퍼즐 낱말이 충분해짐).
 
 export const LEVEL_NAME: Record<Level, string> = { easy: '쉬움', normal: '보통', challenge: '도전' };
 

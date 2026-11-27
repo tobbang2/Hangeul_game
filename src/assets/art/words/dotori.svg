@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <defs><clipPath id="clip"><path d="M70 104 C 70 160 96 204 120 210 C 144 204 170 160 170 104 Z"  /></clipPath></defs>
+  <g id="ground"><ellipse cx="120" cy="222" rx="46" ry="7" fill="#3B2A4F" opacity="0.12"/></g>
+  <g id="body" stroke="#3B2A4F" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"><path d="M70 104 C 70 160 96 204 120 210 C 144 204 170 160 170 104 Z" fill="#D9A066" /><path d="M60 108 C 56 72 88 52 120 52 C 152 52 184 72 180 108 C 150 120 90 120 60 108 Z" fill="#8B5A3C" /><g class="tube"><path d="M120 54 C 120 42 126 34 134 30" fill="none" stroke="#3B2A4F" stroke-width="18"/><path d="M120 54 C 120 42 126 34 134 30" fill="none" stroke="#8B5A3C" stroke-width="6"/></g></g>
+  <g id="shade"><g clip-path="url(#clip)"><circle cx="190" cy="200" r="80" fill="#3B2A4F" opacity="0.13"/></g><ellipse cx="92" cy="140" rx="6" ry="18" fill="#fff" transform="rotate(10 92 140)" opacity="0.6"/></g>
+  <g id="detail" stroke="#3B2A4F" stroke-linecap="round" stroke-linejoin="round" fill="none"><g stroke-width="3" opacity=".5"><path d="M74 92 l 10 -10 M94 96 l 12 -14 M116 96 l 12 -14 M138 96 l 12 -14 M158 94 l 10 -10 M84 74 l 10 -8 M106 68 l 10 -8 M128 68 l 10 -8 M150 72 l 8 -6" fill="none" /></g></g>
+</svg>

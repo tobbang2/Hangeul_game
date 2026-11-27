@@ -8,7 +8,7 @@ import { L } from '../audio/lines';
 import { WORDS, type WordEntry } from '../content/words';
 import { MATCH_STEPS } from '../engines/match/difficulty';
 import { createMatchRound, type MatchRound } from '../engines/match/round';
-import { createDeck } from '../engines/puzzle/round';
+import { createPicker, type Memory } from '../engines/schedule';
 import type { RoundResult } from '../engines/adaptive';
 import { HintScheduler, DEFAULT_HINTS, FAST_HINTS } from '../engines/hints';
 import { Reward } from '../reward/Reward';
@@ -19,10 +19,12 @@ import './match.css';
 const PASTEL = ['#FFD9E6', '#CFF3E6', '#FFEFB8', '#D6EBFF', '#E8DEFF'];
 type Side = 'L' | 'R';
 interface Line { key: string; wid: string; x1: number; y1: number; x2: number; y2: number; kind: 'ok' | 'bad' }
-interface Props { step: number; fastHints: boolean; paused: boolean; onResult: (r: RoundResult) => void; onHome: () => void }
+interface Props { step: number; fastHints: boolean; paused: boolean; onResult: (r: RoundResult) => void; onHome: () => void; mem: Memory }
 
-export function MatchScreen({ step, fastHints, paused, onResult, onHome }: Props) {
-  const deck = useMemo(() => createDeck<WordEntry>(), []);
+export function MatchScreen({ step, fastHints, paused, onResult, onHome, mem }: Props) {
+  const memRef = useRef(mem);
+  useEffect(() => { memRef.current = mem; }, [mem]);
+  const deck = useMemo(() => createPicker<WordEntry>(() => memRef.current), []);
   const [round, setRound] = useState<MatchRound<WordEntry> | null>(null);
   const [done, setDone] = useState<Set<string>>(() => new Set());
   const [lines, setLines] = useState<Line[]>([]);
@@ -99,8 +101,8 @@ export function MatchScreen({ step, fastHints, paused, onResult, onHome }: Props
       const w = todo[0];
       flash('wave', 3500);
       setPulse([k('L', w.id), k('R', w.id)]);
-      if (r.mode === 'riddle') void Voice.seq([L.riddle(w), L.matchFind(w.text)], 250);
-      else void Voice.say(L.matchFind(w.text));
+      if (r.mode === 'riddle') void Voice.seq([L.riddle(w), ...L.matchFind(w.text)], 250);
+      else void Voice.seq(L.matchFind(w.text), 120);
     } else if (level === 4) {
       const w = todo[0];
       flash('happy', 2000);
@@ -127,7 +129,7 @@ export function MatchScreen({ step, fastHints, paused, onResult, onHome }: Props
     setDone(new Set()); setLines([]); setSel(null); setTarget(null); setWrong([]); setPulse([]); setReward(false); hold('idle');
     setRound(r);
     const intro = r.mode === 'riddle' ? L.matchIntroRiddle : L.matchIntro;
-    Voice.preload([intro, L.matchTapWords, L.together, L.matchRetry, ...L.cheers, ...r.words.flatMap(w => [w.text, L.matchFind(w.text), L.riddle(w)]), L.riddleOpen]);
+    Voice.preload([intro, L.matchTapWords, L.together, L.matchRetry, ...L.cheers, ...r.words.flatMap(w => [...L.matchFind(w.text), L.riddle(w)]), L.riddleOpen]);
     void Voice.say(intro).then(() => { if (!finished.current) hints.start(); });
   }, [step, deck, hints, hold]);
   useEffect(() => { const t = setTimeout(newRound, 700); return () => clearTimeout(t); // eslint-disable-next-line react-hooks/exhaustive-deps

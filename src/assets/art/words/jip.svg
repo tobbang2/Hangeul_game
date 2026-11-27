@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <defs><clipPath id="clip"><rect x="48" y="104" width="144" height="110" rx="6"  /></clipPath></defs>
+  <g id="ground"><ellipse cx="120" cy="222" rx="90" ry="7" fill="#3B2A4F" opacity="0.12"/></g>
+  <g id="body" stroke="#3B2A4F" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"><rect x="150" y="34" width="22" height="50" rx="4" fill="#C68A5A" /><rect x="48" y="104" width="144" height="110" rx="6" fill="#FFF3BF" /><path d="M28 112 L 120 34 L 212 112 Z" fill="#FF6B6B" /><rect x="98" y="150" width="44" height="64" rx="6" fill="#A86B43" /><rect x="62" y="126" width="30" height="30" rx="4" fill="#74C0FC" stroke-width="5"/><rect x="150" y="126" width="30" height="30" rx="4" fill="#74C0FC" stroke-width="5"/><circle cx="132" cy="184" r="4" fill="#FFD43B" stroke-width="3"/></g>
+  <g id="shade"><g clip-path="url(#clip)"><circle cx="220" cy="220" r="90" fill="#3B2A4F" opacity="0.12"/></g></g>
+  <g id="detail" stroke="#3B2A4F" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M77 126 V 156 M62 141 H 92 M165 126 V 156 M150 141 H 180" fill="none" stroke-width="4"/></g>
+</svg>

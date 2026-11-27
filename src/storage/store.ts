@@ -1,10 +1,11 @@
 // 저장소: 설정과 게임별 난이도·기록. 3차부터 IndexedDB(kv 'save')에 저장하고,
 // 1·2차의 localStorage 데이터는 처음 한 번 읽어서 옮긴다. IndexedDB를 못 쓰면 localStorage로 계속한다.
 // schema 버전을 두고, 옛 버전은 읽을 때 새 버전으로 옮긴다(업데이트 후에도 기록 유지).
-import { newAdaptive, type AdaptiveState, type RoundResult } from '../engines/adaptive';
-import { INITIAL_STEP as PUZZLE_START } from '../engines/puzzle/difficulty';
-import { MATCH_INITIAL_STEP } from '../engines/match/difficulty';
+import { newAdaptive, isSmooth, isStruggle, type AdaptiveState, type RoundResult } from '../engines/adaptive';
+import { INITIAL_STEP as PUZZLE_START, STEPS, puzzleSmoothTime } from '../engines/puzzle/difficulty';
+import { MATCH_INITIAL_STEP, MATCH_STEPS, matchSmoothTime } from '../engines/match/difficulty';
 import { kvGet, kvSet } from './idb';
+import { recordWord, outcomeOf, type Memory } from '../engines/schedule';
 
 export type GameId = 'puzzle' | 'match';
 export type DifficultyMode = 'auto' | number;
@@ -18,14 +19,28 @@ export interface Settings {
   difficulty: Record<GameId, DifficultyMode>;
 }
 
-export interface SaveData { schema: 2; settings: Settings; games: Record<GameId, AdaptiveState> }
+/** schema 3(4차): 게임별 낱말 기억(간격 반복) 추가 */
+export interface SaveData { schema: 3; settings: Settings; games: Record<GameId, AdaptiveState>; words: Record<GameId, Memory> }
+type SaveV2 = Omit<SaveData, 'schema' | 'words'> & { schema: 2 };
+
+export const GAME_OPTS = {
+  puzzle: { maxStep: STEPS.length - 1, smoothTime: puzzleSmoothTime },
+  match: { maxStep: MATCH_STEPS.length - 1, smoothTime: matchSmoothTime },
+};
+
+/** 한 판 결과를 낱말 기억에 반영 */
+export function recordRound(mem: Memory, r: RoundResult): Memory {
+  const out = outcomeOf(isSmooth(r, GAME_OPTS[r.game]), isStruggle(r));
+  return r.items.reduce((m, id) => recordWord(m, id, out, r.at), mem);
+}
 
 const KEY = 'hangul-play/v1';   // 키는 그대로 두고 schema로 버전을 구분한다
 
 export const defaultData = (): SaveData => ({
-  schema: 2,
+  schema: 3,
   settings: { voice: true, voiceRate: 0.9, sfx: true, useAudioFiles: true, fastHints: false, difficulty: { puzzle: 'auto', match: 'auto' } },
   games: { puzzle: newAdaptive(PUZZLE_START), match: newAdaptive(MATCH_INITIAL_STEP) },
+  words: { puzzle: {}, match: {} },
 });
 
 /* ---------- 마이그레이션 ---------- */
@@ -37,24 +52,34 @@ interface V1 {
 
 export function migrate(raw: unknown, sylOf: (id: string) => number): SaveData {
   const def = defaultData();
-  const d = raw as { schema?: number };
+  let d = raw as { schema?: number } | null;
   if (d?.schema === 1) {
-    const v = raw as V1;
-    return {
+    const v = d as V1;
+    d = {
       schema: 2,
       settings: { ...def.settings, ...v.settings, difficulty: { puzzle: v.settings.difficulty ?? 'auto', match: 'auto' } },
       games: {
         puzzle: { ...v.puzzle, history: v.puzzle.history.map(({ wordId, ...h }) => ({ ...h, game: 'puzzle', items: [wordId], size: sylOf(wordId) })) },
         match: def.games.match,
       },
-    };
+    } as SaveV2;
   }
   if (d?.schema === 2) {
-    const v = raw as SaveData;
+    // 2 → 3: 지난 기록을 다시 읽어 낱말 기억을 만든다(이미 익힌 낱말을 처음부터 다시 내지 않게)
+    const v = d as SaveV2;
+    const games = { puzzle: { ...def.games.puzzle, ...v.games?.puzzle }, match: { ...def.games.match, ...v.games?.match } };
+    d = {
+      ...v, schema: 3, games,
+      words: { puzzle: games.puzzle.history.reduce(recordRound, {}), match: games.match.history.reduce(recordRound, {}) },
+    } as SaveData;
+  }
+  if (d?.schema === 3) {
+    const v = d as SaveData;
     return {
       ...def, ...v,
       settings: { ...def.settings, ...v.settings, difficulty: { ...def.settings.difficulty, ...v.settings?.difficulty } },
       games: { puzzle: { ...def.games.puzzle, ...v.games?.puzzle }, match: { ...def.games.match, ...v.games?.match } },
+      words: { puzzle: { ...v.words?.puzzle }, match: { ...v.words?.match } },
     };
   }
   return def;

@@ -10,19 +10,13 @@ import { Voice } from './audio/voice';
 import { Sfx, setSfxEnabled } from './audio/sfx';
 import { unlockAudio } from './audio/context';
 import { L } from './audio/lines';
-import { load, save, flush, defaultData, type SaveData, type Settings, type GameId } from './storage/store';
+import { load, save, flush, defaultData, recordRound, GAME_OPTS, type SaveData, type Settings } from './storage/store';
 import { persist } from './storage/idb';
 import type { ArtworkRec } from './storage/artworks';
-import { updateAdaptive, type RoundResult, type AdaptiveOpts } from './engines/adaptive';
-import { STEPS, puzzleSmoothTime } from './engines/puzzle/difficulty';
-import { MATCH_STEPS, matchSmoothTime } from './engines/match/difficulty';
+import { updateAdaptive, type RoundResult } from './engines/adaptive';
 import { WORDS, wordInfo } from './content/words';
 
 const sylOf = (id: string) => { const w = WORDS.find(x => x.id === id); return w ? wordInfo(w).count : 2; };
-const GAME_OPTS: Record<GameId, AdaptiveOpts> = {
-  puzzle: { maxStep: STEPS.length - 1, smoothTime: puzzleSmoothTime },
-  match: { maxStep: MATCH_STEPS.length - 1, smoothTime: matchSmoothTime },
-};
 
 type ScreenId = 'start' | 'home' | Room;
 
@@ -48,13 +42,13 @@ export default function App() {
     if (loaded.current) save(data);   // 불러오기 전 기본값으로 덮어쓰지 않게
   }, [data]);
 
-  const stepOf = (g: GameId) => { const m = data.settings.difficulty[g]; return m === 'auto' ? data.games[g].step : m; };
+  const stepOf = (g: 'puzzle' | 'match') => { const m = data.settings.difficulty[g]; return m === 'auto' ? data.games[g].step : m; };
   const onResult = (r: RoundResult) => setData(d => {
     const g = r.game, st = d.games[g];
     const next = d.settings.difficulty[g] === 'auto'
       ? updateAdaptive(st, r, GAME_OPTS[g])
       : { ...st, history: [...st.history, r].slice(-300) };
-    return { ...d, games: { ...d.games, [g]: next } };
+    return { ...d, games: { ...d.games, [g]: next }, words: { ...d.words, [g]: recordRound(d.words[g], r) } };
   });
   const onSettings = (s: Partial<Settings>) => setData(d => ({ ...d, settings: { ...d.settings, ...s } }));
   const goHome = () => { setResume(null); setScreen('home'); setTimeout(() => void Voice.say(L.homeBack), 250); };
@@ -67,8 +61,8 @@ export default function App() {
         void Voice.seq([L.greet, L.homeAsk], 250);
       }} />}
       {screen === 'home' && <HomeScreen onEnter={r => setScreen(r)} onOpenParent={() => { Voice.stop(); setParent(true); }} />}
-      {screen === 'puzzle' && <PuzzleScreen step={stepOf('puzzle')} {...game} />}
-      {screen === 'match' && <MatchScreen step={stepOf('match')} {...game} />}
+      {screen === 'puzzle' && <PuzzleScreen step={stepOf('puzzle')} mem={data.words.puzzle} {...game} />}
+      {screen === 'match' && <MatchScreen step={stepOf('match')} mem={data.words.match} {...game} />}
       {screen === 'color' && <ColoringScreen key={resume?.id ?? 'new'} resume={resume} onHome={goHome} />}
       {screen === 'gallery' && <GalleryScreen onHome={goHome} onColor={() => setScreen('color')}
         onResume={a => { setResume(a); setScreen('color'); }} />}

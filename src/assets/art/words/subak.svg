@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <defs><clipPath id="clip"><circle cx="104" cy="116" r="76"  /></clipPath></defs>
+  <g id="ground"><ellipse cx="120" cy="222" rx="80" ry="7" fill="#3B2A4F" opacity="0.12"/></g>
+  <g id="body" stroke="#3B2A4F" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"><circle cx="104" cy="116" r="76" fill="#51CF66" /><path d="M118 196 L 222 196 C 222 150 196 128 170 128 C 144 128 118 150 118 196 Z" fill="#FF6B6B" /><path d="M118 196 L 222 196" fill="none" stroke="#40C057" stroke-width="14"/><path d="M110 202 L 230 202" fill="none" stroke-width="6"/></g>
+  <g id="shade"><g clip-path="url(#clip)"><g fill="none" stroke="#2B8A3E" stroke-width="9" stroke-linejoin="round"><path d="M64 50 l 8 14 l -8 14 l 8 14 l -8 14 l 8 14 l -8 14 l 8 14 l -8 14 M104 40 l 8 14 l -8 14 l 8 14 l -8 14 l 8 14 l -8 14 l 8 14 l -8 14 l 8 14 l -8 14 l 8 14 M144 50 l 8 14 l -8 14 l 8 14 l -8 14 l 8 14 l -8 14 l 8 14" fill="none" /></g><circle cx="170" cy="190" r="80" fill="#3B2A4F" opacity="0.13"/></g><ellipse cx="64" cy="80" rx="8" ry="16" fill="#fff" transform="rotate(35 64 80)" opacity="0.6"/></g>
+  <g id="detail" stroke="#3B2A4F" stroke-linecap="round" stroke-linejoin="round" fill="none"><g fill="#3B2A4F" stroke="none"><ellipse cx="150" cy="172" rx="3" ry="5" fill="#3B2A4F" /><ellipse cx="170" cy="160" rx="3" ry="5" fill="#3B2A4F" /><ellipse cx="190" cy="172" rx="3" ry="5" fill="#3B2A4F" /><ellipse cx="172" cy="182" rx="3" ry="5" fill="#3B2A4F" /></g></g>
+</svg>

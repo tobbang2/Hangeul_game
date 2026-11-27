@@ -5,8 +5,9 @@ import { STEPS } from '../engines/puzzle/difficulty';
 import { MATCH_STEPS } from '../engines/match/difficulty';
 import { WORDS } from '../content/words';
 import { Voice } from '../audio/voice';
-import { L } from '../audio/lines';
+import { L, puzzleWords } from '../audio/lines';
 import { ArtPanel } from './ArtPanel';
+import { boxCounts, SCHEDULE } from '../engines/schedule';
 import './parent.css';
 
 const LABELS: Record<GameId, string[]> = { puzzle: STEPS.map(s => s.label), match: MATCH_STEPS.map(s => s.label) };
@@ -49,6 +50,7 @@ function GameSection({ g, data, onSettings }: { g: GameId; data: SaveData; onSet
             ))}</tbody>
           </table>
         ) : <p className="p-note">아직 기록이 없어요.</p>}
+        <WordSection g={g} data={data} />
         {st.changes.length > 0 && (
           <>
             <h4>난이도 변경 이력</h4>
@@ -58,6 +60,24 @@ function GameSection({ g, data, onSettings }: { g: GameId; data: SaveData; onSet
           </>
         )}
       </section>
+    </>
+  );
+}
+
+const BOX_NAMES = ['아직 안 나옴', '배우는 중', '익숙해지는 중', '', '', '익숙함'];
+/** 낱말 익힘 현황(간격 반복 상자). 상자 2~4는 "익숙해지는 중"으로 묶어 보여 준다. */
+function WordSection({ g, data }: { g: GameId; data: SaveData }) {
+  const mem = data.words[g];
+  const total = g === 'puzzle' ? puzzleWords(WORDS).length : WORDS.filter(w => w.games.match).length;
+  const c = boxCounts(mem, total);
+  const rows = [[BOX_NAMES[0], c[0]], [BOX_NAMES[1], c[1]], [BOX_NAMES[2], c[2] + c[3] + c[4]], [BOX_NAMES[5], c[5]]] as const;
+  const learning = Object.entries(mem).filter(([, m]) => m.box === 1).sort((a, b) => b[1].last - a[1].last).slice(0, 12).map(([id]) => nameOf(id));
+  return (
+    <>
+      <h4>낱말 익힘</h4>
+      <div className="p-boxes">{rows.map(([n, v]) => <div key={n}><b>{v}</b><span>{n}</span></div>)}</div>
+      {learning.length > 0 && <p className="p-note">다시 연습하는 낱말: {learning.join(', ')}</p>}
+      <p className="p-note">순조롭게 풀면 다음 출제 간격이 10분 → 1일 → 3일 → 7일 → 21일로 늘고, 어려워하면 10분 뒤 다시 나와요. 새 낱말은 약 {Math.round(SCHEDULE.newRatio * 100)}% 비율로 섞고, 배우는 중인 낱말이 {SCHEDULE.maxLearning}개를 넘으면 잠시 멈춰요.</p>
     </>
   );
 }
@@ -73,7 +93,7 @@ export function ParentPanel({ data, onSettings, onReset, onClose, sylOf, onImpor
     <div className="panel-wrap" role="dialog" aria-label="보호자 설정">
       <div className="panel scrollable">
         <header className="panel-head">
-          <h2>보호자 설정 <small>3차 시험판</small></h2>
+          <h2>보호자 설정 <small>4차 시험판</small></h2>
           <button type="button" className="p-btn primary" onClick={onClose}>닫기</button>
         </header>
 

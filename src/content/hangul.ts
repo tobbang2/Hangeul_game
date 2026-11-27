@@ -73,3 +73,31 @@ export function clearlyDifferent(a: string, b: string): boolean {
   if (!x || !y) return a !== b;
   return x.l !== y.l && x.v !== y.v;
 }
+
+/* ---------- 이어 읽을 때 소리가 바뀌는가 ----------
+   퍼즐은 음절을 하나씩 읽어 주므로, 낱말 전체 소리와 음절 소리가 다르면 헷갈린다.
+   규칙으로 알 수 있는 변화만 찾는다(사이시옷 소리 같은 건 낱말 표에 사람이 적는다). */
+// 종성 인덱스 묶음(대표음)
+const T_K = new Set([1, 2, 3, 9, 24]);          // ㄱ ㄲ ㄳ ㄺ ㅋ → [ㄱ]
+const T_T = new Set([7, 19, 20, 22, 23, 25, 27]); // ㄷ ㅅ ㅆ ㅈ ㅊ ㅌ ㅎ → [ㄷ]
+const T_P = new Set([17, 18, 26, 11, 14]);      // ㅂ ㅄ ㅍ ㄼ ㄿ → [ㅂ]
+const L_TENSE = new Set([0, 3, 7, 9, 12]);      // ㄱ ㄷ ㅂ ㅅ ㅈ → 된소리
+const L_NASAL = new Set([2, 6]);                // ㄴ ㅁ
+
+/** 규칙으로 찾은 소리 변화 이유(없으면 빈 배열). verb=동사·형용사(어간 ㄴ·ㅁ + 다 → 된소리) */
+export function soundChanges(word: string, verb = false): string[] {
+  const s = syllables(word), why: string[] = [];
+  for (let i = 0; i + 1 < s.length; i++) {
+    const a = decompose(s[i]), b = decompose(s[i + 1]);
+    if (!a || !b || a.t === 0) continue;
+    const { t } = a, { l } = b;
+    if (l === 11 && t !== 21) why.push(`${s[i]}${s[i + 1]} 연음`);
+    else if ((T_K.has(t) || T_T.has(t) || T_P.has(t)) && L_TENSE.has(l)) why.push(`${s[i]}${s[i + 1]} 된소리`);
+    else if ((T_K.has(t) || T_T.has(t) || T_P.has(t)) && L_NASAL.has(l)) why.push(`${s[i]}${s[i + 1]} 콧소리`);
+    else if ((T_K.has(t) || T_P.has(t) || t === 22) && l === 18) why.push(`${s[i]}${s[i + 1]} 거센소리`);
+    else if ((t === 4 && l === 5) || (t === 8 && l === 2)) why.push(`${s[i]}${s[i + 1]} 흐름소리`);
+    else if ((t === 16 || t === 21 || T_K.has(t) || T_P.has(t)) && l === 5) why.push(`${s[i]}${s[i + 1]} ㄹ→ㄴ`);
+    else if (verb && i + 2 === s.length && s[i + 1] === '다' && (t === 4 || t === 16 || t === 5 || t === 10)) why.push(`${s[i]}다 된소리`);
+  }
+  return why;
+}

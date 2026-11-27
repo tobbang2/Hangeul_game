@@ -8,5 +8,6 @@ export default defineConfig({
   plugins: [react()],
   build: {
     assetsInlineLimit: (file: string) => (file.endsWith('.svg') ? true : undefined),
+    chunkSizeWarningLimit: 1500,   // 낱말 그림 205장이 data URI로 들어가 1MB 가까이 됨(gzip 약 180KB)
   },
 });

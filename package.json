@@ -14,7 +14,8 @@
     "audio:voices": "tsx scripts/gen-audio.ts --voices",
     "audio:sample": "tsx scripts/gen-audio.ts --sample",
     "voice-helper": "tsx scripts/build-voice-helper.ts",
-    "audio:pack": "tsx scripts/pack-audio.ts"
+    "audio:pack": "tsx scripts/pack-audio.ts",
+    "validate": "tsx scripts/validate-content.ts"
   },
   "dependencies": {
     "react": "^19.3.1",

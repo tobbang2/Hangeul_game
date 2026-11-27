@@ -98,7 +98,7 @@ export function ColoringScreen({ resume, onHome }: Props) {
     state.current = { done: false, almostSaid: false, lastCheck: 0, artId, cleared: null };
     setWord(next); setReward(false); setShine(false); hold('idle');
     requestAnimationFrame(() => void setup(next, strokes ?? [], prev));
-    void Voice.say(next.id === NAME_ITEM.id ? L.colorName : L.colorIntro(next.text));
+    void (next.id === NAME_ITEM.id ? Voice.say(L.colorName) : Voice.seq(L.colorIntro(next.text), 120));
   }, [deck, setup, hold]);
 
   useEffect(() => {
@@ -199,8 +199,9 @@ export function ColoringScreen({ resume, onHome }: Props) {
   };
   useEffect(() => () => clearInterval(dwellT.current), []);
   const pickColor = (i: number) => {
-    setPreset(i); Sfx.pop();
-    const n = toneName(PRESETS[i], tone); lastToneName.current = n; void Voice.say(n);
+    // 동그라미를 고르면 슬라이더는 가운데(기본색)로 돌아간다: 고른 동그라미 색 = 칠해지는 색이라 헷갈리지 않게
+    setPreset(i); setTone(TONE_BASE); Sfx.pop();
+    const n = toneName(PRESETS[i], TONE_BASE); lastToneName.current = n; void Voice.say(n);
     if (tool === 'ribbon') setTool('draw');   // 무지개는 색을 쓰지 않으므로, 색을 고르면 그리기 도구로
   };
   const releaseTone = (t: number) => {

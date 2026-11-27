@@ -25,9 +25,13 @@ export function distinct(a: WordData, b: WordData): boolean {
   return a.category !== b.category && first(a) !== first(b) && !soundsSimilar(first(a), first(b));
 }
 
+/** 한 판에 함께 낼 수 있는가: 같은 표기(배·배) 금지, 강아지 연기 그림은 한 판에 하나만(그림끼리 헷갈림 방지) */
+export const compatible = (out: WordData[], w: WordData) =>
+  !out.some(o => o.text === w.text) && !(w.scene === 'dog' && out.some(o => o.scene === 'dog'));
+
 export function pickPairs<W extends WordData>(pool: W[], s: MatchStep, take: () => W, rng: Rng = Math.random): W[] {
   const out: W[] = [];
-  const ok = (w: W) => !out.includes(w) && (
+  const ok = (w: W) => !out.includes(w) && compatible(out, w) && (
     s.select === 'distinct' ? out.every(o => distinct(o, w)) :
     s.select === 'distinctFirst' ? out.every(o => first(o) !== first(w)) : true);
 
@@ -36,16 +40,16 @@ export function pickPairs<W extends WordData>(pool: W[], s: MatchStep, take: () 
     const seed = take();
     out.push(seed);
     const near = shuffle(pool.filter(w => w !== seed && confusable(seed, w)), rng);
-    for (const w of near) { if (out.length >= s.pairs) break; out.push(w); }
+    for (const w of near) { if (out.length >= s.pairs) break; if (compatible(out, w)) out.push(w); }
     // 뽑힌 낱말들과 헷갈리는 것 → 그 외 순서로 채움
     const rest = shuffle(pool.filter(w => !out.includes(w)), rng).sort((a, b) => Number(out.some(o => confusable(o, b))) - Number(out.some(o => confusable(o, a))));
-    for (const w of rest) { if (out.length >= s.pairs) break; out.push(w); }
+    for (const w of rest) { if (out.length >= s.pairs) break; if (compatible(out, w)) out.push(w); }
     return out;
   }
   let guard = 0;
   while (out.length < s.pairs && guard++ < 200) { const w = take(); if (ok(w)) out.push(w); }
   // 조건을 다 못 채우면(낱말이 적을 때) 겹치지만 않게 채움
-  for (const w of shuffle(pool, rng)) { if (out.length >= s.pairs) break; if (!out.includes(w)) out.push(w); }
+  for (const w of shuffle(pool, rng)) { if (out.length >= s.pairs) break; if (!out.includes(w) && compatible(out, w)) out.push(w); }
   return out;
 }
 

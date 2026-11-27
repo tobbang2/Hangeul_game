@@ -4,7 +4,7 @@ import type { WordEntry } from './words';
 import { NAME } from '../audio/lines';
 
 export const NAME_ITEM: WordEntry = {
-  id: 'special-name', text: NAME, pos: 'noun', category: 'concept', art: dog, assetStatus: 'draft',
+  id: 'special-name', text: NAME, pos: 'noun', category: 'concept', tier: 'core', art: dog, assetStatus: 'draft',
   meaning: `세상에 하나뿐인 ${NAME} 이름이야!`, pronunciationMatches: true,
   games: { coloring: true, puzzle: false, match: false },
 };

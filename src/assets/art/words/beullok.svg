@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <defs></defs>
+  <g id="ground"><ellipse cx="120" cy="222" rx="84" ry="7" fill="#3B2A4F" opacity="0.12"/></g>
+  <g id="body" stroke="#3B2A4F" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"><rect x="40" y="172" width="160" height="40" rx="6" fill="#FF6B6B" /><rect x="50" y="160" width="20" height="14" rx="4" fill="#FF6B6B" stroke-width="5"/><rect x="86" y="160" width="20" height="14" rx="4" fill="#FF6B6B" stroke-width="5"/><rect x="122" y="160" width="20" height="14" rx="4" fill="#FF6B6B" stroke-width="5"/><rect x="158" y="160" width="20" height="14" rx="4" fill="#FF6B6B" stroke-width="5"/><rect x="58" y="120" width="124" height="40" rx="6" fill="#74C0FC" /><rect x="68" y="108" width="20" height="14" rx="4" fill="#74C0FC" stroke-width="5"/><rect x="104" y="108" width="20" height="14" rx="4" fill="#74C0FC" stroke-width="5"/><rect x="140" y="108" width="20" height="14" rx="4" fill="#74C0FC" stroke-width="5"/><rect x="80" y="68" width="80" height="40" rx="6" fill="#FFD43B" /><rect x="90" y="56" width="20" height="14" rx="4" fill="#FFD43B" stroke-width="5"/><rect x="126" y="56" width="20" height="14" rx="4" fill="#FFD43B" stroke-width="5"/><rect x="94" y="16" width="52" height="40" rx="6" fill="#69DB7C" /><rect x="104" y="4" width="20" height="14" rx="4" fill="#69DB7C" stroke-width="5"/></g>
+  <g id="shade"></g>
+  <g id="detail" stroke="#3B2A4F" stroke-linecap="round" stroke-linejoin="round" fill="none"></g>
+</svg>

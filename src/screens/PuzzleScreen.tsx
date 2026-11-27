@@ -6,8 +6,9 @@ import { Sfx } from '../audio/sfx';
 import { WORDS, wordInfo, type WordEntry } from '../content/words';
 import { syllables } from '../content/hangul';
 import { STEPS } from '../engines/puzzle/difficulty';
-import { L } from '../audio/lines';
-import { createRound, createDeck, shuffle, type PuzzleRound, type Tile } from '../engines/puzzle/round';
+import { L, puzzleWords } from '../audio/lines';
+import { createRound, shuffle, type PuzzleRound, type Tile } from '../engines/puzzle/round';
+import { createPicker, type Memory } from '../engines/schedule';
 import type { RoundResult } from '../engines/adaptive';
 import { HintScheduler, DEFAULT_HINTS, FAST_HINTS } from '../engines/hints';
 import { Reward } from '../reward/Reward';
@@ -15,7 +16,7 @@ import { GameBar } from '../ui/GameBar';
 import './puzzle.css';
 
 const TILE_COLORS = ['#FFD9E6', '#CFF3E6', '#FFEFB8', '#D6EBFF', '#E8DEFF', '#FFE0CC', '#E2F5C8'];
-const ALL_SYLLABLES = Array.from(new Set(WORDS.flatMap(w => syllables(w.text))));
+const ALL_SYLLABLES = Array.from(new Set(puzzleWords(WORDS).flatMap(w => syllables(w.text))));
 
 interface Pos { x: number; y: number }   // 자석판(트레이) 안의 % 위치
 interface Props {
@@ -24,10 +25,13 @@ interface Props {
   paused: boolean;
   onResult: (r: RoundResult) => void;
   onHome: () => void;
+  mem: Memory;            // 이 게임의 낱말 기억(간격 반복)
 }
 
-export function PuzzleScreen({ step, fastHints, paused, onResult, onHome }: Props) {
-  const deck = useMemo(() => createDeck<WordEntry>(), []);
+export function PuzzleScreen({ step, fastHints, paused, onResult, onHome, mem }: Props) {
+  const memRef = useRef(mem);
+  useEffect(() => { memRef.current = mem; }, [mem]);
+  const deck = useMemo(() => createPicker<WordEntry>(() => memRef.current), []);
   const [round, setRound] = useState<PuzzleRound<WordEntry> | null>(null);
   const [placed, setPlaced] = useState<Record<number, string>>({});
   const [pos, setPos] = useState<Record<string, Pos>>({});
@@ -74,7 +78,7 @@ export function PuzzleScreen({ step, fastHints, paused, onResult, onHome }: Prop
     Sfx.hint();
     if (level === 1) {
       flashMood('think', 2600);
-      void Voice.say(L.puzzleWhere(r.word.text));
+      void Voice.seq(L.puzzleWhere(r.word.text), 120);
     } else if (level === 2) {
       flashMood('think', 4000);
       for (const s of r.slots) {
@@ -143,8 +147,7 @@ export function PuzzleScreen({ step, fastHints, paused, onResult, onHome }: Prop
   const newRound = useCallback(() => {
     const p = STEPS[step];
     const pool = WORDS.filter(w => w.games.puzzle && w.pronunciationMatches && wordInfo(w).count >= p.minSyl && wordInfo(w).count <= p.maxSyl);
-    const prefer = p.level === 'challenge' ? (w: WordEntry) => wordInfo(w).count >= 3 : undefined;
-    const word = deck.take(pool, prefer);
+    const word = deck.take(pool);
     const r = createRound(word, p, Math.random, ALL_SYLLABLES);
     doneRef.current = false;
     clearHintUi();
@@ -152,8 +155,8 @@ export function PuzzleScreen({ step, fastHints, paused, onResult, onHome }: Prop
     stats.current = { start: performance.now(), wrong: 0, listens: 0, firstPick: undefined, wrongRow: 0 };
     setPlaced({}); setPos({}); setHot(null); setDragId(null); setSettled(new Set()); setShake(null); setWave(false); setReward(false); holdMood('idle');
     setRound(r);
-    Voice.preload([L.puzzleIntro(word.text), L.puzzleWhere(word.text), word.text, word.meaning, L.hereThis, L.together, L.otherPlace, ...L.cheers, ...r.tiles.map(t => t.syllable)]);
-    void Voice.say(L.puzzleIntro(word.text)).then(() => { if (!doneRef.current) hints.start(); });
+    Voice.preload([...L.puzzleIntro(word.text), ...L.puzzleWhere(word.text), word.meaning, L.hereThis, L.together, L.otherPlace, ...L.cheers, ...r.tiles.map(t => t.syllable)]);
+    void Voice.seq(L.puzzleIntro(word.text), 120).then(() => { if (!doneRef.current) hints.start(); });
   }, [step, deck, hints, holdMood]);
 
   useEffect(() => { const t = setTimeout(newRound, 700); /* 방 이름을 말한 뒤 첫 판 */ return () => clearTimeout(t); // eslint-disable-next-line react-hooks/exhaustive-deps

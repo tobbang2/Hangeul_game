@@ -22,8 +22,9 @@ export const L = {
   dogHello: [`멍멍! ${NAME}야, 반가워!`, '같이 놀자 멍!', `${NAME}야, 나 여기 있어!`],
 
   // 자석 퍼즐
-  puzzleIntro: (w: string) => `${w}! 글자 자석을 붙여 볼까?`,
-  puzzleWhere: (w: string) => `${w}! 어디에 붙일까?`,
+  // 낱말 + 공통 꼬리 문장을 이어서 들려준다(낱말 200개 × 문장마다 따로 녹음하지 않게)
+  puzzleIntro: (w: string) => [w, '글자 자석을 붙여 볼까?'],
+  puzzleWhere: (w: string) => [w, '어디에 붙일까?'],
   hereThis: '여기에 붙여 볼까?',
   together: '같이 해 볼까?',
   otherPlace: '음, 다른 자리일까?',
@@ -32,14 +33,14 @@ export const L = {
   matchIntro: '그림이랑 글자를 쭉 이어 볼까?',
   matchIntroRiddle: '수수께끼를 듣고, 맞는 글자랑 이어 볼까?',
   matchTapWords: '글자를 누르면 소리가 나!',
-  matchFind: (w: string) => `${w}${topic(w)} 어디 있을까?`,
+  matchFind: (w: string) => [w, '어디 있을까?'],
   riddleOpen: '수수께끼!',
   riddle: (w: WordData) => (w.riddle ?? []).join(' '),
   matchRetry: '어? 다시 한번 들어 볼까?',
   ding: '딩동댕!',
 
   // 색칠
-  colorIntro: (w: string) => `${w}! 예쁘게 색칠해 볼까?`,
+  colorIntro: (w: string) => [w, '예쁘게 색칠해 볼까?'],
   colorName: `${NAME}! 예쁘게 색칠해 볼까?`,
   colorAlmost: '와, 거의 다 칠했어!',
   colorMore: '조금만 더 칠하면 완성이야!',
@@ -57,9 +58,12 @@ export const L = {
   test: ['가방', '가', '방', `${NAME}야, 안녕!`],
 };
 
+/** 퍼즐에 나오는 낱말(발음 일치, 2음절 이상). 퍼즐 화면과 녹음 목록이 같은 기준을 쓴다. */
+export const puzzleWords = <W extends WordData>(words: W[]) => words.filter(w => w.games.puzzle && w.pronunciationMatches && syllables(w.text).length >= 2);
+
 /** 퍼즐에서 소리가 날 수 있는 모든 음절: 낱말 음절 + 기본 방해 글자 + 비슷한 소리 글자 */
 export function puzzleSyllables(words: WordData[]): string[] {
-  const own = new Set(words.flatMap(w => syllables(w.text)));
+  const own = new Set(puzzleWords(words).flatMap(w => syllables(w.text)));
   const out = new Set([...own, ...BASIC]);
   own.forEach(s => similarSyllables(s).forEach(x => KS2350.has(x.s) && out.add(x.s)));
   return [...out];
@@ -72,16 +76,13 @@ export function allLines(words: WordData[]): { kind: string; text: string }[] {
   [L.greet, L.homeAsk, L.homeBack, L.roomPuzzle, L.roomMatch, ...L.dogHello].forEach(t => add('안내', t));
   [L.roomColor, L.roomGallery].forEach(t => add('안내', t));
   [L.hereThis, L.together, L.otherPlace].forEach(t => add('퍼즐', t));
+  [L.puzzleIntro('')[1], L.puzzleWhere('')[1], L.matchFind('')[1], L.colorIntro('')[1]].forEach(t => add('낱말 꼬리', t));
   [`세상에 하나뿐인 ${NAME} 이름이야!`, NAME, L.colorName, L.colorAlmost, L.colorMore, L.colorSaved, L.undo, L.galleryIntro, L.galleryEmpty, ...L.colors, ...L.toolNames].forEach(t => add('색칠', t));
   [L.matchIntro, L.matchIntroRiddle, L.matchTapWords, L.riddleOpen, L.matchRetry, L.ding].forEach(t => add('짝 맞추기', t));
   L.cheers.forEach(t => add('칭찬', t));
   L.test.forEach(t => add('테스트', t));
   for (const w of words) {
     add('낱말', w.text);
-    add('낱말 문장', L.puzzleIntro(w.text));
-    add('낱말 문장', L.puzzleWhere(w.text));
-    add('낱말 문장', L.matchFind(w.text));
-    add('낱말 문장', L.colorIntro(w.text));
     add('뜻', w.meaning);
     add('수수께끼', L.riddle(w));
   }
