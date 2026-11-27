@@ -9,10 +9,6 @@
 .tool-btn { width: 74px; height: 74px; display: grid; place-items: center; }
 .tool-btn svg { width: 40px; height: 40px; }
 .tool-btn:disabled { opacity: .4; }
-.done-btn { width: 84px; height: 74px; display: none; place-items: center; background: var(--ok); color: #fff; animation: pop-in .4s cubic-bezier(.3, 1.6, .5, 1); }
-.done-btn.show { display: grid; }
-.done-btn svg { width: 44px; height: 44px; }
-
 .cstage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
 .cwrap {
   position: relative; box-sizing: content-box; border: 5px solid var(--ink); border-radius: 30px; overflow: hidden; touch-action: none;
@@ -22,33 +18,46 @@
 .cwrap.shine { animation: c-shine .9s ease-out; }
 @keyframes c-shine { 0% { box-shadow: 0 8px 0 #3B2A4F59, 0 0 0 0 #FFC93C; } 50% { box-shadow: 0 8px 0 #3B2A4F59, 0 0 0 22px #FFC93Caa; } 100% { box-shadow: 0 8px 0 #3B2A4F59, 0 0 0 40px #FFC93C00; } }
 
-.dock { flex: 0 0 auto; display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 12px; align-items: center; }
-.cdog { width: 104px; cursor: pointer; }
-.fx { display: flex; gap: 10px; }
-.fxb { width: 88px; height: 100px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 17px; }
-.fxb.sel { background: var(--sun); transform: translateY(4px); box-shadow: 0 2px 0 var(--ink); }
-.fxb .sw { width: 46px; height: 46px; border-radius: 50%; border: 3px solid var(--ink); display: grid; place-items: center; font-size: 22px; color: #fff; }
-.sw-crayon { background: repeating-linear-gradient(45deg, var(--cur) 0 4px, color-mix(in srgb, var(--cur) 60%, #fff) 4px 7px); }
-.sw-sparkle { background: radial-gradient(circle at 70% 30%, #fff 0 10%, transparent 12%), var(--cur); }
-.sw-rainbow { background: conic-gradient(#FF4757, #FF9F43, #FFD93D, #2ECC71, #5BC0FF, #9B59F6, #FF4757); }
-.sw-gloss { background: radial-gradient(circle at 34% 30%, #fff 0 14%, color-mix(in srgb, var(--cur) 55%, #fff) 30%, var(--cur) 62%, color-mix(in srgb, var(--cur) 80%, #000) 100%); }
-.palette { display: flex; align-items: center; gap: 6px; min-width: 0; background: #fff; border: 4px solid var(--ink); border-radius: 999px; padding: 4px 6px; }
-.pal-arrow { flex: 0 0 auto; width: 56px; height: 56px; border-radius: 50%; background: var(--lilac); font-size: 24px; color: #fff; border: 3px solid var(--ink); display: grid; place-items: center; }
-.pal-arrow:active { transform: scale(.92); }
-.swatches { flex: 1; min-width: 0; display: flex; gap: 14px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x proximity; touch-action: pan-x; padding: 12px 10px; scrollbar-width: none; overscroll-behavior-x: contain; }
-.swatches::-webkit-scrollbar { display: none; }
-.swatch { flex: 0 0 auto; width: 72px; height: 72px; border-radius: 50%; border: 4px solid var(--ink); scroll-snap-align: center; transition: transform .12s;
-  box-shadow: inset -6px -8px 0 rgba(0,0,0,.12), inset 6px 6px 0 rgba(255,255,255,.35); }
-.swatch.sel { transform: scale(1.1); box-shadow: inset -6px -8px 0 rgba(0,0,0,.12), inset 6px 6px 0 rgba(255,255,255,.35), 0 0 0 4px #fff, 0 0 0 8px var(--ink); }
+.coloring .cbody {
+  flex: 1; min-height: 0; display: grid; gap: 12px;
+  grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas: "stage pal" "tools pal";
+}
+.cstage { grid-area: stage; }
+
+/* 도구: 실제 엔진으로 그린 미리보기 + 이름 */
+.tools { grid-area: tools; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.cdog { width: 72px; cursor: pointer; }
+.tool-row, .var-row { display: flex; gap: 8px; }
+.tprev { display: block; border-radius: 10px; }
+.tb { width: 88px; height: 94px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 15px; padding: 0; }
+.tb .tprev { width: 72px; height: 32px; border: 2px solid #3B2A4F33; }
+.tb.sel { background: var(--sun); transform: translateY(4px); box-shadow: 0 2px 0 var(--ink); }
+.var-row { padding: 6px; background: #ffffffb0; border: 3px dashed #9C86C4; border-radius: 22px; }
+.vb { width: 70px; height: 78px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-radius: 16px; border: 3px solid transparent; background: #fff; font-size: 14px; }
+.vb .tprev { width: 58px; height: 26px; }
+.vb.sel { border-color: var(--ink); background: #FFF1B8; }
+
+/* 색: 줄마다 연한·기본·진한 */
+.palette {
+  grid-area: pal; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; overflow-x: hidden; touch-action: pan-y;
+  -webkit-overflow-scrolling: touch; overscroll-behavior: contain; scrollbar-width: none;
+  background: #fff; border: 4px solid var(--ink); border-radius: 26px; padding: 10px;
+}
+.palette::-webkit-scrollbar { display: none; }
+.hue { display: flex; gap: 6px; }
+.swatch {
+  flex: 0 0 auto; width: 52px; height: 52px; border-radius: 50%; border: 3px solid var(--ink); background: var(--sw); transition: transform .12s;
+  box-shadow: inset -5px -6px 0 rgba(0,0,0,.12), inset 5px 5px 0 rgba(255,255,255,.35);
+}
+.swatch.white { box-shadow: inset -5px -6px 0 rgba(0,0,0,.08); }
+.swatch.metal { background: linear-gradient(135deg, #ffffffcc 0 18%, transparent 38%, #ffffff55 55%, transparent 70%), var(--sw); }
+.swatch.sel { transform: scale(1.12); box-shadow: inset -5px -6px 0 rgba(0,0,0,.12), inset 5px 5px 0 rgba(255,255,255,.35), 0 0 0 3px #fff, 0 0 0 7px var(--ink); position: relative; z-index: 1; }
 
 @media (orientation: portrait) {
-  .dock { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "dog fx" "pal pal"; }
-  .cdog { grid-area: dog; width: 92px; }
-  .fx { grid-area: fx; justify-content: center; }
-  .fxb { flex: 1; max-width: 150px; width: auto; }
-  .palette { grid-area: pal; }
+  .coloring .cbody { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto auto; grid-template-areas: "stage" "tools" "pal"; }
+  .palette { flex-direction: row; overflow-x: auto; overflow-y: hidden; touch-action: pan-x; }
+  .hue { flex-direction: column; }
 }
-@media (max-width: 1100px) and (orientation: landscape) {
-  .cstars { font-size: 32px; }
-  .fxb { width: 76px; font-size: 15px; }
-}
+.var-row.idle { visibility: hidden; }
+.cwrap { max-width: 100%; max-height: 100%; }

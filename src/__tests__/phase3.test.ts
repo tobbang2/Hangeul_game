@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { makeZip, readZip } from '../storage/zip';
 import { allLines, L, norm } from '../audio/lines';
 import { WORD_DATA } from '../content/wordData';
-import { COLORS, FX_NAMES } from '../content/colors';
+import { COLORS, TOOL_NAMES, PALETTE } from '../content/colors';
 
 describe('백업 zip', () => {
   it('만들고 다시 읽으면 내용이 같음(한글 이름 포함)', async () => {
@@ -22,8 +22,11 @@ describe('색칠 문장', () => {
   const lines = new Set(allLines(WORD_DATA).map(l => norm(l.text)));
   it('색 이름·효과 이름·낱말별 색칠 안내가 녹음 목록에 있음', () => {
     COLORS.forEach(c => expect(lines.has(c.n)).toBe(true));
-    Object.values(FX_NAMES).forEach(n => expect(lines.has(n)).toBe(true));
+    TOOL_NAMES.forEach(n => expect(lines.has(n)).toBe(true));
+    expect(COLORS.length).toBe(42);
+    expect(new Set(COLORS.map(c => c.n)).size).toBe(COLORS.length);
+    expect(PALETTE.every(row => row.length === 3)).toBe(true);
     WORD_DATA.forEach(w => expect(lines.has(norm(L.colorIntro(w.text)))).toBe(true));
-    [L.colorName, L.colorAlmost, L.colorDoneAsk, L.colorSaved, L.galleryIntro, L.galleryEmpty, L.roomColor, L.roomGallery].forEach(t => expect(lines.has(norm(t))).toBe(true));
+    [L.colorName, L.colorAlmost, L.colorMore, L.colorSaved, L.galleryIntro, L.galleryEmpty, L.roomColor, L.roomGallery].forEach(t => expect(lines.has(norm(t))).toBe(true));
   });
 });

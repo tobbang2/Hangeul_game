@@ -4,7 +4,7 @@ import type { WordData } from '../content/wordData';
 import { syllables, similarSyllables, hasBatchim } from '../content/hangul';
 import { KS2350 } from '../content/ks2350';
 import { BASIC } from '../engines/puzzle/round';
-import { COLORS, FX_NAMES } from '../content/colors';
+import { COLORS, TOOL_NAMES } from '../content/colors';
 
 export const NAME = '연아';
 
@@ -42,13 +42,13 @@ export const L = {
   colorIntro: (w: string) => `${w}! 예쁘게 색칠해 볼까?`,
   colorName: `${NAME}! 예쁘게 색칠해 볼까?`,
   colorAlmost: '와, 거의 다 칠했어!',
-  colorDoneAsk: '다 칠했으면 동그라미를 눌러 줘!',
+  colorMore: '조금만 더 칠하면 완성이야!',
   colorSaved: '멋진 그림을 액자에 걸었어!',
   undo: '방금 칠한 거 지웠어!',
   galleryIntro: `${NAME}가 칠한 그림들이야!`,
   galleryEmpty: '아직 그림이 없어. 색칠 방에서 그려 볼까?',
   colors: COLORS.map(c => c.n),
-  fxNames: Object.values(FX_NAMES),
+  toolNames: TOOL_NAMES,
 
   // 보상
   cheers: [`우와! ${NAME} 최고야!`, `정말 잘했어, ${NAME}!`, '짝짝짝! 멋지다!', `${NAME} 대단해!`, '다 맞혔다! 만세!'],
@@ -72,7 +72,7 @@ export function allLines(words: WordData[]): { kind: string; text: string }[] {
   [L.greet, L.homeAsk, L.homeBack, L.roomPuzzle, L.roomMatch, ...L.dogHello].forEach(t => add('안내', t));
   [L.roomColor, L.roomGallery].forEach(t => add('안내', t));
   [L.hereThis, L.together, L.otherPlace].forEach(t => add('퍼즐', t));
-  [`세상에 하나뿐인 ${NAME} 이름이야!`, NAME, L.colorName, L.colorAlmost, L.colorDoneAsk, L.colorSaved, L.undo, L.galleryIntro, L.galleryEmpty, ...L.colors, ...L.fxNames].forEach(t => add('색칠', t));
+  [`세상에 하나뿐인 ${NAME} 이름이야!`, NAME, L.colorName, L.colorAlmost, L.colorMore, L.colorSaved, L.undo, L.galleryIntro, L.galleryEmpty, ...L.colors, ...L.toolNames].forEach(t => add('색칠', t));
   [L.matchIntro, L.matchIntroRiddle, L.matchTapWords, L.riddleOpen, L.matchRetry, L.ding].forEach(t => add('짝 맞추기', t));
   L.cheers.forEach(t => add('칭찬', t));
   L.test.forEach(t => add('테스트', t));
