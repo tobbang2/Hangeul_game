@@ -125,6 +125,7 @@ function explain(status, body) {
   if (status === 403 && /has not been used|disabled/i.test(body)) return 'Cloud Text-to-Speech API가 꺼져 있습니다. 콘솔의 API 및 서비스 → 라이브러리에서 켜 주세요(켠 뒤 1~2분 기다리기).';
   if (status === 403 && /referer|restricted/i.test(body)) return '키에 웹사이트 제한이 걸려 있습니다. "애플리케이션 제한"을 없음으로 바꿔 주세요.';
   if (status === 403 && /billing/i.test(body)) return '이 프로젝트에 결제 계정이 연결되어 있지 않습니다. 콘솔에서 결제를 연결해 주세요.';
+  if (status === 429) return 'Google의 1분당 요청 한도에 걸렸습니다. 잠시 쉬었다가 다시 해 주세요.';
   return '요청 실패(' + status + '): ' + body.slice(0, 200);
 }
 async function call(path, opt) {
@@ -143,7 +144,7 @@ async function synth(text, v, rate) {
       catch (e) { if (e.status === 400) j = await call('text:synthesize', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body(false) }); else throw e; }
       return Uint8Array.from(atob(j.audioContent), c => c.charCodeAt(0));
     } catch (e) {
-      if ((e.status === 429 || e.status >= 500) && a < 4) { await new Promise(r => setTimeout(r, 800 * 2 ** a)); continue; }
+      if (e.status >= 500 && a < 4) { await new Promise(r => setTimeout(r, 800 * 2 ** a)); continue; }
       throw e;
     }
   }
@@ -180,27 +181,67 @@ $('#voices').addEventListener('click', async e => {
 });
 
 /* 3. 전체 녹음 */
+// Google의 1분당 요청 한도에 맞춰 속도를 스스로 조절한다.
+// 한도에 걸리면(429) 1분 쉬고, 그 뒤로는 걸렸을 때 속도의 80%로 보낸다.
+const Q = new URLSearchParams(location.search);   // cool·win은 시험용으로만 바꿈
+const COOL = Number(Q.get('cool') || 65) * 1000, WIN = Number(Q.get('win') || 60) * 1000;
+let pauseUntil = 0, perMin = Infinity, starts = [], lastSetting = '';
+const wait = ms => new Promise(r => setTimeout(r, ms));
+async function slot() {
+  for (;;) {
+    const now = Date.now();
+    if (now < pauseUntil) { await wait(Math.min(1000, pauseUntil - now)); continue; }
+    starts = starts.filter(t => now - t < WIN);
+    if (starts.length < perMin) { starts.push(now); return; }
+    await wait(Math.max(200, WIN - (now - starts[0])));
+  }
+}
 $('#rec').onclick = async () => {
   const rate = Number($('#rate').value) || 0.9, srate = Number($('#srate').value) || 0.85;
   const m = $('#m3'); m.className = 'msg'; $('#rec').disabled = true;
-  results = new Map();
-  let done = 0, i = 0, failed = [];
+  // 목소리나 속도가 같으면 이미 녹음한 문장은 건너뛰고 남은 것만 녹음
+  const setting = voice + '|' + rate + '|' + srate;
+  if (setting !== lastSetting) { results = new Map(); lastSetting = setting; }
+  const queue = LINES.filter(l => !results.has(norm(l.text)));
+  let fatal = null, cooling = false;
   const t0 = Date.now();
+  const status = () => {
+    $('#prog').style.width = (results.size / LINES.length * 100) + '%';
+    if (fatal) return;
+    const left = Math.ceil((pauseUntil - Date.now()) / 1000);
+    m.className = 'msg';
+    m.textContent = left > 0
+      ? '녹음 중 ' + results.size + ' / ' + LINES.length + ' · Google 1분당 한도에 걸려 ' + left + '초 쉬는 중이에요. 그대로 두면 자동으로 이어집니다.'
+      : '녹음 중 ' + results.size + ' / ' + LINES.length + ' (' + Math.round((Date.now() - t0) / 1000) + '초)';
+  };
+  const tick = setInterval(status, 500);
   const work = async () => {
-    while (i < LINES.length) {
-      const l = LINES[i++], r = l.kind === '음절' ? srate : rate;
+    while (queue.length && !fatal) {
+      const l = queue.shift(), r = l.kind === '음절' ? srate : rate;
       const file = hash(voice + '|' + r + '|' + norm(l.text)) + '.mp3';
+      await slot();
+      if (fatal) return;
       try { results.set(norm(l.text), { file, bytes: await synth(l.text, voice, r), kind: l.kind, text: l.text }); }
-      catch (e) { failed.push(l.text); m.className = 'msg err'; m.textContent = e.message; if (!e.status || e.status === 400 || e.status === 403) { i = LINES.length; } }
-      done++;
-      $('#prog').style.width = (done / LINES.length * 100) + '%';
-      if (!failed.length) m.textContent = '녹음 중 ' + done + ' / ' + LINES.length + ' (' + Math.round((Date.now() - t0) / 1000) + '초)';
+      catch (e) {
+        if (e.status === 429) {
+          queue.push(l);                                   // 이 문장은 나중에 다시
+          if (!cooling) {
+            cooling = true;
+            const recent = starts.filter(t => Date.now() - t < WIN).length;
+            perMin = Math.max(20, Math.floor(Math.min(perMin, recent) * 0.8));
+            pauseUntil = Date.now() + COOL;
+            setTimeout(() => { cooling = false; }, COOL);
+          }
+        } else { fatal = e; m.className = 'msg err'; m.textContent = e.message; }
+      }
+      status();
     }
   };
-  await Promise.all([work(), work(), work(), work()]);
+  await Promise.all([work(), work(), work()]);
+  clearInterval(tick); status();
   $('#rec').disabled = false;
   if (results.size === LINES.length) { m.className = 'msg'; m.textContent = '완료! ' + results.size + '개를 녹음했습니다. 아래에서 들어 보고 내려받으세요.'; showReview(); }
-  else if (!m.classList.contains('err')) { m.className = 'msg err'; m.textContent = results.size + '개만 녹음되었습니다. 녹음 시작을 다시 눌러 주세요.'; }
+  else { $('#rec').textContent = '이어서 녹음'; if (!fatal) { m.className = 'msg err'; m.textContent = results.size + '개까지 녹음했습니다. "이어서 녹음"을 누르면 남은 것만 녹음합니다.'; } }
 };
 
 /* 4. 검수·내려받기 */
