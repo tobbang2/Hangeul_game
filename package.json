@@ -12,7 +12,8 @@
     "art": "node scripts/build-lineart.mjs && ./scripts/contact-sheet.sh",
     "audio": "tsx scripts/gen-audio.ts",
     "audio:voices": "tsx scripts/gen-audio.ts --voices",
-    "audio:sample": "tsx scripts/gen-audio.ts --sample"
+    "audio:sample": "tsx scripts/gen-audio.ts --sample",
+    "voice-helper": "tsx scripts/build-voice-helper.ts"
   },
   "dependencies": {
     "react": "^19.3.1",
