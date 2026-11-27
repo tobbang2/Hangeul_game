@@ -12,6 +12,7 @@ export interface ArtworkRec {
   thumb: Blob;      // 작은 그림(JPEG)
   strokes: unknown; // 붓질 기록(다시 열어 이어 칠하기용)
   w: number; h: number;
+  canvas?: { W: number; H: number; ver: number };   // 칠할 때의 도화지 크기·글자 배치 버전(이어 칠하기용)
 }
 
 let dbp: Promise<IDBDatabase> | null = null;

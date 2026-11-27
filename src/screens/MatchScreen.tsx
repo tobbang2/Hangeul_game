@@ -1,7 +1,6 @@
 // 짝 맞추기 화면. 왼쪽(그림 또는 수수께끼)과 오른쪽(낱말 카드)을 선으로 잇는다.
 // 끌어서 잇기 + "하나 누르고 다른 하나 누르기" 둘 다 된다. 낱말 카드는 누르면 소리가 난다.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Dog } from '../character/Dog';
 import { useDogMood } from '../character/useDogMood';
 import { Voice } from '../audio/voice';
 import { Sfx } from '../audio/sfx';
@@ -252,12 +251,9 @@ export function MatchScreen({ step, fastHints, paused, onResult, onHome }: Props
 
   return (
     <section className="screen play match">
-      <GameBar onHome={() => { Sfx.pop(); hints.stop(); Voice.stop(); onHome(); }} onSkip={() => { Sfx.pop(); hints.stop(); newRound(); }} />
+      <GameBar mood={mood} onDogTap={() => { stats.current.listens++; hints.touch(); Sfx.woof(); flash('happy', 1200); void Voice.say(round.mode === 'riddle' ? L.matchIntroRiddle : L.matchIntro); }}
+        onHome={() => { Sfx.pop(); hints.stop(); Voice.stop(); onHome(); }} onSkip={() => { Sfx.pop(); hints.stop(); newRound(); }} />
       <div className="stage">
-        <div className="dogzone">
-          <Dog mood={mood} className="play-dog" label="강아지 친구"
-            onTap={() => { stats.current.listens++; hints.touch(); Sfx.woof(); flash('happy', 1200); void Voice.say(round.mode === 'riddle' ? L.matchIntroRiddle : L.matchIntro); }} />
-        </div>
         <div className={`mboard n${round.words.length}`} ref={boardRef} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
           <div className="mcol left">{round.left.map((w, i) => card('L', w, i))}</div>
           <div className="mcol right">{round.right.map((w, i) => card('R', w, i))}</div>

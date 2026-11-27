@@ -4,7 +4,7 @@ import type { WordData } from '../content/wordData';
 import { syllables, similarSyllables, hasBatchim } from '../content/hangul';
 import { KS2350 } from '../content/ks2350';
 import { BASIC } from '../engines/puzzle/round';
-import { COLORS, TOOL_NAMES } from '../content/colors';
+import { COLOR_NAMES, TOOL_NAMES } from '../content/colors';
 
 export const NAME = '연아';
 
@@ -47,7 +47,7 @@ export const L = {
   undo: '방금 칠한 거 지웠어!',
   galleryIntro: `${NAME}가 칠한 그림들이야!`,
   galleryEmpty: '아직 그림이 없어. 색칠 방에서 그려 볼까?',
-  colors: COLORS.map(c => c.n),
+  colors: COLOR_NAMES,
   toolNames: TOOL_NAMES,
 
   // 보상

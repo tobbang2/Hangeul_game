@@ -14,7 +14,7 @@ export async function exportBackup(data: SaveData): Promise<{ blob: Blob; name: 
   for (const a of arts) {
     files.push({ name: `art/${a.id}.jpg`, data: new Uint8Array(await a.image.arrayBuffer()) });
     files.push({ name: `art/${a.id}-t.jpg`, data: new Uint8Array(await a.thumb.arrayBuffer()) });
-    list.push({ id: a.id, wordId: a.wordId, text: a.text, createdAt: a.createdAt, strokes: a.strokes, w: a.w, h: a.h });
+    list.push({ id: a.id, wordId: a.wordId, text: a.text, createdAt: a.createdAt, strokes: a.strokes, w: a.w, h: a.h, canvas: a.canvas });
   }
   files.unshift({ name: 'backup.json', data: enc.encode(JSON.stringify({ app: 'hangul-play', format: FORMAT, exportedAt: new Date().toISOString(), save: data, artworks: list })) });
   const d = new Date();

@@ -1,11 +1,12 @@
 // 색칠 놀이 화면. 칠하기·실행 취소·완성도는 engines/coloring/engine.ts가 맡는다.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Dog } from '../character/Dog';
+import { DogStrip } from '../character/DogStrip';
+import { ToneSlider } from '../ui/ToneSlider';
 import { useDogMood } from '../character/useDogMood';
 import { Voice } from '../audio/voice';
 import { Sfx } from '../audio/sfx';
 import { L } from '../audio/lines';
-import { COLORS, PALETTE, DEFAULT_COLOR, TOOLS, TEXTURES, STAMPS, type Tool, type Texture, type Stamp, type Fx } from '../content/colors';
+import { PRESETS, DEFAULT_PRESET, TONE_BASE, toneColor, toneName, TOOLS, TEXTURES, STAMPS, type Tool, type Texture, type Stamp, type Fx } from '../content/colors';
 import { WORDS, type WordEntry } from '../content/words';
 import { NAME_ITEM } from '../content/special';
 import { ColoringEngine, FONT, type Stroke } from '../engines/coloring/engine';
@@ -32,7 +33,8 @@ interface Props { resume?: ArtworkRec | null; onHome: () => void }
 export function ColoringScreen({ resume, onHome }: Props) {
   const deck = useMemo(() => createDeck<WordEntry>(), []);
   const [word, setWord] = useState<WordEntry | null>(null);
-  const [colorIdx, setColorIdx] = useState(DEFAULT_COLOR);
+  const [preset, setPreset] = useState(DEFAULT_PRESET);
+  const [tone, setTone] = useState(TONE_BASE);
   const [tool, setTool] = useState<Tool>('draw');
   const [texture, setTexture] = useState<Texture>('crayon');
   const [stamp, setStamp] = useState<Stamp>('star');
@@ -46,13 +48,14 @@ export function ColoringScreen({ resume, onHome }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const baseRef = useRef<HTMLCanvasElement>(null);
   const paintRef = useRef<HTMLCanvasElement>(null);
-  const swRef = useRef<HTMLDivElement>(null);
   const eng = useRef<ColoringEngine | null>(null);
   const active = useRef<number | null>(null);
   const state = useRef({ done: false, almostSaid: false, lastCheck: 0, artId: undefined as string | undefined, cleared: null as Stroke[] | null });
   const wordRef = useRef<WordEntry | null>(null);
-  const brush = useRef({ tool, v: '' as string | undefined, color: COLORS[colorIdx].c });
-  brush.current = { tool, v: tool === 'draw' ? texture : tool === 'stamp' ? stamp : undefined, color: COLORS[colorIdx].c };
+  const curColor = toneColor(PRESETS[preset], tone);
+  const brush = useRef({ tool, v: '' as string | undefined, color: curColor });
+  brush.current = { tool, v: tool === 'draw' ? texture : tool === 'stamp' ? stamp : undefined, color: curColor };
+  const lastToneName = useRef('');
   const dwellT = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
 
   /* ---------- 캔버스 맞추기 ---------- */
@@ -65,33 +68,46 @@ export function ColoringScreen({ resume, onHome }: Props) {
     wr.style.width = `${Math.floor(w)}px`; wr.style.height = `${Math.floor(h)}px`;
   }, []);
 
-  const setup = useCallback(async (w: WordEntry, strokes: Stroke[] = []) => {
+  /** prev: 이어 칠할 작품의 원래 도화지 크기·배치 버전(있으면 같은 비율로 열고 붓질을 비율에 맞춰 옮김) */
+  const setup = useCallback(async (w: WordEntry, strokes: Stroke[] = [], prev?: { W: number; H: number; ver: number }) => {
     const st = stageRef.current, b = baseRef.current, p = paintRef.current;
     if (!st || !b || !p) return;
     try { await document.fonts.load(`400 100px ${FONT}`, w.text); } catch { /* 글꼴이 늦으면 대체 글꼴 */ }
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     let W = Math.round(Math.max(120, st.clientWidth - 10) * dpr), H = Math.round(Math.max(120, st.clientHeight - 14) * dpr);
+    if (prev) {   // 원래 비율 유지
+      const a = prev.W / prev.H;
+      if (W / H > a) W = Math.round(H * a); else H = Math.round(W / a);
+    }
     if (W * H > MAX_PX) { const k = Math.sqrt(MAX_PX / (W * H)); W = Math.round(W * k); H = Math.round(H * k); }
+    if (prev && strokes.length) {
+      const k = W / prev.W;
+      strokes = strokes.map(s => ({ ...s, w: s.w * k, pts: s.pts.map(v => v * k) }));
+    }
     eng.current ??= new ColoringEngine(b, p);
     if (location.hash === '#debug') (window as unknown as { __eng: ColoringEngine }).__eng = eng.current;   // 시험용
-    eng.current.setup(w.text, W, H, strokes);
+    eng.current.setup(w.text, W, H, strokes, prev?.ver ?? ColoringEngine.LAYOUT);
     fit();
     const r = eng.current.ratio();
     setRatio(r); setCanUndo(strokes.length > 0);
   }, [fit]);
 
-  const start = useCallback((w?: WordEntry, strokes?: Stroke[], artId?: string) => {
+  const start = useCallback((w?: WordEntry, strokes?: Stroke[], artId?: string, prev?: { W: number; H: number; ver: number }) => {
     const next = w ?? deck.take(POOL);
     wordRef.current = next;
     state.current = { done: false, almostSaid: false, lastCheck: 0, artId, cleared: null };
     setWord(next); setReward(false); setShine(false); hold('idle');
-    requestAnimationFrame(() => void setup(next, strokes ?? []));
+    requestAnimationFrame(() => void setup(next, strokes ?? [], prev));
     void Voice.say(next.id === NAME_ITEM.id ? L.colorName : L.colorIntro(next.text));
   }, [deck, setup, hold]);
 
   useEffect(() => {
     const t = setTimeout(() => {
-      if (resume) start(POOL.find(w => w.id === resume.wordId) ?? NAME_ITEM, resume.strokes as Stroke[], resume.id);
+      if (resume) {
+        // 3차 초기 작품은 도화지 크기를 저장하지 않았다: 그림 크기(1600px 이하면 원본 그대로)와 옛 배치(v1)로 추정
+        const prev = resume.canvas ?? { W: resume.w, H: resume.h, ver: 1 };
+        start(POOL.find(w => w.id === resume.wordId) ?? NAME_ITEM, resume.strokes as Stroke[], resume.id, prev);
+      }
       else start();
     }, 600);
     return () => clearTimeout(t);
@@ -112,7 +128,7 @@ export function ColoringScreen({ resume, onHome }: Props) {
     state.current.done = true; active.current = null;
     Sfx.sparkle(); setShine(true); hold('cheer');
     try {
-      const rec = await saveArtwork({ id: state.current.artId, wordId: w.id, text: w.text, image: e.snapshot(1600), thumb: e.snapshot(360), strokes: e.strokes });
+      const rec = await saveArtwork({ id: state.current.artId, wordId: w.id, text: w.text, image: e.snapshot(1600), thumb: e.snapshot(360), strokes: e.strokes, canvas: { W: e.W, H: e.H, ver: e.layoutVer } });
       state.current.artId = rec.id;
     } catch { /* 저장 실패해도 축하는 한다 */ }
     setTimeout(() => setReward(true), 700);
@@ -170,7 +186,7 @@ export function ColoringScreen({ resume, onHome }: Props) {
     const e = eng.current; if (!e || state.current.done) return;
     Sfx.pop();
     if (!e.strokes.length && state.current.cleared) {   // 전체 지우기를 되돌리기
-      e.setup(wordRef.current!.text, e.W, e.H, state.current.cleared); state.current.cleared = null;
+      e.setup(wordRef.current!.text, e.W, e.H, state.current.cleared, e.layoutVer); state.current.cleared = null;
     } else if (!e.undo()) return;
     setCanUndo(e.strokes.length > 0 || !!state.current.cleared);
     setRatio(e.ratio());
@@ -183,8 +199,15 @@ export function ColoringScreen({ resume, onHome }: Props) {
   };
   useEffect(() => () => clearInterval(dwellT.current), []);
   const pickColor = (i: number) => {
-    setColorIdx(i); Sfx.pop(); void Voice.say(COLORS[i].n);
+    setPreset(i); Sfx.pop();
+    const n = toneName(PRESETS[i], tone); lastToneName.current = n; void Voice.say(n);
     if (tool === 'ribbon') setTool('draw');   // 무지개는 색을 쓰지 않으므로, 색을 고르면 그리기 도구로
+  };
+  const releaseTone = (t: number) => {
+    setTone(t);
+    const n = toneName(PRESETS[preset], t);
+    if (n !== lastToneName.current) { lastToneName.current = n; Sfx.pop(); void Voice.say(n); }
+    if (tool === 'ribbon') setTool('draw');
   };
   const toolName = (t: Tool) => (t === 'draw' ? TEXTURES.find(x => x.id === texture)!.n : t === 'stamp' ? STAMPS.find(x => x.id === stamp)!.n : TOOLS.find(x => x.id === t)!.n);
   const pickTool = (t: Tool) => { setTool(t); Sfx.pop(); void Voice.say(toolName(t)); };
@@ -192,11 +215,11 @@ export function ColoringScreen({ resume, onHome }: Props) {
   const pickStamp = (t: Stamp) => { setTool('stamp'); setStamp(t); Sfx.pop(); void Voice.say(STAMPS.find(x => x.id === t)!.n); };
 
   const stars = Math.floor(Math.min(1, ratio / AUTO_DONE) * 5 + 1e-6);
-  const cur = COLORS[colorIdx].c;
+  const cur = curColor;
 
   return (
     <section className="screen play coloring" style={{ '--cur': cur } as React.CSSProperties}>
-      <header className="bar">
+      <header className="bar game-bar">
         <button type="button" className="toy home-btn" aria-label="집으로" onClick={() => { Sfx.pop(); Voice.stop(); onHome(); }}>
           <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 23 L24 9 L40 23" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" /><path d="M13 21 V38 H35 V21" fill="#FFF5E1" stroke="currentColor" strokeWidth="5" strokeLinejoin="round" /><rect x="20" y="27" width="8" height="11" rx="2" fill="currentColor" /></svg>
         </button>
@@ -206,7 +229,7 @@ export function ColoringScreen({ resume, onHome }: Props) {
           </button>
         )}
         <div className="cstars" aria-label={`칠한 정도 별 ${stars}개`}>{[0, 1, 2, 3, 4].map(i => <span key={i} className={i < stars ? 'on' : ''}>★</span>)}</div>
-        <div className="spacer" />
+        <DogStrip mood={mood} onTap={() => { Sfx.woof(); flash('happy', 1200); if (word) void Voice.say(word.text); }} />
         <button type="button" className="toy tool-btn" aria-label="방금 칠한 것 지우기" disabled={!canUndo} onClick={undo}>
           <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M18 12 L8 22 L18 32" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" /><path d="M9 22 H28 a11 11 0 0 1 0 22 H22" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" /></svg>
         </button>
@@ -226,9 +249,7 @@ export function ColoringScreen({ resume, onHome }: Props) {
           </div>
         </div>
 
-        <div className="tools">
-          <Dog mood={mood} className="cdog" label="강아지 친구"
-            onTap={() => { Sfx.woof(); flash('happy', 1200); if (word) void Voice.say(word.text); }} />
+        <div className="dock">
           <div className="tool-row">
             {TOOLS.map(t => (
               <button type="button" key={t.id} className={`toy tb${tool === t.id ? ' sel' : ''}`} onClick={() => pickTool(t.id)} aria-label={toolName(t.id)}>
@@ -237,37 +258,35 @@ export function ColoringScreen({ resume, onHome }: Props) {
               </button>
             ))}
           </div>
-          {/* 질감·도장 모양 줄: 다른 도구일 때도 자리는 남겨 두어 도화지 크기가 흔들리지 않게 */}
+          {/* 질감·도장 모양(2×2): 다른 도구일 때도 자리는 남겨 두어 도화지 크기가 흔들리지 않게 */}
           {(() => {
             const vt: 'draw' | 'stamp' = tool === 'stamp' ? 'stamp' : 'draw';
             const idle = tool !== 'draw' && tool !== 'stamp';
             return (
-            <div className={`var-row${idle ? ' idle' : ''}`} aria-hidden={idle} aria-label={vt === 'draw' ? '질감 고르기' : '도장 모양 고르기'}>
-              {(vt === 'draw' ? TEXTURES : STAMPS).map(x => {
-                const on = vt === 'draw' ? texture === x.id : stamp === x.id;
-                return (
-                  <button type="button" key={x.id} className={`vb${on ? ' sel' : ''}`} aria-label={x.n} tabIndex={idle ? -1 : 0}
-                    onClick={() => (vt === 'draw' ? pickTexture(x.id as Texture) : pickStamp(x.id as Stamp))}>
-                    <ToolPreview fx={vt} v={x.id} color={cur} />
-                    <span>{x.n.replace(' 도장', '')}</span>
-                  </button>
-                );
-              })}
-            </div>
+              <div className={`var-row${idle ? ' idle' : ''}`} aria-hidden={idle} aria-label={vt === 'draw' ? '질감 고르기' : '도장 모양 고르기'}>
+                {(vt === 'draw' ? TEXTURES : STAMPS).map(x => {
+                  const on = vt === 'draw' ? texture === x.id : stamp === x.id;
+                  return (
+                    <button type="button" key={x.id} className={`vb${on ? ' sel' : ''}`} aria-label={x.n} tabIndex={idle ? -1 : 0}
+                      onClick={() => (vt === 'draw' ? pickTexture(x.id as Texture) : pickStamp(x.id as Stamp))}>
+                      <ToolPreview fx={vt} v={x.id} color={cur} />
+                      <span>{x.n.replace(' 도장', '')}</span>
+                    </button>
+                  );
+                })}
+              </div>
             );
           })()}
-        </div>
-
-        <div className="palette scrollable" ref={swRef} aria-label="색깔">
-          {PALETTE.map((row, r) => (
-            <div className="hue" key={r}>
-              {row.map(c => {
-                const i = COLORS.indexOf(c);
-                return <button type="button" key={c.n} className={`swatch${i === colorIdx ? ' sel' : ''}${c.metal ? ' metal' : ''}${c.c === '#FFFFFF' ? ' white' : ''}`}
-                  style={{ '--sw': c.c } as React.CSSProperties} aria-label={c.n} onClick={() => pickColor(i)} />;
-              })}
+          <div className="colors">
+            <div className="presets" aria-label="색깔">
+              {PRESETS.map((p, i) => (
+                <button type="button" key={p.n} className={`swatch${i === preset ? ' sel' : ''}${p.metal ? ' metal' : ''}`}
+                  style={{ '--sw': i === preset ? cur : p.c } as React.CSSProperties} aria-label={toneName(p, tone)} onClick={() => pickColor(i)} />
+              ))}
             </div>
-          ))}
+            <ToneSlider value={tone} onChange={setTone} onRelease={releaseTone}
+              colors={{ top: toneColor(PRESETS[preset], 0), mid: PRESETS[preset].c, bottom: toneColor(PRESETS[preset], 1), thumb: cur }} />
+          </div>
         </div>
       </div>
       {reward && word && <Reward words={[word]} extra={L.colorSaved} onNext={() => start()} onHome={() => { Voice.stop(); onHome(); }} />}

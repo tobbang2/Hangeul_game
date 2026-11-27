@@ -1,30 +1,54 @@
-// 색칠 팔레트: 색마다 연한·기본·진한 3단계. 고르면 "연한 하늘색"처럼 읽어 주어
-// 색 구분력과 색 이름(연하다/진하다)을 함께 익힌다.
-export type Tone = 'light' | 'base' | 'dark';
-export interface PaletteColor { n: string; c: string; metal?: boolean }
+// 색칠 팔레트: 기본 색 14가지(프리셋) + "연하게 ↔ 진하게" 슬라이더.
+// 슬라이더는 밝기(명도)와 선명함(채도)을 함께 바꾼다: 연할수록 밝고 부드럽게, 진할수록 어둡고 짙게.
+// 고르거나 슬라이더를 놓으면 "연한 하늘색", "진한 파랑"처럼 읽어 주어 색 구분과 연하다/진하다 개념을 익힌다.
+export interface Preset { n: string; c: string; names?: [string, string, string]; full?: boolean; metal?: boolean }
 
-const hue = (name: string, light: string, base: string, dark: string): PaletteColor[] =>
-  [{ n: `연한 ${name}`, c: light }, { n: name, c: base }, { n: `진한 ${name}`, c: dark }];
-
-/** 한 줄(묶음)에 세 칸. 마지막 두 줄은 무채색과 반짝이는 금속색. */
-export const PALETTE: PaletteColor[][] = [
-  hue('빨강', '#FF9C9C', '#F23B3B', '#B01E2A'),
-  hue('주황', '#FFC38C', '#FF8A1F', '#C85A00'),
-  hue('노랑', '#FFF09A', '#FFD21F', '#D9A400'),
-  hue('연두', '#CDEF94', '#9BDB3A', '#5E9E14'),
-  hue('초록', '#8FD9A2', '#26A74A', '#136B2C'),
-  hue('청록', '#8EE3DD', '#12A6A0', '#0A6B68'),
-  hue('하늘색', '#B3E2FF', '#4DB8FF', '#1A86D1'),
-  hue('파랑', '#98AEF2', '#2E5BE0', '#1A2F8F'),
-  hue('보라', '#CDB3F5', '#8A4BE0', '#55229E'),
-  hue('분홍', '#FFB8D8', '#FF5FA8', '#C21A6E'),
-  hue('살구색', '#FFE0CA', '#FFB98A', '#E08A55'),
-  hue('갈색', '#D9B08A', '#9A5B2A', '#5E3412'),
-  [{ n: '흰색', c: '#FFFFFF' }, { n: '회색', c: '#9C99A8' }, { n: '검정', c: '#2D2733' }],
-  [{ n: '금색', c: '#E2B33C', metal: true }, { n: '은색', c: '#BFC5D0', metal: true }, { n: '구리색', c: '#C27A45', metal: true }],
+export const PRESETS: Preset[] = [
+  { n: '빨강', c: '#F23B3B' }, { n: '주황', c: '#FF8A1F' }, { n: '노랑', c: '#FFD21F' }, { n: '연두', c: '#9BDB3A' },
+  { n: '초록', c: '#26A74A' }, { n: '청록', c: '#12A6A0' }, { n: '하늘색', c: '#4DB8FF' }, { n: '파랑', c: '#2E5BE0' },
+  { n: '보라', c: '#8A4BE0' }, { n: '분홍', c: '#FF5FA8' }, { n: '살구색', c: '#FFB98A' }, { n: '갈색', c: '#9A5B2A' },
+  { n: '회색', c: '#9C99A8', names: ['흰색', '회색', '검정'], full: true },
+  { n: '금색', c: '#E2B33C', metal: true },
 ];
-export const COLORS: PaletteColor[] = PALETTE.flat();
-export const DEFAULT_COLOR = COLORS.findIndex(c => c.n === '분홍');
+export const DEFAULT_PRESET = PRESETS.findIndex(p => p.n === '분홍');
+export const TONE_BASE = 0.5;   // 슬라이더 가운데 = 기본 색
+
+/* ---------- 색 계산(HSL) ---------- */
+const toHsl = (hex: string) => {
+  const n = parseInt(hex.slice(1), 16), r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  if (!d) return { h: 0, s: 0, l };
+  const s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+  const h = mx === r ? ((g - b) / d + (g < b ? 6 : 0)) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return { h: h * 60, s, l };
+};
+const toHex = (h: number, s: number, l: number) => {
+  const k = (n: number) => (n + h / 30) % 12, a = s * Math.min(l, 1 - l);
+  const f = (n: number) => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1))));
+  return '#' + [f(0), f(8), f(4)].map(v => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0')).join('');
+};
+
+/** t: 0 = 가장 연하게, 0.5 = 기본, 1 = 가장 진하게 */
+export function toneColor(p: Preset, t: number): string {
+  const { h, s, l } = toHsl(p.c);
+  if (Math.abs(t - TONE_BASE) < 0.02) return p.c;
+  if (t < TONE_BASE) {
+    const k = (TONE_BASE - t) / TONE_BASE, top = p.full ? 1 : 0.89;   // 너무 하얘서 안 보이지 않게 0.89까지
+    return toHex(h, s * (1 - 0.32 * k), l + (top - l) * k);
+  }
+  const k = (t - TONE_BASE) / (1 - TONE_BASE), bottom = p.full ? 0.1 : Math.max(0.1, l * 0.36);
+  return toHex(h, Math.min(1, s * (1 + 0.12 * k)), l - (l - bottom) * k);
+}
+
+/** 슬라이더 위치에 따른 이름(연한 / 기본 / 진한 세 구간) */
+export function toneName(p: Preset, t: number): string {
+  const z = t < 0.32 ? 0 : t > 0.68 ? 2 : 1;
+  if (p.names) return p.names[z];
+  return z === 0 ? `연한 ${p.n}` : z === 2 ? `진한 ${p.n}` : p.n;
+}
+
+/** 읽어 줄 수 있는 색 이름 전체(녹음 목록용) */
+export const COLOR_NAMES = PRESETS.flatMap(p => [0, 0.5, 1].map(t => toneName(p, t)));
 
 /* ---------- 도구 ---------- */
 export type Tool = 'draw' | 'glitter' | 'ribbon' | 'spray' | 'neon' | 'water' | 'stamp';

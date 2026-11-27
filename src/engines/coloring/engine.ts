@@ -62,9 +62,13 @@ export class ColoringEngine {
     this.cctx = this.cov.getContext('2d', { willReadFrequently: true })!;
   }
 
+  /** 글자 배치 방식 버전. 저장된 작품을 이어 칠할 때 같은 배치로 열기 위해 작품에 함께 저장한다. */
+  static LAYOUT = 2;
+  layoutVer = ColoringEngine.LAYOUT;
+
   /** 캔버스 크기와 낱말을 정하고 처음 상태로 그린다. */
-  setup(text: string, W: number, H: number, strokes: Stroke[] = []) {
-    this.W = W; this.H = H;
+  setup(text: string, W: number, H: number, strokes: Stroke[] = [], layoutVer = ColoringEngine.LAYOUT) {
+    this.W = W; this.H = H; this.layoutVer = layoutVer;
     this.base.width = this.paint.width = W; this.base.height = this.paint.height = H;
     this.g = this.layout(text);
     this.drawBase();
@@ -101,7 +105,9 @@ export class ColoringEngine {
     };
     let fs = Math.min(H * 0.8, W * 0.8);
     let ms = measure(fs), sz = size(ms, fs);
-    fs = Math.max(8, fs * Math.min((W * 0.92) / sz.w, (H * 0.86) / sz.h));
+    // v1: 가로 92%·세로 86%까지, v2: 여백을 줄여 96%·90%까지(글자를 더 크게)
+    const [fw, fh] = this.layoutVer >= 2 ? [0.96, 0.9] : [0.92, 0.86];
+    fs = Math.max(8, fs * Math.min((W * fw) / sz.w, (H * fh) / sz.h));
     ms = measure(fs); sz = size(ms, fs);
     let x = (W - (sz.w - fs * OUT * 2)) / 2;
     const y = H / 2 + (sz.top - sz.bot) / 2;

@@ -61,6 +61,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 
 /* 화면 공통 상단바 */
 .bar { display: flex; align-items: center; gap: 12px; min-height: 64px; flex: 0 0 auto; }
+.game-bar { height: 96px; align-items: flex-end; padding-bottom: 6px; }
 .bar .spacer { flex: 1; }
 .skip, .home-btn { width: 92px; height: 74px; display: grid; place-items: center; }
 .skip { background: var(--mint); }

@@ -1,6 +1,5 @@
 // 자석 퍼즐 화면. 규칙·출제·난이도는 engines/에, 이 파일은 화면과 터치만 다룬다.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Dog } from '../character/Dog';
 import { useDogMood } from '../character/useDogMood';
 import { Voice } from '../audio/voice';
 import { Sfx } from '../audio/sfx';
@@ -117,17 +116,15 @@ export function PuzzleScreen({ step, fastHints, paused, onResult, onHome }: Prop
     const b = boardRef.current; if (!b || !r) return;
     const W = b.clientWidth, H = b.clientHeight, n = r.slots.length;
     const portrait = window.innerHeight > window.innerWidth;
-    const byW = (W - 64) / (1.55 + n * 1.2 + 0.3);
+    const byW = (W - 64) / (1.55 + n * 1.2 + 0.3);   // 그림 카드 + 빈칸들이 한 줄에 들어가게
     const byH = H * (portrait ? 0.2 : 0.25);
-    setTs(Math.round(Math.max(84, Math.min(150, byW, byH))));
+    setTs(Math.round(Math.max(90, Math.min(180, byW, byH))));
   }, []);
 
   const scatter = useCallback((r: PuzzleRound, size: number) => {
     const tray = trayRef.current; if (!tray) return;
     const tw = tray.clientWidth, th = tray.clientHeight, ps = size;
-    const portrait = window.innerHeight > window.innerWidth;
-    const leftPad = portrait ? Math.min(tw * 0.26, 210) : 0;   // 세로: 왼쪽 아래 강아지 자리 비우기
-    const uw = tw - leftPad;
+    const uw = tw;
     let cols = Math.max(1, Math.floor(uw / (ps * 1.35))), rows = Math.max(1, Math.floor(th / (ps * 1.25)));
     while (cols * rows < r.tiles.length) { if (uw / cols > th / rows) cols++; else rows++; }
     const cw = uw / cols, ch = th / rows;
@@ -135,7 +132,7 @@ export function PuzzleScreen({ step, fastHints, paused, onResult, onHome }: Prop
     const next: Record<string, Pos> = {};
     r.tiles.forEach((t, i) => {
       const [c, rr] = cells[i];
-      let x = leftPad + c * cw + (cw - ps) / 2 + Math.max(0, (cw - ps) / 2) * (Math.random() * 1.2 - 0.6);
+      let x = c * cw + (cw - ps) / 2 + Math.max(0, (cw - ps) / 2) * (Math.random() * 1.2 - 0.6);
       let y = rr * ch + (ch - ps) / 2 + Math.max(0, (ch - ps) / 2) * (Math.random() * 1.2 - 0.6);
       x = Math.max(0, Math.min(tw - ps, x)); y = Math.max(0, Math.min(th - ps, y));
       next[t.id] = { x: (x / tw) * 100, y: (y / th) * 100 };
@@ -321,11 +318,8 @@ export function PuzzleScreen({ step, fastHints, paused, onResult, onHome }: Prop
 
   return (
     <section className="screen play">
-      <GameBar onHome={() => { Sfx.pop(); hints.stop(); Voice.stop(); onHome(); }} onSkip={() => { Sfx.pop(); hints.stop(); newRound(); }} />
+      <GameBar mood={mood} onDogTap={tapDog} onHome={() => { Sfx.pop(); hints.stop(); Voice.stop(); onHome(); }} onSkip={() => { Sfx.pop(); hints.stop(); newRound(); }} />
       <div className="stage">
-        <div className="dogzone">
-          <Dog mood={mood} onTap={tapDog} className="play-dog" label="강아지 친구: 낱말 다시 듣기" />
-        </div>
         <div className="board" ref={boardRef} style={{ '--ts': `${ts}px` } as React.CSSProperties}>
           <div className="question">
             <button type="button" className="pic" onClick={hearWord} aria-label={`그림: ${round.word.text} 듣기`}>
