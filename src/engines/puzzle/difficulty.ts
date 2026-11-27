@@ -29,3 +29,6 @@ export const LEVEL_NAME: Record<Level, string> = { easy: '쉬움', normal: '보�
 
 /** 기존 앱(빈칸 글자 표시, 2~3음절, 방해 2개)을 소리 도움으로 90% 이상 해결 → 보통에서 시작 */
 export const INITIAL_STEP = 1;
+
+/** 퍼즐을 "순조롭게" 푼 시간 상한: 15초 + 음절당 12초 */
+export const puzzleSmoothTime = (r: { size: number }) => 15000 + 12000 * r.size;

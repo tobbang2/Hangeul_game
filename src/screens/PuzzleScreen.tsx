@@ -1,16 +1,18 @@
 // 자석 퍼즐 화면. 규칙·출제·난이도는 engines/에, 이 파일은 화면과 터치만 다룬다.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Dog, type Mood } from '../character/Dog';
+import { Dog } from '../character/Dog';
+import { useDogMood } from '../character/useDogMood';
 import { Voice } from '../audio/voice';
 import { Sfx } from '../audio/sfx';
 import { WORDS, wordInfo, type WordEntry } from '../content/words';
 import { syllables } from '../content/hangul';
 import { STEPS } from '../engines/puzzle/difficulty';
+import { L } from '../audio/lines';
 import { createRound, createDeck, shuffle, type PuzzleRound, type Tile } from '../engines/puzzle/round';
-import type { RoundResult } from '../engines/puzzle/adaptive';
+import type { RoundResult } from '../engines/adaptive';
 import { HintScheduler, DEFAULT_HINTS, FAST_HINTS } from '../engines/hints';
 import { Reward } from '../reward/Reward';
-import { ParentGate } from '../parent/ParentGate';
+import { GameBar } from '../ui/GameBar';
 import './puzzle.css';
 
 const TILE_COLORS = ['#FFD9E6', '#CFF3E6', '#FFEFB8', '#D6EBFF', '#E8DEFF', '#FFE0CC', '#E2F5C8'];
@@ -20,15 +22,14 @@ interface Pos { x: number; y: number }   // 자석판(트레이) 안의 % 위치
 interface Props {
   step: number;
   fastHints: boolean;
-  greet: boolean;
   paused: boolean;
   onResult: (r: RoundResult) => void;
-  onOpenParent: () => void;
+  onHome: () => void;
 }
 
-export function PuzzleScreen({ step, fastHints, greet, paused, onResult, onOpenParent }: Props) {
-  const deck = useMemo(() => createDeck(), []);
-  const [round, setRound] = useState<PuzzleRound | null>(null);
+export function PuzzleScreen({ step, fastHints, paused, onResult, onHome }: Props) {
+  const deck = useMemo(() => createDeck<WordEntry>(), []);
+  const [round, setRound] = useState<PuzzleRound<WordEntry> | null>(null);
   const [placed, setPlaced] = useState<Record<number, string>>({});
   const [pos, setPos] = useState<Record<string, Pos>>({});
   const [ts, setTs] = useState(120);
@@ -37,7 +38,6 @@ export function PuzzleScreen({ step, fastHints, greet, paused, onResult, onOpenP
   const [guide, setGuide] = useState<number | null>(null);
   const [nudge, setNudge] = useState<string | null>(null);
   const [shake, setShake] = useState<number | null>(null);
-  const [mood, setMood] = useState<Mood>('idle');
   const [wave, setWave] = useState(false);
   const [reward, setReward] = useState(false);
   const [dragId, setDragId] = useState<string | null>(null);
@@ -49,18 +49,13 @@ export function PuzzleScreen({ step, fastHints, greet, paused, onResult, onOpenP
   const tileEls = useRef(new Map<string, HTMLDivElement>());
   const active = useRef<null | { id: number; tile: Tile; x0: number; y0: number; dx: number; dy: number; rects: DOMRect[] }>(null);
   const stats = useRef({ start: 0, wrong: 0, listens: 0, firstPick: undefined as boolean | undefined, wrongRow: 0 });
-  const moodTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const roundRef = useRef<PuzzleRound | null>(null);
+  const roundRef = useRef<PuzzleRound<WordEntry> | null>(null);
   const placedRef = useRef<Record<number, string>>({});
   const doneRef = useRef(false);
   const hintToken = useRef(0);
   roundRef.current = round; placedRef.current = placed;
 
-  const flashMood = useCallback((m: Mood, ms = 1400) => {
-    clearTimeout(moodTimer.current);
-    setMood(m);
-    moodTimer.current = setTimeout(() => setMood('idle'), ms);
-  }, []);
+  const { mood, flash: flashMood, hold: holdMood } = useDogMood();
 
   /* ---------- 힌트 ---------- */
   const hints = useMemo(() => new HintScheduler(DEFAULT_HINTS, () => {}), []);
@@ -80,7 +75,7 @@ export function PuzzleScreen({ step, fastHints, greet, paused, onResult, onOpenP
     Sfx.hint();
     if (level === 1) {
       flashMood('think', 2600);
-      void Voice.say(`${r.word.text}! 어디에 붙일까?`);
+      void Voice.say(L.puzzleWhere(r.word.text));
     } else if (level === 2) {
       flashMood('think', 4000);
       for (const s of r.slots) {
@@ -95,12 +90,12 @@ export function PuzzleScreen({ step, fastHints, greet, paused, onResult, onOpenP
       const t = freeTileFor(i);
       setGuide(i); setNudge(t?.id ?? null);
       flashMood('wave', 3000);
-      void Voice.say(`${r.slots[i].syllable}! 여기에 붙여 볼까?`);
+      void Voice.seq([r.slots[i].syllable, L.hereThis], 120);
     } else if (level === 4) {
       const i = firstEmpty(); if (i < 0) return;
       const t = freeTileFor(i); if (!t) return;
       flashMood('happy', 2000);
-      await Voice.say('같이 해 볼까?');
+      await Voice.say(L.together);
       if (my !== hintToken.current || doneRef.current) return;
       autoPlace(t, i);
     }
@@ -148,7 +143,7 @@ export function PuzzleScreen({ step, fastHints, greet, paused, onResult, onOpenP
     setPos(next);
   }, []);
 
-  const newRound = useCallback((intro?: string) => {
+  const newRound = useCallback(() => {
     const p = STEPS[step];
     const pool = WORDS.filter(w => w.games.puzzle && w.pronunciationMatches && wordInfo(w).count >= p.minSyl && wordInfo(w).count <= p.maxSyl);
     const prefer = p.level === 'challenge' ? (w: WordEntry) => wordInfo(w).count >= 3 : undefined;
@@ -158,13 +153,13 @@ export function PuzzleScreen({ step, fastHints, greet, paused, onResult, onOpenP
     clearHintUi();
     active.current = null;
     stats.current = { start: performance.now(), wrong: 0, listens: 0, firstPick: undefined, wrongRow: 0 };
-    setPlaced({}); setPos({}); setHot(null); setDragId(null); setSettled(new Set()); setShake(null); setWave(false); setReward(false); setMood('idle');
+    setPlaced({}); setPos({}); setHot(null); setDragId(null); setSettled(new Set()); setShake(null); setWave(false); setReward(false); holdMood('idle');
     setRound(r);
-    const lines = [...(intro ? [intro] : []), `${word.text}! 글자 자석을 붙여 볼까?`];
-    void Voice.seq(lines, 220).then(() => { if (!doneRef.current) hints.start(); });
-  }, [step, deck, hints]);
+    Voice.preload([L.puzzleIntro(word.text), L.puzzleWhere(word.text), word.text, word.meaning, L.hereThis, L.together, L.otherPlace, ...L.cheers, ...r.tiles.map(t => t.syllable)]);
+    void Voice.say(L.puzzleIntro(word.text)).then(() => { if (!doneRef.current) hints.start(); });
+  }, [step, deck, hints, holdMood]);
 
-  useEffect(() => { newRound(greet ? '연아야, 안녕! 나랑 글자 자석 놀이 하자!' : undefined); /* 첫 판 */ // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { const t = setTimeout(newRound, 700); /* 방 이름을 말한 뒤 첫 판 */ return () => clearTimeout(t); // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useLayoutEffect(() => { layoutSize(round); }, [round, layoutSize]);
@@ -191,15 +186,15 @@ export function PuzzleScreen({ step, fastHints, greet, paused, onResult, onOpenP
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hints, flashMood]);
 
-  const finish = (r: PuzzleRound) => {
+  const finish = (r: PuzzleRound<WordEntry>) => {
     doneRef.current = true;
     hints.stop();
     const st = stats.current;
     onResult({
-      wordId: r.word.id, step: r.step, timeMs: Math.round(performance.now() - st.start), wrongDrops: st.wrong,
+      game: 'puzzle', items: [r.word.id], size: r.slots.length, step: r.step, timeMs: Math.round(performance.now() - st.start), wrongDrops: st.wrong,
       hintLevel: hints.maxLevel, listens: st.listens, firstPickCorrect: !!st.firstPick, at: Date.now(),
     });
-    setMood('cheer');
+    holdMood('cheer');
     setTimeout(() => { setWave(true); Sfx.dingdong(); }, 350);
     const syl = r.slots.map(s => s.syllable);
     void Voice.seq([...syl, r.word.text], 120);
@@ -271,7 +266,7 @@ export function PuzzleScreen({ step, fastHints, greet, paused, onResult, onOpenP
       Sfx.softNo();
       setShake(cand[0].i); setTimeout(() => setShake(null), 450);
       flashMood('surprise', 900);
-      if (stats.current.wrongRow >= 2) { stats.current.wrongRow = 0; setTimeout(() => void Voice.say('음, 다른 자리일까?'), 350); }
+      if (stats.current.wrongRow >= 2) { stats.current.wrongRow = 0; setTimeout(() => void Voice.say(L.otherPlace), 350); }
       el.classList.add('back'); el.style.transform = '';
       return;
     }
@@ -298,7 +293,7 @@ export function PuzzleScreen({ step, fastHints, greet, paused, onResult, onOpenP
     if (!round) return;
     stats.current.listens++; hints.touch();
     Sfx.woof(); flashMood('happy', 1200);
-    if (!doneRef.current) void Voice.say(`${round.word.text}!`);
+    if (!doneRef.current) void Voice.say(round.word.text);
   };
 
   if (!round) return <section className="screen play" />;
@@ -326,13 +321,7 @@ export function PuzzleScreen({ step, fastHints, greet, paused, onResult, onOpenP
 
   return (
     <section className="screen play">
-      <header className="bar">
-        <ParentGate onOpen={onOpenParent} />
-        <div className="spacer" />
-        <button type="button" className="toy skip" aria-label="다른 낱말" onClick={() => { Sfx.pop(); hints.stop(); newRound(); }}>
-          <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 10 L34 24 L14 38 Z" fill="currentColor" stroke="currentColor" strokeWidth="6" strokeLinejoin="round" /><rect x="36" y="10" width="6" height="28" rx="3" fill="currentColor" /></svg>
-        </button>
-      </header>
+      <GameBar onHome={() => { Sfx.pop(); hints.stop(); Voice.stop(); onHome(); }} onSkip={() => { Sfx.pop(); hints.stop(); newRound(); }} />
       <div className="stage">
         <div className="dogzone">
           <Dog mood={mood} onTap={tapDog} className="play-dog" label="강아지 친구: 낱말 다시 듣기" />
@@ -363,7 +352,7 @@ export function PuzzleScreen({ step, fastHints, greet, paused, onResult, onOpenP
           </div>
         </div>
       </div>
-      {reward && <Reward word={round.word} onNext={() => newRound()} />}
+      {reward && <Reward words={[round.word]} onNext={() => newRound()} onHome={() => { Voice.stop(); onHome(); }} />}
     </section>
   );
 }

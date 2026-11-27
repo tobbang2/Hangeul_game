@@ -2,10 +2,11 @@ import { describe, it, expect } from 'vitest';
 import { decompose, compose, similarSyllables, soundsSimilar, clearlyDifferent } from '../content/hangul';
 import { createRound, createDeck, pickDistractors } from '../engines/puzzle/round';
 import { STEPS } from '../engines/puzzle/difficulty';
-import { updateAdaptive, type AdaptiveState, type RoundResult } from '../engines/puzzle/adaptive';
-import type { WordEntry } from '../content/words';
+import { updateAdaptive, type AdaptiveState, type RoundResult } from '../engines/adaptive';
+import { puzzleSmoothTime } from '../engines/puzzle/difficulty';
+import type { WordData } from '../content/wordData';
 
-const W = (text: string): WordEntry => ({ id: text, text, pos: 'noun', category: 'animal', meaning: '', pronunciationMatches: true, art: '', assetStatus: 'draft', games: { coloring: true, puzzle: true, match: true } });
+const W = (text: string): WordData => ({ id: text, text, pos: 'noun', category: 'animal', meaning: '', pronunciationMatches: true, assetStatus: 'draft', games: { coloring: true, puzzle: true, match: true } });
 let seed = 7; const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 
 describe('한글 분해·조합', () => {
@@ -47,14 +48,14 @@ describe('퍼즐 판 만들기', () => {
 
 describe('덱', () => {
   it('같은 낱말이 연달아 나오지 않음', () => {
-    const pool = ['가방', '나비', '고래'].map(W), d = createDeck(rng);
+    const pool = ['가방', '나비', '고래'].map(W), d = createDeck<WordData>(rng);
     let last = ''; for (let i = 0; i < 60; i++) { const w = d.take(pool).text; expect(w).not.toBe(last); last = w; }
   });
 });
 
 describe('자동 난이도', () => {
-  const r = (o: Partial<RoundResult>): RoundResult => ({ wordId: '가방', step: 1, timeMs: 10000, wrongDrops: 0, hintLevel: 0, listens: 2, firstPickCorrect: false, at: 0, ...o });
-  const syl = () => 2;
+  const r = (o: Partial<RoundResult>): RoundResult => ({ game: 'puzzle', items: ['가방'], size: 2, step: 1, timeMs: 10000, wrongDrops: 0, hintLevel: 0, listens: 2, firstPickCorrect: false, at: 0, ...o });
+  const syl = { maxStep: 3, smoothTime: puzzleSmoothTime };
   const s0: AdaptiveState = { step: 1, sinceChange: 0, history: [], changes: [] };
   it('3판 연속 순조로우면 올림', () => {
     let s = s0; for (let i = 0; i < 3; i++) s = updateAdaptive(s, r({}), syl);

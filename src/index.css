@@ -59,5 +59,13 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
            calc(env(safe-area-inset-bottom) + 16px) calc(env(safe-area-inset-left) + 18px);
 }
 
+/* 화면 공통 상단바 */
+.bar { display: flex; align-items: center; gap: 12px; min-height: 64px; flex: 0 0 auto; }
+.bar .spacer { flex: 1; }
+.skip, .home-btn { width: 92px; height: 74px; display: grid; place-items: center; }
+.skip { background: var(--mint); }
+.home-btn { background: var(--sun); }
+.skip svg, .home-btn svg { width: 42px; height: 42px; }
+
 @keyframes pop-in { from { opacity: 0; scale: .4; } to { opacity: 1; scale: 1; } }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }

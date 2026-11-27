@@ -1,0 +1,43 @@
+.home .bar { position: absolute; top: calc(env(safe-area-inset-top) + 14px); left: calc(env(safe-area-inset-left) + 18px); z-index: 5; }
+.house-wrap { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; position: relative; }
+.house { position: relative; width: min(84vw, 1040px); display: flex; flex-direction: column; align-items: center; }
+.roof { position: relative; width: 100%; height: clamp(110px, 18vh, 190px); }
+.roof::before, .roof::after { content: ""; position: absolute; inset: 0; }
+.roof::before { background: var(--ink); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.roof::after { background: repeating-linear-gradient(90deg, transparent 0 44px, #ffffff2e 44px 50px), var(--coral); clip-path: polygon(50% 5.5%, 97.3% 100%, 2.7% 100%); }
+.sign {
+  position: absolute; z-index: 2; left: 50%; bottom: 14%; transform: translateX(-50%) rotate(-2deg); white-space: nowrap;
+  background: #fff; border: 4px solid var(--ink); border-radius: 18px; padding: .16em .7em; font-size: clamp(24px, 3.6vmin, 40px); box-shadow: 0 5px 0 var(--ink);
+}
+.trim { width: 96%; height: 24px; margin-top: -2px; position: relative; z-index: 1;
+  background: radial-gradient(circle at 50% 0, var(--sun) 0 11px, var(--ink) 11.5px 14.5px, transparent 15px) 0 0 / 30px 24px repeat-x; }
+.rooms {
+  width: 94%; margin-top: -24px; padding: calc(24px + clamp(16px, 2.6vh, 30px)) clamp(16px, 2.4vw, 30px) clamp(18px, 2.8vh, 32px);
+  background: repeating-linear-gradient(90deg, #FFFBF2 0 28px, #FFF3DD 28px 56px);
+  border: 5px solid var(--ink); border-top: 0; border-radius: 0 0 32px 32px; box-shadow: 0 10px 0 #3B2A4F40;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(14px, 2.4vw, 28px);
+}
+.room {
+  position: relative; height: clamp(230px, 44vh, 420px); border: 5px solid var(--ink); border-radius: 999px 999px 28px 28px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+  box-shadow: 0 8px 0 var(--ink); overflow: hidden; transition: transform .1s, box-shadow .1s;
+}
+.room:active { transform: translateY(5px); box-shadow: 0 3px 0 var(--ink); }
+.room:focus-visible { outline: 5px solid var(--sky); outline-offset: 4px; }
+.r-puzzle { background: radial-gradient(#ffffff60 16%, transparent 17%) 0 0 / 34px 34px, var(--mint); }
+.r-match { background: repeating-linear-gradient(135deg, #ffffff40 0 14px, transparent 14px 28px), var(--sky); }
+.r-color { background: radial-gradient(#ffffff60 16%, transparent 17%) 0 0 / 34px 34px, var(--sun); }
+.room.soon .room-ic, .room.soon .room-name { opacity: .55; }
+.room-ic { width: clamp(120px, 15vmin, 180px); filter: drop-shadow(0 5px 0 #3B2A4F30); }
+.room-ic svg { width: 100%; height: auto; display: block; }
+.room-name { background: #fff; border: 4px solid var(--ink); border-radius: 999px; padding: .18em .8em; font-size: clamp(24px, 3.4vmin, 36px); }
+.room .lock { position: absolute; top: 18%; right: 16%; width: clamp(44px, 6vmin, 60px); }
+.home-dog { position: absolute; right: max(1vw, calc(50% - min(42vw, 520px) - 150px)); bottom: 2vh; width: clamp(140px, 19vmin, 230px); z-index: 3; cursor: pointer; }
+
+@media (orientation: portrait) {
+  .house { width: 92vw; }
+  .rooms { grid-template-columns: minmax(0, 1fr); }
+  .room { height: clamp(150px, 17vh, 220px); flex-direction: row; gap: 28px; border-radius: 120px 120px 26px 26px / 80px 80px 26px 26px; }
+  .room .lock { top: 50%; right: 8%; transform: translateY(-50%); }
+  .home-dog { right: 3vw; bottom: 1vh; width: clamp(130px, 18vw, 190px); }
+}

@@ -1,9 +1,12 @@
-// 슬라이스용 저장소: 설정과 퍼즐 난이도 상태를 localStorage에 저장한다.
-// 정식 버전에서는 기록·작품을 IndexedDB로 옮기고 백업/복원을 붙인다(스키마 버전 필드 유지).
-import type { AdaptiveState } from '../engines/puzzle/adaptive';
-import { INITIAL_STEP } from '../engines/puzzle/difficulty';
+// 저장소(시험판): 설정과 게임별 난이도·기록을 localStorage에 저장한다.
+// schema 버전을 두고, 옛 버전은 읽을 때 새 버전으로 옮긴다(업데이트 후에도 기록 유지).
+// 정식 버전(3차)에서 기록·작품을 IndexedDB로 옮기고 백업/복원을 붙인다.
+import { newAdaptive, type AdaptiveState, type RoundResult } from '../engines/adaptive';
+import { INITIAL_STEP as PUZZLE_START } from '../engines/puzzle/difficulty';
+import { MATCH_INITIAL_STEP } from '../engines/match/difficulty';
 
-export type DifficultyMode = 'auto' | 0 | 1 | 2 | 3;
+export type GameId = 'puzzle' | 'match';
+export type DifficultyMode = 'auto' | number;
 
 export interface Settings {
   voice: boolean;
@@ -11,27 +14,55 @@ export interface Settings {
   sfx: boolean;
   useAudioFiles: boolean;
   fastHints: boolean;
-  difficulty: DifficultyMode;
+  difficulty: Record<GameId, DifficultyMode>;
 }
 
-export interface SaveData { schema: 1; settings: Settings; puzzle: AdaptiveState }
+export interface SaveData { schema: 2; settings: Settings; games: Record<GameId, AdaptiveState> }
 
-const KEY = 'hangul-play/v1';
+const KEY = 'hangul-play/v1';   // 키는 그대로 두고 schema로 버전을 구분한다
 
 export const defaultData = (): SaveData => ({
-  schema: 1,
-  settings: { voice: true, voiceRate: 0.9, sfx: true, useAudioFiles: true, fastHints: false, difficulty: 'auto' },
-  puzzle: { step: INITIAL_STEP, sinceChange: 0, history: [], changes: [] },
+  schema: 2,
+  settings: { voice: true, voiceRate: 0.9, sfx: true, useAudioFiles: true, fastHints: false, difficulty: { puzzle: 'auto', match: 'auto' } },
+  games: { puzzle: newAdaptive(PUZZLE_START), match: newAdaptive(MATCH_INITIAL_STEP) },
 });
 
-export function load(): SaveData {
+/* ---------- 마이그레이션 ---------- */
+interface V1 {
+  schema: 1;
+  settings: Omit<Settings, 'difficulty'> & { difficulty: DifficultyMode };
+  puzzle: Omit<AdaptiveState, 'history'> & { history: (Omit<RoundResult, 'game' | 'items' | 'size'> & { wordId: string })[] };
+}
+
+export function migrate(raw: unknown, sylOf: (id: string) => number): SaveData {
+  const def = defaultData();
+  const d = raw as { schema?: number };
+  if (d?.schema === 1) {
+    const v = raw as V1;
+    return {
+      schema: 2,
+      settings: { ...def.settings, ...v.settings, difficulty: { puzzle: v.settings.difficulty ?? 'auto', match: 'auto' } },
+      games: {
+        puzzle: { ...v.puzzle, history: v.puzzle.history.map(({ wordId, ...h }) => ({ ...h, game: 'puzzle', items: [wordId], size: sylOf(wordId) })) },
+        match: def.games.match,
+      },
+    };
+  }
+  if (d?.schema === 2) {
+    const v = raw as SaveData;
+    return {
+      ...def, ...v,
+      settings: { ...def.settings, ...v.settings, difficulty: { ...def.settings.difficulty, ...v.settings?.difficulty } },
+      games: { puzzle: { ...def.games.puzzle, ...v.games?.puzzle }, match: { ...def.games.match, ...v.games?.match } },
+    };
+  }
+  return def;
+}
+
+export function load(sylOf: (id: string) => number): SaveData {
   try {
     const raw = localStorage.getItem(KEY);
-    if (!raw) return defaultData();
-    const d = JSON.parse(raw) as SaveData;
-    if (d.schema !== 1) return defaultData();
-    const def = defaultData();
-    return { ...def, ...d, settings: { ...def.settings, ...d.settings }, puzzle: { ...def.puzzle, ...d.puzzle } };
+    return raw ? migrate(JSON.parse(raw), sylOf) : defaultData();
   } catch { return defaultData(); }
 }
 

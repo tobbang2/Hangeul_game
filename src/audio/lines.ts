@@ -1,0 +1,76 @@
+// 앱이 말하는 모든 문장. 화면 코드는 문장을 직접 쓰지 않고 여기서 가져온다.
+// allLines()가 전체 목록을 뽑아 주므로, 음성 생성 스크립트가 빠짐없이 녹음할 수 있다.
+import type { WordData } from '../content/wordData';
+import { syllables, similarSyllables, hasBatchim } from '../content/hangul';
+import { KS2350 } from '../content/ks2350';
+import { BASIC } from '../engines/puzzle/round';
+
+export const NAME = '연아';
+
+/** 받침에 따라 은/는 */
+export const topic = (w: string) => (hasBatchim(Array.from(w).pop() ?? '') ? '은' : '는');
+
+export const L = {
+  greet: `${NAME}야, 안녕! 나랑 같이 놀자!`,
+  homeAsk: '어떤 놀이 할까?',
+  homeBack: '또 뭐 하고 놀까?',
+  roomPuzzle: '글자 자석 놀이!',
+  roomMatch: '짝 맞추기 놀이!',
+  roomColorSoon: '색칠 방은 곧 열려요! 조금만 기다려 줘.',
+  dogHello: [`멍멍! ${NAME}야, 반가워!`, '같이 놀자 멍!', `${NAME}야, 나 여기 있어!`],
+
+  // 자석 퍼즐
+  puzzleIntro: (w: string) => `${w}! 글자 자석을 붙여 볼까?`,
+  puzzleWhere: (w: string) => `${w}! 어디에 붙일까?`,
+  hereThis: '여기에 붙여 볼까?',
+  together: '같이 해 볼까?',
+  otherPlace: '음, 다른 자리일까?',
+
+  // 짝 맞추기
+  matchIntro: '그림이랑 글자를 쭉 이어 볼까?',
+  matchIntroRiddle: '수수께끼를 듣고, 맞는 글자랑 이어 볼까?',
+  matchTapWords: '글자를 누르면 소리가 나!',
+  matchFind: (w: string) => `${w}${topic(w)} 어디 있을까?`,
+  riddleOpen: '수수께끼!',
+  riddle: (w: WordData) => (w.riddle ?? []).join(' '),
+  matchRetry: '어? 다시 한번 들어 볼까?',
+  ding: '딩동댕!',
+
+  // 보상
+  cheers: [`우와! ${NAME} 최고야!`, `정말 잘했어, ${NAME}!`, '짝짝짝! 멋지다!', `${NAME} 대단해!`, '다 맞혔다! 만세!'],
+
+  // 보호자 음성 테스트
+  test: ['가방', '가', '방', `${NAME}야, 안녕!`],
+};
+
+/** 퍼즐에서 소리가 날 수 있는 모든 음절: 낱말 음절 + 기본 방해 글자 + 비슷한 소리 글자 */
+export function puzzleSyllables(words: WordData[]): string[] {
+  const own = new Set(words.flatMap(w => syllables(w.text)));
+  const out = new Set([...own, ...BASIC]);
+  own.forEach(s => similarSyllables(s).forEach(x => KS2350.has(x.s) && out.add(x.s)));
+  return [...out];
+}
+
+/** 녹음할 문장 전체(중복 제거). 종류 표시는 검수 화면에서 묶어 보기 위한 것. */
+export function allLines(words: WordData[]): { kind: string; text: string }[] {
+  const list: { kind: string; text: string }[] = [];
+  const add = (kind: string, text: string) => { if (text) list.push({ kind, text }); };
+  [L.greet, L.homeAsk, L.homeBack, L.roomPuzzle, L.roomMatch, L.roomColorSoon, ...L.dogHello].forEach(t => add('안내', t));
+  [L.hereThis, L.together, L.otherPlace].forEach(t => add('퍼즐', t));
+  [L.matchIntro, L.matchIntroRiddle, L.matchTapWords, L.riddleOpen, L.matchRetry, L.ding].forEach(t => add('짝 맞추기', t));
+  L.cheers.forEach(t => add('칭찬', t));
+  L.test.forEach(t => add('테스트', t));
+  for (const w of words) {
+    add('낱말', w.text);
+    add('낱말 문장', L.puzzleIntro(w.text));
+    add('낱말 문장', L.puzzleWhere(w.text));
+    add('낱말 문장', L.matchFind(w.text));
+    add('뜻', w.meaning);
+    add('수수께끼', L.riddle(w));
+  }
+  puzzleSyllables(words).forEach(s => add('음절', s));
+  const seen = new Set<string>();
+  return list.filter(x => { const k = norm(x.text); if (seen.has(k)) return false; seen.add(k); return true; });
+}
+
+export const norm = (t: string) => t.replace(/\s+/g, ' ').trim();

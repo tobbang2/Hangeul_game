@@ -1,6 +1,7 @@
 // 음성 안내: 1순위 사전 생성 음성 파일(audio/manifest.json) → 2순위 iPad 내장 음성.
 // 실시간 클라우드 TTS는 쓰지 않는다. (음성 파일은 개발 단계 스크립트로 생성)
 import { audio } from './context';
+import { norm } from './lines';
 
 type Listener = (speaking: boolean) => void;
 
@@ -59,6 +60,18 @@ class VoiceSystem {
   }
 
   hasFile(text: string) { return this.useFiles && !!this.manifest[norm(text)]; }
+  fileCount() { return Object.keys(this.manifest).length; }
+
+  /** 곧 쓸 문장들의 음성 파일을 미리 받아 해석해 둔다(첫 재생 지연 줄이기). */
+  preload(texts: string[]) {
+    const a = audio();
+    if (!a || !this.useFiles) return;
+    for (const t of texts) {
+      const f = this.manifest[norm(t)];
+      if (!f || this.buffers.has(f)) continue;
+      fetch(`./audio/${f}`).then(r => r.arrayBuffer()).then(d => a.ctx.decodeAudioData(d)).then(b => { this.buffers.set(f, b); }).catch(() => {});
+    }
+  }
 
   onSpeaking(fn: Listener) { this.listeners.add(fn); return () => { this.listeners.delete(fn); }; }
   private setSpeaking(v: boolean) { if (v === this.speaking) return; this.speaking = v; this.listeners.forEach(f => f(v)); }
@@ -141,7 +154,5 @@ class VoiceSystem {
     });
   }
 }
-
-const norm = (t: string) => t.replace(/\s+/g, ' ').trim();
 
 export const Voice = new VoiceSystem();

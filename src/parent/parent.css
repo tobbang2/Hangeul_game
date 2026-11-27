@@ -28,3 +28,4 @@
 .p-table th, .p-table td { padding: 7px 6px; border-bottom: 1px solid #EEE7F6; text-align: left; }
 .p-table th { color: var(--ink-soft); font-weight: 600; }
 .p-list { padding-left: 20px; font-size: 14px; }
+.seg.tabs { margin-top: 16px; } .seg.tabs button { min-height: 50px; font-size: 17px; padding: 0 22px; }

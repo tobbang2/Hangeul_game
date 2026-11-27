@@ -9,7 +9,10 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",
-    "art": "node scripts/build-lineart.mjs && ./scripts/contact-sheet.sh"
+    "art": "node scripts/build-lineart.mjs && ./scripts/contact-sheet.sh",
+    "audio": "tsx scripts/gen-audio.ts",
+    "audio:voices": "tsx scripts/gen-audio.ts --voices",
+    "audio:sample": "tsx scripts/gen-audio.ts --sample"
   },
   "dependencies": {
     "react": "^19.3.1",
@@ -22,6 +25,7 @@
     "@vitejs/plugin-react": "^6.3.0",
     "@xmldom/xmldom": "^0.9.12",
     "oxlint": "^1.94.0",
+    "tsx": "^4.23.15",
     "typescript": "~7.0.2",
     "vite": "^8.4.0",
     "vitest": "^5.1.2"

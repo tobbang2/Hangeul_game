@@ -12,7 +12,12 @@
   font-size: clamp(40px, 7vmin, 76px); border-width: 5px; animation: pop-in .5s .45s cubic-bezier(.3, 1.6, .5, 1) both;
 }
 .rw-word img { width: 1.5em; height: 1.5em; }
-.rw-btns { opacity: 0; pointer-events: none; transition: opacity .4s; }
+.rw-dog.small { width: min(28vh, 46vw, 280px); }
+.rw-words { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; max-width: 94vw; }
+.rw-words.many .rw-word { font-size: clamp(30px, 4.6vmin, 48px); }
+.rw-btns { display: flex; gap: 18px; opacity: 0; pointer-events: none; transition: opacity .4s; }
+.rw-home { width: 92px; min-height: var(--touch); display: grid; place-items: center; border-radius: 999px; }
+.rw-home svg { width: 44px; height: 44px; }
 .rw-btns.show { opacity: 1; pointer-events: auto; }
 .rw-next { display: flex; align-items: center; gap: .3em; font-size: clamp(28px, 4vmin, 40px); padding: .3em 1.1em .3em .8em; border-radius: 999px; background: var(--mint); min-height: var(--touch); }
 .rw-next svg { width: 1em; height: 1em; }
