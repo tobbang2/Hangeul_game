@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <defs>
+    <clipPath id="clip"><path d="M58 70 C 50 150 116 214 204 172 C 210 168 212 160 206 156 C 140 176 92 140 86 64 Z"/></clipPath>
+  </defs>
+  <g id="ground"><ellipse cx="128" cy="212" rx="70" ry="9" fill="#3B2A4F" opacity=".12"/></g>
+  <g id="body" stroke="#3B2A4F" stroke-width="7" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M60 72 L 62 40 C 64 34 76 32 80 38 L 86 66 Z" fill="#A9C66B"/>
+    <path d="M58 70 C 50 150 116 214 204 172 C 210 168 212 160 206 156 C 140 176 92 140 86 64 Z" fill="#FFE066"/>
+    <path d="M196 162 C 204 160 212 156 218 152 C 220 160 214 168 206 172 Z" fill="#8A5A3B"/>
+  </g>
+  <g id="shade">
+    <g clip-path="url(#clip)">
+      <path d="M52 80 C 50 160 120 214 206 172" fill="none" stroke="#3B2A4F" stroke-width="34" opacity=".12"/>
+    </g>
+    <path d="M94 88 C 100 128 124 152 160 162" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity=".65"/>
+  </g>
+  <g id="detail" stroke="#3B2A4F" stroke-linecap="round" fill="none">
+    <path d="M74 78 C 78 136 120 178 186 170" stroke-width="4" opacity=".45"/>
+  </g>
+</svg>

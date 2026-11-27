@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <defs>
+    <clipPath id="clip"><ellipse cx="120" cy="144" rx="66" ry="68"/></clipPath>
+  </defs>
+  <g id="ground"><ellipse cx="120" cy="222" rx="62" ry="8" fill="#3B2A4F" opacity=".12"/></g>
+  <g id="detail-back" stroke="#3B2A4F" stroke-linecap="round" fill="none" stroke-width="7">
+    <path d="M62 116 L 38 104 M56 148 L 32 152 M66 180 L 46 198"/>
+    <path d="M178 116 L 202 104 M184 148 L 208 152 M174 180 L 194 198"/>
+    <path d="M108 50 C 104 38 96 30 86 26 M132 50 C 136 38 144 30 154 26" stroke-width="5"/>
+    <circle cx="85" cy="25" r="6" fill="#3B2A4F" stroke="none"/>
+    <circle cx="155" cy="25" r="6" fill="#3B2A4F" stroke="none"/>
+  </g>
+  <g id="body" stroke="#3B2A4F" stroke-width="7" stroke-linejoin="round" stroke-linecap="round">
+    <ellipse cx="120" cy="68" rx="36" ry="28" fill="#5B4A72"/>
+    <ellipse cx="120" cy="144" rx="66" ry="68" fill="#FF6B6B"/>
+    <circle cx="92" cy="114" r="12" fill="#3B2A4F" stroke-width="5"/>
+    <circle cx="148" cy="114" r="12" fill="#3B2A4F" stroke-width="5"/>
+    <circle cx="82" cy="156" r="14" fill="#3B2A4F" stroke-width="5"/>
+    <circle cx="158" cy="156" r="14" fill="#3B2A4F" stroke-width="5"/>
+    <circle cx="102" cy="190" r="10" fill="#3B2A4F" stroke-width="5"/>
+    <circle cx="138" cy="190" r="10" fill="#3B2A4F" stroke-width="5"/>
+  </g>
+  <g id="shade">
+    <g clip-path="url(#clip)">
+      <circle cx="188" cy="200" r="84" fill="#3B2A4F" opacity=".14"/>
+    </g>
+    <ellipse cx="84" cy="96" rx="9" ry="18" transform="rotate(40 84 96)" fill="#fff" opacity=".65"/>
+  </g>
+  <g id="detail" stroke="#3B2A4F" stroke-linecap="round" fill="none">
+    <path d="M120 78 L 120 210" stroke-width="6"/>
+    <ellipse cx="108" cy="58" rx="6" ry="7" fill="#fff" stroke="none"/>
+    <ellipse cx="132" cy="58" rx="6" ry="7" fill="#fff" stroke="none"/>
+    <circle cx="109" cy="59" r="3" fill="#3B2A4F" stroke="none"/>
+    <circle cx="133" cy="59" r="3" fill="#3B2A4F" stroke="none"/>
+  </g>
+</svg>

@@ -1,0 +1,12 @@
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+
+// base './' : GitHub Pages 하위 경로·아티팩트 어디서든 상대 경로로 동작
+// SVG 그림은 data URI로 넣고(외부 이미지 차단 환경 대비), 글꼴은 파일로 둔다.
+export default defineConfig({
+  base: './',
+  plugins: [react()],
+  build: {
+    assetsInlineLimit: (file: string) => (file.endsWith('.svg') ? true : undefined),
+  },
+});

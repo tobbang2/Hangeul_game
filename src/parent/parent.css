@@ -1,0 +1,30 @@
+.gate { position: relative; width: 56px; height: 56px; border-radius: 50%; color: #3B2A4F70; display: grid; place-items: center; }
+.gate svg { width: 44px; height: 44px; }
+.gate .ring { fill: none; stroke: var(--hint); stroke-width: 4; stroke-dasharray: 120; stroke-dashoffset: 120; transform: rotate(-90deg); transform-origin: 22px 22px; }
+.gate.holding { color: var(--ink); }
+.gate.holding .ring { transition: stroke-dashoffset 2s linear; stroke-dashoffset: 0; }
+
+.panel-wrap { position: fixed; inset: 0; z-index: 200; background: #3B2A4F59; display: grid; place-items: center; padding: 24px; animation: fade-in .2s; }
+.panel {
+  width: min(880px, 100%); max-height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y;
+  background: #fff; border-radius: 24px; border: 3px solid var(--ink); padding: 0 28px 28px;
+  font-family: var(--ui); font-size: 16px; line-height: 1.55; color: var(--ink); -webkit-user-select: text; user-select: text;
+}
+.panel-head { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 0 12px; background: #fff; border-bottom: 2px solid #EEE7F6; z-index: 1; }
+.panel h2 { font-size: 24px; } .panel h2 small { font-size: 14px; color: var(--ink-soft); font-weight: 600; margin-left: 6px; }
+.panel h3 { font-size: 19px; margin: 22px 0 8px; } .panel h4 { font-size: 16px; margin: 14px 0 6px; }
+.panel section { border-bottom: 2px solid #F3EEF8; padding-bottom: 14px; }
+.p-note { color: var(--ink-soft); font-size: 15px; margin: 6px 0; }
+.p-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-height: 44px; }
+.p-row input[type=checkbox] { width: 24px; height: 24px; accent-color: var(--mint); }
+.p-row input[type=range] { width: 220px; accent-color: var(--mint); }
+.n { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.seg { display: flex; flex-wrap: wrap; gap: 8px; }
+.seg button, .p-btn { min-height: 44px; padding: 0 16px; border-radius: 12px; border: 2px solid var(--ink); background: #fff; font-family: var(--ui); font-weight: 700; font-size: 15px; }
+.seg button.on { background: var(--mint); }
+.p-btn.primary { background: var(--sun); }
+.p-btn.danger { background: #FFD6D1; }
+.p-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.p-table th, .p-table td { padding: 7px 6px; border-bottom: 1px solid #EEE7F6; text-align: left; }
+.p-table th { color: var(--ink-soft); font-weight: 600; }
+.p-list { padding-left: 20px; font-size: 14px; }

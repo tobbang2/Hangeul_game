@@ -1,0 +1,24 @@
+.start { align-items: center; justify-content: center; }
+.start-in { display: flex; flex-direction: column; align-items: center; gap: clamp(14px, 2.6vh, 30px); }
+.start-dog { width: min(34vh, 56vw, 340px); }
+.title { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; font-weight: 400; }
+.title .gap { width: 18px; }
+.title .mag {
+  display: grid; place-items: center;
+  width: clamp(58px, 8.4vmin, 92px); height: clamp(58px, 8.4vmin, 92px);
+  font-size: clamp(36px, 5.6vmin, 62px); line-height: 1; color: var(--ink);
+  background: color-mix(in srgb, var(--c) 30%, #fff); border: 4px solid var(--ink); border-radius: 20px;
+  box-shadow: 0 6px 0 var(--ink), inset 0 -8px 0 color-mix(in srgb, var(--c) 45%, transparent);
+  transform: rotate(var(--r));
+}
+.start-btn {
+  display: flex; align-items: center; gap: .35em;
+  font-size: clamp(34px, 5.4vmin, 54px); padding: .32em 1.15em .32em .9em; border-radius: 999px;
+  background: var(--sun); border-width: 5px; box-shadow: 0 9px 0 var(--ink);
+  animation: start-pulse 1.8s ease-in-out infinite;
+}
+.start-btn svg { width: 1em; height: 1em; }
+.start-btn:active { box-shadow: 0 3px 0 var(--ink); transform: translateY(6px); }
+.start-note { font-family: var(--ui); font-weight: 700; font-size: 17px; color: var(--ink-soft); }
+@keyframes start-pulse { 0%, 100% { scale: 1; } 50% { scale: 1.05; } }
+@media (prefers-reduced-motion: reduce) { .start-btn { animation: none; } }

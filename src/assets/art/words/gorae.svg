@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <defs>
+    <clipPath id="clip"><path d="M24 140 C 24 94 68 66 122 68 C 166 70 194 96 196 126 C 197 144 194 158 182 168 C 166 184 134 192 98 192 C 54 192 24 172 24 140 Z"/></clipPath>
+  </defs>
+  <g id="ground"><ellipse cx="114" cy="214" rx="80" ry="8" fill="#4DABF7" opacity=".22"/></g>
+  <g id="body" stroke="#3B2A4F" stroke-width="7" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M178 150 C 194 142 204 126 206 110 C 194 106 184 96 184 82 C 196 84 206 92 212 100 C 218 90 226 84 234 84 C 232 100 224 112 214 116 C 212 138 202 158 184 170 Z" fill="#5C9BF5"/>
+    <path d="M24 140 C 24 94 68 66 122 68 C 166 70 194 96 196 126 C 197 144 194 158 182 168 C 166 184 134 192 98 192 C 54 192 24 172 24 140 Z" fill="#5C9BF5"/>
+    <path d="M30 160 C 50 182 92 194 132 190 C 156 188 172 180 182 168 C 152 172 112 174 82 170 C 60 167 44 164 30 160 Z" fill="#D0E6FF"/>
+    <path d="M90 172 C 84 190 96 204 112 200 C 116 188 106 176 90 172 Z" fill="#4A86E0"/>
+    <path d="M100 44 C 92 50 90 58 100 62 C 110 58 108 50 100 44 Z" fill="#A5D8FF" stroke-width="5"/>
+    <path d="M118 32 C 110 40 108 50 118 54 C 128 50 126 40 118 32 Z" fill="#A5D8FF" stroke-width="5"/>
+    <path d="M136 44 C 128 50 126 58 136 62 C 146 58 144 50 136 44 Z" fill="#A5D8FF" stroke-width="5"/>
+  </g>
+  <g id="shade">
+    <g clip-path="url(#clip)">
+      <circle cx="196" cy="176" r="70" fill="#3B2A4F" opacity=".12"/>
+    </g>
+    <path d="M48 104 C 62 88 84 80 108 80" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity=".6"/>
+  </g>
+  <g id="detail" stroke="#3B2A4F" stroke-linecap="round" fill="none">
+    <ellipse cx="70" cy="128" rx="8" ry="10" fill="#3B2A4F" stroke="none"/>
+    <circle cx="73" cy="124" r="3.2" fill="#fff" stroke="none"/>
+    <ellipse cx="56" cy="148" rx="10" ry="6" fill="#FF8FB0" stroke="none" opacity=".6"/>
+    <path d="M28 146 Q 44 156 62 152" stroke-width="5"/>
+    <path d="M70 176 Q 100 182 130 180 M100 184 Q 122 186 146 182" stroke-width="3.5" opacity=".35"/>
+  </g>
+</svg>
