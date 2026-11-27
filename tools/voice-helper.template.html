@@ -101,11 +101,12 @@ details{margin-top:10px}summary{cursor:pointer;color:var(--soft)}
 {
 const LINES = /*LINES*/[];
 const NAME = /*NAME*/'';
+const PREV_VOICE = /*PREV*/'';   // 지난번에 고른 목소리(있으면 미리 선택)
 const API = 'https://texttospeech.googleapis.com/v1';
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const norm = t => t.replace(/\s+/g, ' ').trim();
-let key = '', voice = '', results = new Map(), player = new Audio(), stopAll = false;
+let key = '', voice = '', backupVoice = '', results = new Map(), player = new Audio(), stopAll = false, actx = null;
 
 $('#cnt').textContent = LINES.length;
 $('#chars').textContent = LINES.reduce((a, l) => a + l.text.length, 0).toLocaleString('ko-KR');
@@ -162,9 +163,13 @@ $('#load').onclick = async () => {
     const j = await call('voices?languageCode=ko-KR');
     const vs = (j.voices || []).filter(v => v.languageCodes.includes('ko-KR')).sort((a, b) => tier(a.name) - tier(b.name) || (a.ssmlGender === 'FEMALE' ? -1 : 1) - (b.ssmlGender === 'FEMALE' ? -1 : 1) || a.name.localeCompare(b.name));
     if (!vs.length) throw new Error('한국어 음성을 찾지 못했습니다.');
-    m.textContent = '한국어 음성 ' + vs.length + '개를 찾았습니다.';
-    $('#voices').innerHTML = vs.map((v, i) => '<div class="voice' + (i === 0 ? ' sel' : '') + '"><label><input type="radio" name="v" value="' + esc(v.name) + '"' + (i === 0 ? ' checked' : '') + '>' + esc(v.name.replace('ko-KR-', '')) + '</label><span class="tag">' + TIER[tier(v.name)] + ' · ' + (v.ssmlGender === 'FEMALE' ? '여성' : v.ssmlGender === 'MALE' ? '남성' : '') + '</span><button data-v="' + esc(v.name) + '">▶ 듣기</button></div>').join('');
-    voice = vs[0].name; $('#vname').textContent = voice;
+    const pre = Math.max(0, vs.findIndex(v => v.name === PREV_VOICE));
+    // 한 글자를 무음으로 읽을 때 대신 쓸 예비 목소리: Neural2 → WaveNet → Standard 여성
+    const backup = vs.filter(v => tier(v.name) >= 2).sort((a, b) => tier(a.name) - tier(b.name) || (a.ssmlGender === 'FEMALE' ? -1 : 1) - (b.ssmlGender === 'FEMALE' ? -1 : 1))[0];
+    backupVoice = backup ? backup.name : '';
+    m.textContent = '한국어 음성 ' + vs.length + '개를 찾았습니다.' + (PREV_VOICE && vs[pre].name === PREV_VOICE ? ' 지난번 목소리(' + PREV_VOICE.replace('ko-KR-', '') + ')를 미리 골라 두었어요.' : '');
+    $('#voices').innerHTML = vs.map((v, i) => '<div class="voice' + (i === pre ? ' sel' : '') + '"><label><input type="radio" name="v" value="' + esc(v.name) + '"' + (i === pre ? ' checked' : '') + '>' + esc(v.name.replace('ko-KR-', '')) + '</label><span class="tag">' + TIER[tier(v.name)] + ' · ' + (v.ssmlGender === 'FEMALE' ? '여성' : v.ssmlGender === 'MALE' ? '남성' : '') + '</span><button data-v="' + esc(v.name) + '">▶ 듣기</button></div>').join('');
+    voice = vs[pre].name; $('#vname').textContent = voice;
     $('#s2').classList.remove('off'); $('#s3').classList.remove('off');
   } catch (e) { m.className = 'msg err'; m.textContent = e.message; }
 };
@@ -196,6 +201,34 @@ async function slot() {
     await wait(Math.max(200, WIN - (now - starts[0])));
   }
 }
+/* 무음 검사: 한 글자짜리를 거의 소리 없이 읽는 경우가 있어, 녹음마다 최대 음량을 잰다 */
+async function peakOf(bytes) {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const buf = await actx.decodeAudioData(bytes.slice().buffer);
+    let p = 0;
+    for (let c = 0; c < buf.numberOfChannels; c++) { const d = buf.getChannelData(c); for (let i = 0; i < d.length; i++) { const v = Math.abs(d[i]); if (v > p) p = v; } }
+    return p;
+  } catch (e) { return 1; }   // 검사할 수 없으면 정상으로 본다
+}
+const LOUD = 0.1;   // 약 -20dB. 정상 녹음은 -1~-7dB, 무음 녹음은 -28dB 이하였다
+async function recordLine(l, r) {
+  // 원래 문장 → 마침표 → 느낌표 → 따옴표 → 예비 목소리 순서로 시도
+  const tries = [[l.text, voice]];
+  if (l.text.length <= 3) tries.push([l.text + '.', voice], [l.text + '!', voice], ['"' + l.text + '"', voice]);
+  if (backupVoice) tries.push([l.text, backupVoice], [l.text + '.', backupVoice]);
+  let last = null;
+  for (let i = 0; i < tries.length; i++) {
+    const [text, v] = tries[i];
+    if (i > 0) await slot();
+    const bytes = await synth(text, v, r);
+    const peak = await peakOf(bytes);
+    last = { bytes, file: hash(v + '|' + r + '|' + text) + '.mp3', used: text === l.text && v === voice ? null : { text, voice: v }, peak };
+    if (peak >= LOUD) return last;
+  }
+  last.quiet = true;   // 모두 작게 녹음됨: 검수 목록에 표시
+  return last;
+}
 $('#rec').onclick = async () => {
   const rate = Number($('#rate').value) || 0.9, srate = Number($('#srate').value) || 0.85;
   const m = $('#m3'); m.className = 'msg'; $('#rec').disabled = true;
@@ -218,10 +251,9 @@ $('#rec').onclick = async () => {
   const work = async () => {
     while (queue.length && !fatal) {
       const l = queue.shift(), r = l.kind === '음절' ? srate : rate;
-      const file = hash(voice + '|' + r + '|' + norm(l.text)) + '.mp3';
       await slot();
       if (fatal) return;
-      try { results.set(norm(l.text), { file, bytes: await synth(l.text, voice, r), kind: l.kind, text: l.text }); }
+      try { const rec = await recordLine(l, r); results.set(norm(l.text), { ...rec, kind: l.kind, text: l.text }); }
       catch (e) {
         if (e.status === 429) {
           queue.push(l);                                   // 이 문장은 나중에 다시
@@ -248,14 +280,17 @@ $('#rec').onclick = async () => {
 function showReview() {
   $('#s4').classList.remove('off');
   const kinds = [...new Set(LINES.map(l => l.kind))];
-  $('#review').innerHTML = kinds.map(k => '<div class="group"><h3>' + esc(k) + '</h3>' + LINES.filter(l => l.kind === k).map(l => '<div class="item"><button data-k="' + esc(norm(l.text)) + '">▶</button><span class="t">' + esc(l.text) + '</span><label><input type="checkbox" data-f> 어색함</label></div>').join('') + '</div>').join('');
+  const fixed = [...results.values()].filter(v => v.used), quiet = [...results.values()].filter(v => v.quiet);
+  const tag = l => { const v = results.get(norm(l.text)); return v.quiet ? ' <span class="tag" style="color:var(--bad)">소리가 작음</span>' : v.used ? ' <span class="tag">' + (v.used.voice !== voice ? '예비 목소리로 녹음' : '"' + esc(v.used.text) + '"로 다시 녹음') + '</span>' : ''; };
+  $('#review').innerHTML = '<p class="note">' + (fixed.length ? '처음에 소리 없이 녹음된 ' + fixed.length + '개는 표기를 바꾸거나 예비 목소리로 다시 녹음했어요. ' : '') + (quiet.length ? '여전히 소리가 작은 것이 ' + quiet.length + '개 있어요(빨간 표시). ' : '') + '</p>' +
+    kinds.map(k => '<div class="group"><h3>' + esc(k) + '</h3>' + LINES.filter(l => l.kind === k).map(l => '<div class="item"><button data-k="' + esc(norm(l.text)) + '">▶</button><span class="t">' + esc(l.text) + tag(l) + '</span><label><input type="checkbox" data-f> 어색함</label></div>').join('') + '</div>').join('');
   $('#s4').scrollIntoView({ behavior: 'smooth' });
 }
 $('#review').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (b) play(results.get(b.dataset.k).bytes); });
 $('#review').addEventListener('change', e => {
   if (!e.target.matches('[data-f]')) return;
   e.target.closest('.item').classList.toggle('flag', e.target.checked);
-  $('#flags').value = [...document.querySelectorAll('.item.flag .t')].map(t => t.textContent).join('\n');
+  $('#flags').value = [...document.querySelectorAll('.item.flag .t')].map(t => t.firstChild.textContent).join('\n');
 });
 $('#stop').onclick = () => { stopAll = true; player.pause(); };
 $('#all').onclick = async () => {
@@ -295,7 +330,9 @@ $('#dl').onclick = () => {
   const enc = new TextEncoder(), manifest = {}, files = [];
   for (const [k, v] of results) { manifest[k] = v.file; files.push({ name: 'audio/' + v.file, data: v.bytes }); }
   files.push({ name: 'audio/manifest.json', data: enc.encode(JSON.stringify(manifest)) });
-  files.push({ name: 'audio/voice.json', data: enc.encode(JSON.stringify({ voice, rate: Number($('#rate').value), syllableRate: Number($('#srate').value), lines: results.size, createdAt: new Date().toISOString(), flagged: $('#flags').value.split('\n').filter(Boolean) }, null, 2)) });
+  const fixes = {}, quiet = [];
+  for (const [k, v] of results) { if (v.used) fixes[k] = v.used; if (v.quiet) quiet.push(k); }
+  files.push({ name: 'audio/voice.json', data: enc.encode(JSON.stringify({ voice, backupVoice, rate: Number($('#rate').value), syllableRate: Number($('#srate').value), lines: results.size, createdAt: new Date().toISOString(), flagged: $('#flags').value.split('\n').filter(Boolean), fixes, quiet }, null, 2)) });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(zip(files)); a.download = 'hangul-audio.zip';
   document.body.appendChild(a); a.click(); a.remove();

@@ -7,14 +7,11 @@
 - 테스트: `npm test` · 그림 확인용 이미지: `npm run art`
 - 보호자 설정: 화면 왼쪽 위 톱니를 2초 동안 누르기
 
-## 녹음 음성 만들기 (Google Cloud Text-to-Speech, 개발자 PC에서)
-Node.js 20 이상 필요. 인증 정보는 저장소에 넣지 않는다.
+## 녹음 음성 만들기 (Google Cloud Text-to-Speech)
+**기본: 녹음 도우미(설치 없음)**
+1. `npm run voice-helper` → `tools/voice-helper.html`을 브라우저로 연다(Text-to-Speech 전용 API 키 필요, 애플리케이션 제한은 '없음').
+2. 목소리 고르기 → 전체 녹음 → 들어 보고 `hangul-audio.zip` 내려받기. 무음 녹음은 자동으로 다시 녹음된다.
+3. `python3 scripts/import_audio.py hangul-audio.zip` → `npm run audio:pack` → `npm run build`
 
-```sh
-npm install
-export GOOGLE_TTS_API_KEY=...          # 또는: gcloud auth application-default login
-npm run audio:voices                   # 한국어 음성 목록
-npm run audio:sample                   # 후보 음성으로 같은 문장 녹음 → generated/voice-samples/ 에서 들어 보기
-TTS_VOICE=ko-KR-Chirp3-HD-이름 npm run audio   # 앱의 모든 문장 녹음 → public/audio/
-```
-녹음 후 `generated/audio-review.html`을 브라우저로 열어 하나씩 들어 보고, 어색한 문장을 표시해 목록을 전달한다.
+**대안: Node 스크립트** (`GOOGLE_TTS_API_KEY` 또는 gcloud 로그인)
+`npm run audio:voices` / `npm run audio:sample` / `TTS_VOICE=... npm run audio` → 결과는 `audio/` → `npm run audio:pack`

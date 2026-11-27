@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsx scripts/pack-audio.ts && tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",
@@ -13,7 +13,8 @@
     "audio": "tsx scripts/gen-audio.ts",
     "audio:voices": "tsx scripts/gen-audio.ts --voices",
     "audio:sample": "tsx scripts/gen-audio.ts --sample",
-    "voice-helper": "tsx scripts/build-voice-helper.ts"
+    "voice-helper": "tsx scripts/build-voice-helper.ts",
+    "audio:pack": "tsx scripts/pack-audio.ts"
   },
   "dependencies": {
     "react": "^19.3.1",

@@ -23,3 +23,6 @@ dist-ssr
 *.sln
 *.sw?
 generated
+public/audio/pack.bin
+public/audio/pack.json
+public/audio/voice.json

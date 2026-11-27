@@ -33,4 +33,5 @@
 
 ## 명령
 - `npm run dev` / `npm run build` / `npm test` / `npm run art`
-- 음성(개발자 PC): `npm run audio:voices` / `npm run audio:sample` / `TTS_VOICE=... npm run audio` (README 참고)
+- 음성: 녹음 원본은 `audio/`, 앱은 묶음(`npm run audio:pack`, build에 포함). 녹음은 `tools/voice-helper.html` 또는 `npm run audio`. 들여오기 `python3 scripts/import_audio.py <zip>` (README)
+- 목소리: ko-KR-Chirp3-HD-Gacrux. Chirp3-HD는 단독 음절을 무음으로 읽는 경우가 있어 녹음마다 음량 검사 필수.

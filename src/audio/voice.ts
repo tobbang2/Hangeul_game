@@ -1,4 +1,4 @@
-// 음성 안내: 1순위 사전 생성 음성 파일(audio/manifest.json) → 2순위 iPad 내장 음성.
+// 음성 안내: 1순위 사전 녹음 음성(audio/pack.bin 묶음) → 2순위 iPad 내장 음성.
 // 실시간 클라우드 TTS는 쓰지 않는다. (음성 파일은 개발 단계 스크립트로 생성)
 import { audio } from './context';
 import { norm } from './lines';
@@ -30,8 +30,9 @@ class VoiceSystem {
   useFiles = true;       // 보호자 설정: 끄면 내장 음성만
   voice: SpeechSynthesisVoice | null = null;
   private synth: SpeechSynthesis | null = typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null;
-  private manifest: Record<string, string> = {};
-  private buffers = new Map<string, AudioBuffer>();
+  private index: Record<string, [number, number]> = {};
+  private pack: Promise<ArrayBuffer> | null = null;
+  private buffers = new Map<string, Promise<AudioBuffer>>();
   private gen = 0;
   private src: AudioBufferSourceNode | null = null;
   private listeners = new Set<Listener>();
@@ -45,7 +46,7 @@ class VoiceSystem {
       const poll = () => { if (this.pickVoice() || ++tries > 20) return; setTimeout(poll, 250); };
       poll();
     }
-    fetch('./audio/manifest.json').then(r => (r.ok ? r.json() : {})).then(m => { this.manifest = m ?? {}; }).catch(() => {});
+    fetch('./audio/pack.json').then(r => (r.ok ? r.json() : {})).then(m => { this.index = m ?? {}; }).catch(() => {});
   }
 
   koreanVoices(): SpeechSynthesisVoice[] {
@@ -59,18 +60,27 @@ class VoiceSystem {
     return true;
   }
 
-  hasFile(text: string) { return this.useFiles && !!this.manifest[norm(text)]; }
-  fileCount() { return Object.keys(this.manifest).length; }
+  hasFile(text: string) { return this.useFiles && !!this.index[norm(text)]; }
+  fileCount() { return Object.keys(this.index).length; }
 
-  /** 곧 쓸 문장들의 음성 파일을 미리 받아 해석해 둔다(첫 재생 지연 줄이기). */
-  preload(texts: string[]) {
-    const a = audio();
-    if (!a || !this.useFiles) return;
-    for (const t of texts) {
-      const f = this.manifest[norm(t)];
-      if (!f || this.buffers.has(f)) continue;
-      fetch(`./audio/${f}`).then(r => r.arrayBuffer()).then(d => a.ctx.decodeAudioData(d)).then(b => { this.buffers.set(f, b); }).catch(() => {});
+  /** 녹음 묶음에서 한 문장을 꺼내 해석한다(한 번 해석한 것은 기억). */
+  private buffer(key: string): Promise<AudioBuffer> | null {
+    const a = audio(), at = this.index[key];
+    if (!a || !at) return null;
+    let p = this.buffers.get(key);
+    if (!p) {
+      this.pack ??= fetch('./audio/pack.bin').then(r => { if (!r.ok) throw new Error('pack'); return r.arrayBuffer(); });
+      p = this.pack.then(buf => a.ctx.decodeAudioData(buf.slice(at[0], at[0] + at[1])));
+      p.catch(() => this.buffers.delete(key));
+      this.buffers.set(key, p);
     }
+    return p;
+  }
+
+  /** 곧 쓸 문장들을 미리 해석해 둔다(첫 재생 지연 줄이기). */
+  preload(texts: string[]) {
+    if (!this.useFiles) return;
+    for (const t of texts) this.buffer(norm(t))?.catch(() => {});
   }
 
   onSpeaking(fn: Listener) { this.listeners.add(fn); return () => { this.listeners.delete(fn); }; }
@@ -89,9 +99,8 @@ class VoiceSystem {
     if (!o.queue) this.stop();
     const my = this.gen;
     if (!this.enabled || !text) return Promise.resolve();
-    const key = norm(text);
-    const file = this.useFiles ? this.manifest[key] : undefined;
-    return (file ? this.playFile(file, my).catch(() => this.tts(text, my, o)) : this.tts(text, my, o))
+    const buf = this.useFiles ? this.buffer(norm(text)) : null;
+    return (buf ? this.playFile(buf, my).catch(() => this.tts(text, my, o)) : this.tts(text, my, o))
       .finally(() => { if (my === this.gen) this.setSpeaking(false); });
   }
 
@@ -107,15 +116,10 @@ class VoiceSystem {
     }
   }
 
-  private async playFile(file: string, my: number) {
+  private async playFile(p: Promise<AudioBuffer>, my: number) {
     const a = audio();
     if (!a) throw new Error('no audio');
-    let buf = this.buffers.get(file);
-    if (!buf) {
-      const data = await (await fetch(`./audio/${file}`)).arrayBuffer();
-      buf = await a.ctx.decodeAudioData(data);
-      this.buffers.set(file, buf);
-    }
+    const buf = await p;
     if (my !== this.gen) return;
     await new Promise<void>(res => {
       const s = a.ctx.createBufferSource();

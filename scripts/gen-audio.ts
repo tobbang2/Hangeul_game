@@ -19,7 +19,7 @@ import { allLines, norm, NAME } from '../src/audio/lines';
 import { WORD_DATA } from '../src/content/wordData';
 
 const API = 'https://texttospeech.googleapis.com/v1';
-const OUT = 'public/audio';
+const OUT = 'audio';   // 녹음 원본 폴더(앱용 묶음은 npm run audio:pack)
 const RATE = Number(process.env.TTS_RATE ?? 0.9);       // 유아 친화 속도
 const SYL_RATE = Number(process.env.TTS_SYL_RATE ?? 0.85); // 단독 음절은 조금 더 천천히
 const args = new Set(process.argv.slice(2));
@@ -132,7 +132,7 @@ label{white-space:nowrap}.bad .t{color:#c0392b;font-weight:700}#out{width:100%;h
 <p><button onclick="playAll()">이 페이지 전체 차례로 듣기</button></p>
 ${groups.map(g => `<h2>${esc(g)}</h2>` + lines.filter(l => l.kind === g).map(l => `<div class="row"><button onclick="play(this)" data-f="${manifest[norm(l.text)]}">▶</button><span class="t">${esc(l.text)}</span><label><input type="checkbox" onchange="mark(this)"> 어색함</label></div>`).join('')).join('')}
 <h2>어색한 문장</h2><textarea id="out" readonly></textarea>
-<script>const base='../public/audio/';let a=new Audio();
+<script>const base='../audio/';let a=new Audio();
 function play(b){a.pause();a=new Audio(base+b.dataset.f);a.play();return a}
 async function playAll(){for(const b of document.querySelectorAll('.row button')){const x=play(b);await new Promise(r=>{x.onended=r;x.onerror=r});await new Promise(r=>setTimeout(r,250))}}
 function mark(c){c.closest('.row').classList.toggle('bad',c.checked);document.getElementById('out').value=[...document.querySelectorAll('.bad .t')].map(t=>t.textContent).join('\\n')}</script></html>`;
