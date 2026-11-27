@@ -8,7 +8,7 @@ import type { WordEntry } from '../content/words';
 import { runConfetti } from './confetti';
 import './reward.css';
 
-export function Reward({ words, onNext, onHome }: { words: WordEntry[]; onNext: () => void; onHome: () => void }) {
+export function Reward({ words, onNext, onHome, extra }: { words: WordEntry[]; onNext: () => void; onHome: () => void; extra?: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [cheer] = useState(() => L.cheers[Math.floor(Math.random() * L.cheers.length)]);
   const [btns, setBtns] = useState(false);
@@ -18,11 +18,11 @@ export function Reward({ words, onNext, onHome }: { words: WordEntry[]; onNext: 
     Sfx.fanfare();
     const stop = canvas.current ? runConfetti(canvas.current, 3500) : () => {};
     // 낱말 하나면 뜻까지, 여럿이면 낱말을 차례로
-    const lines = single ? [cheer, words[0].text, words[0].meaning] : [cheer, ...words.map(w => w.text)];
+    const lines = [...(single ? [cheer, words[0].text, words[0].meaning] : [cheer, ...words.map(w => w.text)]), ...(extra ? [extra] : [])];
     const t1 = setTimeout(() => void Voice.seq(lines, 260), 500);
     const t2 = setTimeout(() => setBtns(true), 1400);
     return () => { stop(); clearTimeout(t1); clearTimeout(t2); };
-  }, [cheer, words, single]);
+  }, [cheer, words, single, extra]);
 
   const hear = (w: WordEntry) => { Sfx.pop(); void Voice.seq(single ? [w.text, w.meaning] : [w.text]); };
 

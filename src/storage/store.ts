@@ -1,9 +1,10 @@
-// 저장소(시험판): 설정과 게임별 난이도·기록을 localStorage에 저장한다.
+// 저장소: 설정과 게임별 난이도·기록. 3차부터 IndexedDB(kv 'save')에 저장하고,
+// 1·2차의 localStorage 데이터는 처음 한 번 읽어서 옮긴다. IndexedDB를 못 쓰면 localStorage로 계속한다.
 // schema 버전을 두고, 옛 버전은 읽을 때 새 버전으로 옮긴다(업데이트 후에도 기록 유지).
-// 정식 버전(3차)에서 기록·작품을 IndexedDB로 옮기고 백업/복원을 붙인다.
 import { newAdaptive, type AdaptiveState, type RoundResult } from '../engines/adaptive';
 import { INITIAL_STEP as PUZZLE_START } from '../engines/puzzle/difficulty';
 import { MATCH_INITIAL_STEP } from '../engines/match/difficulty';
+import { kvGet, kvSet } from './idb';
 
 export type GameId = 'puzzle' | 'match';
 export type DifficultyMode = 'auto' | number;
@@ -59,13 +60,34 @@ export function migrate(raw: unknown, sylOf: (id: string) => number): SaveData {
   return def;
 }
 
-export function load(sylOf: (id: string) => number): SaveData {
+/** 저장된 데이터 읽기: IndexedDB → (없으면) 옛 localStorage → 기본값 */
+export async function load(sylOf: (id: string) => number): Promise<SaveData> {
+  try {
+    const v = await kvGet<unknown>('save');
+    if (v) return migrate(v, sylOf);
+  } catch { /* IndexedDB를 못 쓰면 아래 localStorage로 */ }
   try {
     const raw = localStorage.getItem(KEY);
-    return raw ? migrate(JSON.parse(raw), sylOf) : defaultData();
-  } catch { return defaultData(); }
+    if (raw) {
+      const d = migrate(JSON.parse(raw), sylOf);
+      try { await kvSet('save', d); localStorage.removeItem(KEY); } catch { /* 옮기기 실패: localStorage 유지 */ }
+      return d;
+    }
+  } catch { /* 무시 */ }
+  return defaultData();
 }
 
+let timer: ReturnType<typeof setTimeout> | undefined;
+let pending: SaveData | null = null;
+/** 저장(0.3초 모아서). 실패해도 놀이는 계속하고, localStorage에 대신 남긴다. */
 export function save(d: SaveData) {
-  try { localStorage.setItem(KEY, JSON.stringify(d)); } catch { /* 저장 실패해도 놀이는 계속 */ }
+  pending = d;
+  clearTimeout(timer);
+  timer = setTimeout(flush, 300);
+}
+export async function flush() {
+  const d = pending; pending = null;
+  if (!d) return;
+  try { await kvSet('save', d); }
+  catch { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch { /* 저장 공간 없음 */ } }
 }

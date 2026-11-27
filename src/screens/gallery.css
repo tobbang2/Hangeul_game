@@ -1,0 +1,32 @@
+/* 그림 액자: 벽에 핀으로 꽂은 액자들. 누르면 크게 보기 */
+.gallery { gap: 12px; }
+.g-title { font-size: clamp(26px, 3.6vmin, 38px); background: #fff; border: 4px solid var(--ink); border-radius: 999px; padding: .1em .8em; display: flex; align-items: center; gap: .4em; }
+.g-title small { font-size: .6em; background: var(--sun); border: 3px solid var(--ink); border-radius: 999px; padding: 0 .55em; }
+.g-dog { width: 92px; cursor: pointer; }
+.g-wall {
+  flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 30px 26px; align-content: start; padding: 22px 8px 40px;
+}
+.g-frame {
+  position: relative; display: flex; flex-direction: column; gap: 10px; padding: 14px 14px 10px; border-radius: 18px;
+  background: var(--f); border: 4px solid var(--ink); box-shadow: 0 8px 0 #3B2A4F59; transform: rotate(var(--r)); transition: transform .12s;
+}
+.g-frame:active { transform: rotate(var(--r)) translateY(4px); }
+.g-frame img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; border: 3px solid var(--ink); background: #fff; }
+.g-pin { position: absolute; top: -13px; left: 50%; margin-left: -12px; width: 24px; height: 24px; border-radius: 50%; background: #fff; border: 4px solid var(--ink); }
+.g-cap { display: flex; justify-content: space-between; align-items: baseline; font-size: 26px; background: #fff; border-radius: 12px; padding: 2px 12px; border: 3px solid var(--ink); }
+.g-cap small { font-family: var(--ui); font-weight: 700; font-size: 14px; color: var(--ink-soft); }
+.g-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; font-size: 32px; }
+.g-go { display: flex; align-items: center; gap: .3em; font-size: 30px; padding: .3em 1em; border-radius: 999px; background: var(--sun); }
+.g-go svg { width: 1.4em; height: 1.4em; }
+
+.g-view { position: fixed; inset: 0; z-index: 120; background: #FFF5E1F2; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr) auto; gap: 16px; padding: 28px; align-items: center; animation: fade-in .25s; }
+.g-big { grid-column: 2; margin: 0; justify-self: center; max-height: 100%; display: flex; flex-direction: column; gap: 12px; padding: 18px; border-radius: 24px; background: var(--f); border: 5px solid var(--ink); box-shadow: 0 10px 0 #3B2A4F59; animation: pop-in .35s cubic-bezier(.3, 1.4, .5, 1); }
+.g-big img { max-width: 100%; max-height: calc(100vh - 260px); object-fit: contain; border-radius: 12px; border: 3px solid var(--ink); background: #fff; }
+.g-big figcaption { text-align: center; font-size: 40px; background: #fff; border: 3px solid var(--ink); border-radius: 14px; }
+.g-nav { width: 80px; height: 80px; border-radius: 50%; font-size: 30px; background: var(--lilac); color: #fff; }
+.g-actions { grid-column: 1 / -1; display: flex; justify-content: center; gap: 20px; }
+.g-close, .g-resume { width: 96px; height: 80px; display: grid; place-items: center; border-radius: 999px; }
+.g-resume { background: var(--sun); }
+.g-close svg, .g-resume svg { width: 44px; height: 44px; }
+@media (orientation: portrait) { .g-wall { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

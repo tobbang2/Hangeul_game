@@ -7,7 +7,8 @@ import { Sfx } from '../audio/sfx';
 import { L } from '../audio/lines';
 import './home.css';
 
-export type Room = 'puzzle' | 'match';
+export type Room = 'puzzle' | 'match' | 'color' | 'gallery';
+const ROOM_LINE: Record<Room, string> = { puzzle: L.roomPuzzle, match: L.roomMatch, color: L.roomColor, gallery: L.roomGallery };
 
 const PuzzleIcon = () => (
   <svg viewBox="0 0 120 90" aria-hidden="true">
@@ -46,11 +47,13 @@ const ColorIcon = () => (
     <path d="M14 76 C 30 64 44 82 60 70 S 90 66 104 74" fill="none" stroke="#74C0FC" strokeWidth="7" strokeLinecap="round" />
   </svg>
 );
-const Lock = () => (
-  <svg className="lock" viewBox="0 0 40 40" aria-hidden="true">
-    <path d="M12 18 V13 a8 8 0 0 1 16 0 V18" fill="none" stroke="#3B2A4F" strokeWidth="4" />
-    <rect x="8" y="17" width="24" height="18" rx="5" fill="#FFCF4D" stroke="#3B2A4F" strokeWidth="4" />
-    <circle cx="20" cy="26" r="3" fill="#3B2A4F" />
+const FrameIcon = () => (
+  <svg viewBox="0 0 60 60" aria-hidden="true">
+    <rect x="6" y="10" width="48" height="42" rx="7" fill="#FFB938" stroke="#3B2A4F" strokeWidth="4" />
+    <rect x="13" y="17" width="34" height="28" rx="3" fill="#fff" stroke="#3B2A4F" strokeWidth="3" />
+    <path d="M16 41 L26 29 L33 36 L38 31 L44 41 Z" fill="#4FD1AE" />
+    <circle cx="37" cy="24" r="4" fill="#FF8A7A" />
+    <circle cx="30" cy="8" r="4.5" fill="#fff" stroke="#3B2A4F" strokeWidth="3" />
   </svg>
 );
 
@@ -58,7 +61,7 @@ export function HomeScreen({ onEnter, onOpenParent }: { onEnter: (r: Room) => vo
   const { mood, flash } = useDogMood('wave');
   const enter = (r: Room) => {
     Sfx.pop();
-    void Voice.say(r === 'puzzle' ? L.roomPuzzle : L.roomMatch);
+    void Voice.say(ROOM_LINE[r]);
     onEnter(r);
   };
   return (
@@ -75,12 +78,14 @@ export function HomeScreen({ onEnter, onOpenParent }: { onEnter: (r: Room) => vo
             <button type="button" className="room r-match" onClick={() => enter('match')} aria-label="짝 맞추기 놀이">
               <span className="room-ic"><MatchIcon /></span><span className="room-name">짝 맞추기</span>
             </button>
-            <button type="button" className="room r-color soon" aria-label="색칠하기 (준비 중)"
-              onClick={() => { Sfx.softNo(); flash('surprise', 1200); void Voice.say(L.roomColorSoon); }}>
-              <span className="room-ic"><ColorIcon /></span><span className="room-name">색칠하기</span><Lock />
+            <button type="button" className="room r-color" onClick={() => enter('color')} aria-label="색칠 놀이">
+              <span className="room-ic"><ColorIcon /></span><span className="room-name">색칠하기</span>
             </button>
           </div>
         </div>
+        <button type="button" className="toy gallery-btn" aria-label="그림 액자" onClick={() => enter('gallery')}>
+          <FrameIcon /><span>그림 액자</span>
+        </button>
         <Dog mood={mood} className="home-dog" label="강아지 친구"
           onTap={() => { Sfx.woof(); flash('happy', 1600); void Voice.say(L.dogHello[Math.floor(Math.random() * L.dogHello.length)]); }} />
       </div>

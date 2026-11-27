@@ -12,14 +12,14 @@
 
 ## 단계별 승인
 - 로드맵 단계마다 사용자의 iPad 확인과 승인을 받은 뒤 다음 단계로 간다.
-- 전체 6차(`docs/design/01-slice2.md`). 현재: **2차 수직 슬라이스(녹음 음성 + 홈 + 짝 맞추기)** 검토 중.
+- 전체 6차(`docs/design/01-slice2.md`). 현재: **3차(색칠 + 그림 액자 + IndexedDB 저장·백업)** 검토 중(`docs/design/02-slice3.md`).
 
 ## 코드 규칙
 - 게임 규칙·출제·난이도·힌트는 `src/engines/`의 순수 TypeScript(React 비의존, 단위 테스트 대상).
 - React는 화면과 터치만. 끌기 중 위치는 DOM transform으로 직접 바꾸고, 클래스는 React 상태로 관리한다.
   (요소의 `animation`과 `transform`/`scale`을 섞을 때 애니메이션 재시작에 주의: 2026-11 끌기 버그 원인)
 - 앱이 말하는 문장은 반드시 `src/audio/lines.ts`에 추가한다(화면 코드에 직접 쓰지 않음). 그래야 녹음 목록에 들어간다.
-- 저장 형식을 바꾸면 schema 버전을 올리고 `migrate()`에 변환을 추가한다(테스트 포함).
+- 저장 형식을 바꾸면 schema 버전을 올리고 `migrate()`에 변환을 추가한다(테스트 포함). IndexedDB 구조를 바꾸면 `idb.ts`의 DB_VERSION과 upgrade 단계를 추가한다. 백업 형식은 backup.ts의 FORMAT.
 - 문서·주석은 한국어, 식별자는 영어.
 - 성능: A12X 기준. transform/opacity 위주, 큰 backdrop-filter 금지, 전체 화면 캔버스 애니메이션은 시간 제한.
 - 아이 화면은 글자를 읽지 않아도 쓸 수 있어야 한다(아이콘+음성). 화면의 모든 글자는 누르면 소리가 난다.

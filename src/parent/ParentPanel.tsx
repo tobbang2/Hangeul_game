@@ -6,6 +6,7 @@ import { MATCH_STEPS } from '../engines/match/difficulty';
 import { WORDS } from '../content/words';
 import { Voice } from '../audio/voice';
 import { L } from '../audio/lines';
+import { ArtPanel } from './ArtPanel';
 import './parent.css';
 
 const LABELS: Record<GameId, string[]> = { puzzle: STEPS.map(s => s.label), match: MATCH_STEPS.map(s => s.label) };
@@ -61,24 +62,26 @@ function GameSection({ g, data, onSettings }: { g: GameId; data: SaveData; onSet
   );
 }
 
-export function ParentPanel({ data, onSettings, onReset, onClose }:
-  { data: SaveData; onSettings: (s: Partial<Settings>) => void; onReset: () => void; onClose: () => void }) {
+type Tab = GameId | 'art';
+export function ParentPanel({ data, onSettings, onReset, onClose, sylOf, onImported }:
+  { data: SaveData; onSettings: (s: Partial<Settings>) => void; onReset: () => void; onClose: () => void; sylOf: (id: string) => number; onImported: (d: SaveData) => void }) {
   const s = data.settings;
-  const [tab, setTab] = useState<GameId>('puzzle');
+  const [tab, setTab] = useState<Tab>('puzzle');
   const [confirmReset, setConfirmReset] = useState(false);
   const files = Voice.fileCount();
   return (
     <div className="panel-wrap" role="dialog" aria-label="보호자 설정">
       <div className="panel scrollable">
         <header className="panel-head">
-          <h2>보호자 설정 <small>2차 시험판</small></h2>
+          <h2>보호자 설정 <small>3차 시험판</small></h2>
           <button type="button" className="p-btn primary" onClick={onClose}>닫기</button>
         </header>
 
         <div className="seg tabs">
           {(['puzzle', 'match'] as GameId[]).map(g => <button type="button" key={g} className={tab === g ? 'on' : ''} onClick={() => setTab(g)}>{GAME_NAME[g]}</button>)}
+          <button type="button" className={tab === 'art' ? 'on' : ''} onClick={() => setTab('art')}>작품·저장·백업</button>
         </div>
-        <GameSection g={tab} data={data} onSettings={onSettings} />
+        {tab === 'art' ? <ArtPanel data={data} sylOf={sylOf} onImported={onImported} /> : <GameSection g={tab} data={data} onSettings={onSettings} />}
 
         <section>
           <h3>음성</h3>
@@ -105,7 +108,7 @@ export function ParentPanel({ data, onSettings, onReset, onClose }:
           {confirmReset
             ? <div className="p-row"><span>두 게임의 기록과 난이도를 모두 지울까요?</span><button type="button" className="p-btn danger" onClick={() => { onReset(); setConfirmReset(false); }}>지우기</button><button type="button" className="p-btn" onClick={() => setConfirmReset(false)}>취소</button></div>
             : <button type="button" className="p-btn" onClick={() => setConfirmReset(true)}>기록 지우기</button>}
-          <p className="p-note">기록은 이 기기의 이 페이지 안에만 저장됩니다(외부 전송 없음). 3차에서 기기 저장소와 백업 파일 내보내기를 붙입니다.</p>
+          <p className="p-note">놀이 기록을 지워도 색칠 작품은 남습니다(작품은 '작품·저장·백업'에서 지웁니다). 모든 데이터는 이 기기 안에만 있고 외부로 보내지 않습니다.</p>
         </section>
       </div>
     </div>
