@@ -2,7 +2,7 @@
 // 그래프는 한 계열씩(작은 그림 여러 장). 서로 다른 지표를 한 그림에 겹치지 않는다. 숫자 표도 함께 볼 수 있다.
 import { useState } from 'react';
 import type { SaveData } from '../storage/store';
-import { readingTrend, silentWords, usageDays, roundsThisWeek, learnedCounts, type WeekPoint } from './stats';
+import { readingTrend, silentWords, usageDays, roundsThisWeek, learnedCounts, type WeekPoint, chainListening } from './stats';
 import { WORDS } from '../content/words';
 
 const SERIES = '#2F9E8F';   // 한 계열 색(밝은 배경 대비 3:1 이상, 검증함)
@@ -66,7 +66,7 @@ export function Overview({ data }: { data: SaveData }) {
   const [table, setTable] = useState(false);
   const days = usageDays(data);
   const today = days.at(-1)!.min, week = days.slice(-7).reduce((a, d) => a + d.min, 0);
-  const r = roundsThisWeek(data), learned = learnedCounts(data);
+  const r = roundsThisWeek(data), learned = learnedCounts(data), ch = chainListening(data);
   const t = readingTrend(data);
   const silent = silentWords(data).slice(0, 24);
   const trends: [string, string, WeekPoint[]][] = [
@@ -81,7 +81,7 @@ export function Overview({ data }: { data: SaveData }) {
         <div className="p-tiles">
           <div><b>{today}분</b><span>오늘</span></div>
           <div><b>{week}분</b><span>최근 7일</span></div>
-          <div><b>{r.puzzle + r.sentence + r.match}판</b><span>이번 주 (낱말 {r.puzzle} · 문장 {r.sentence} · 짝 {r.match})</span></div>
+          <div><b>{r.puzzle + r.sentence + r.match + r.chain}판</b><span>이번 주 (낱말 {r.puzzle} · 문장 {r.sentence} · 짝 {r.match} · 끝말 {r.chain})</span></div>
         </div>
         <UsageBars days={days} />
         <p className="p-note">화면이 켜져 있고 놀이 중일 때만 셉니다(보호자 화면을 연 시간은 빼요).</p>
@@ -109,7 +109,14 @@ export function Overview({ data }: { data: SaveData }) {
 
       <section>
         <h3>익힌 낱말·문장</h3>
-        <p className="p-note">3일 넘게 간격을 두고 다시 나와도 순조롭게 푼 것: 낱말 퍼즐 <b>{learned.puzzle}</b>개 · 짝 맞추기 <b>{learned.match}</b>개 · 문장 퍼즐 <b>{learned.sentence}</b>개. 게임 탭에서 자세히 볼 수 있어요.</p>
+        <p className="p-note">3일 넘게 간격을 두고 다시 나와도 순조롭게 푼 것: 낱말 퍼즐 <b>{learned.puzzle}</b>개 · 짝 맞추기 <b>{learned.match}</b>개 · 문장 퍼즐 <b>{learned.sentence}</b>개 · 끝말잇기 <b>{learned.chain}</b>개. 게임 탭에서 자세히 볼 수 있어요.</p>
+      </section>
+
+      <section>
+        <h3>첫소리 듣기 <small className="p-sub">끝말잇기 · 최근 4주</small></h3>
+        {ch.total
+          ? <p className="p-note">끝소리를 듣고 그 소리로 시작하는 낱말을 한 번에 고른 횟수 <b>{ch.hit} / {ch.total}</b> ({ch.rounds}판). 낱말을 소리 덩어리로 나눠 듣는 힘(음운 인식)이 자라는 모습이에요. 읽기 바로 전 단계의 기초 능력입니다.</p>
+          : <p className="p-note">아직 끝말잇기 기록이 없어요.</p>}
       </section>
     </>
   );

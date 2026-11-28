@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <defs></defs>
+  <g id="ground"><ellipse cx="120" cy="222" rx="76" ry="7" fill="#3B2A4F" opacity="0.12"/></g>
+  <g id="body" stroke="#3B2A4F" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"><path d="M120 40 L 196 78 L 120 116 L 44 78 Z" fill="#FFFFFF" /><path d="M44 78 L 120 116 L 120 206 L 44 166 Z" fill="#F1F3F5" /><path d="M120 116 L 196 78 L 196 166 L 120 206 Z" fill="#E9ECEF" /></g>
+  <g id="shade"></g>
+  <g id="detail" stroke="#3B2A4F" stroke-linecap="round" stroke-linejoin="round" fill="none"><ellipse cx="120" cy="78" rx="11" ry="7" fill="#FF6B6B" stroke="none"/><circle cx="66" cy="112" r="6" fill="#3B2A4F" stroke="none"/><circle cx="98" cy="160" r="6" fill="#3B2A4F" stroke="none"/><circle cx="82" cy="136" r="6" fill="#3B2A4F" stroke="none"/><circle cx="140" cy="116" r="6" fill="#3B2A4F" stroke="none"/><circle cx="176" cy="98" r="6" fill="#3B2A4F" stroke="none"/><circle cx="140" cy="168" r="6" fill="#3B2A4F" stroke="none"/><circle cx="176" cy="150" r="6" fill="#3B2A4F" stroke="none"/></g>
+</svg>

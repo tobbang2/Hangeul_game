@@ -4,6 +4,7 @@ import { HomeScreen, type Room } from './screens/HomeScreen';
 import { PuzzleScreen } from './screens/PuzzleScreen';
 import { MatchScreen } from './screens/MatchScreen';
 import { SentenceScreen } from './screens/SentenceScreen';
+import { ChainScreen } from './screens/ChainScreen';
 import { PuzzleChooser } from './screens/PuzzleChooser';
 import { ColoringScreen } from './screens/ColoringScreen';
 import { GalleryScreen } from './screens/GalleryScreen';
@@ -74,7 +75,7 @@ export default function App() {
     if (Math.floor(stars / 5) > Math.floor(lastStars.current / 5)) setCelebrate(true);
     lastStars.current = stars;
   }, [screen, stars]);
-  const stepOf = (g: 'puzzle' | 'match' | 'sentence') => { const m = data.settings.difficulty[g]; return m === 'auto' ? data.games[g].step : m; };
+  const stepOf = (g: 'puzzle' | 'match' | 'sentence' | 'chain') => { const m = data.settings.difficulty[g]; return m === 'auto' ? data.games[g].step : m; };
   const onResult = (r: RoundResult) => setData(d => {
     const g = r.game, st = d.games[g];
     const next = d.settings.difficulty[g] === 'auto'
@@ -106,6 +107,7 @@ export default function App() {
           : <PuzzleScreen step={stepOf('puzzle')} mem={data.words.puzzle} {...game} />;
       })()}
       {screen === 'match' && <MatchScreen step={stepOf('match')} mem={data.words.match} {...game} />}
+      {screen === 'chain' && <ChainScreen step={stepOf('chain')} mem={data.words.chain} {...game} />}
       {screen === 'color' && <ColoringScreen key={resume?.id ?? 'new'} resume={resume} onHome={goHome} />}
       {screen === 'gallery' && <GalleryScreen onHome={goHome} onColor={() => setScreen('color')}
         onResume={a => { setResume(a); setScreen('color'); }} />}

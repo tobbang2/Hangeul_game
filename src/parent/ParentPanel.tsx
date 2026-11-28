@@ -4,6 +4,8 @@ import type { SaveData, Settings, DifficultyMode, GameId, PuzzleMode } from '../
 import { STEPS } from '../engines/puzzle/difficulty';
 import { MATCH_STEPS } from '../engines/match/difficulty';
 import { SENT_STEPS } from '../engines/sentence/difficulty';
+import { CHAIN_STEPS } from '../engines/chain/difficulty';
+import { buildGraph } from '../engines/chain/graph';
 import { SENTENCES } from '../content/sentences';
 import { WORDS } from '../content/words';
 import { Voice } from '../audio/voice';
@@ -14,8 +16,9 @@ import { AppSection } from './AppSection';
 import { boxCounts, SCHEDULE } from '../engines/schedule';
 import './parent.css';
 
-const LABELS: Record<GameId, string[]> = { puzzle: STEPS.map(s => s.label), match: MATCH_STEPS.map(s => s.label), sentence: SENT_STEPS.map(s => s.label) };
-const GAME_NAME: Record<GameId, string> = { puzzle: '낱말 퍼즐', match: '짝 맞추기', sentence: '문장 퍼즐' };
+const LABELS: Record<GameId, string[]> = { puzzle: STEPS.map(s => s.label), match: MATCH_STEPS.map(s => s.label), sentence: SENT_STEPS.map(s => s.label), chain: CHAIN_STEPS.map(s => s.label) };
+const GAME_NAME: Record<GameId, string> = { puzzle: '낱말 퍼즐', match: '짝 맞추기', sentence: '문장 퍼즐', chain: '끝말잇기' };
+const CHAIN_TOTAL = buildGraph(WORDS).words.length;
 const RULE_NOTE = '자동: 3판 연속 순조로우면 한 칸 올리고, 최근 3판 중 2판을 어려워하면 한 칸 내립니다. 올린 직후 첫 판에서 크게 어려워하면 바로 되돌립니다. 바뀐 난이도는 다음 판부터 적용됩니다.';
 const nameOf = (id: string) => WORDS.find(w => w.id === id)?.text ?? SENTENCES.find(x => x.id === id)?.text ?? id;
 const sec = (ms: number) => `${Math.round(ms / 1000)}초`;
@@ -27,8 +30,8 @@ function GameSection({ g, data, onSettings }: { g: GameId; data: SaveData; onSet
   const recent = st.history.slice(-12).reverse();
   const n = st.history.length;
   const firstRate = n ? Math.round((st.history.filter(h => h.firstPickCorrect).length / n) * 100) : null;
-  const silent = g === 'match' ? st.history.reduce((a, h) => a + (h.silentCorrect ?? 0), 0) : 0;
-  const pairs = g === 'match' ? st.history.reduce((a, h) => a + h.size, 0) : 0;
+  const silent = g === 'match' || g === 'chain' ? st.history.reduce((a, h) => a + (h.silentCorrect ?? 0), 0) : 0;
+  const pairs = g === 'match' || g === 'chain' ? st.history.reduce((a, h) => a + h.size, 0) : 0;
   const setMode = (m: DifficultyMode) => onSettings({ difficulty: { ...data.settings.difficulty, [g]: m } });
   return (
     <>
@@ -45,12 +48,13 @@ function GameSection({ g, data, onSettings }: { g: GameId; data: SaveData; onSet
         <h3>{GAME_NAME[g]} 최근 기록</h3>
         {firstRate !== null && g === 'puzzle' && <p className="p-note">처음 집은 조각을 바로 맞힌 비율 <b>{firstRate}%</b> ({n}판). 글자를 알아보기 시작하면 이 비율이 올라갑니다.</p>}
         {g === 'match' && pairs > 0 && <p className="p-note">글자 카드를 듣지 않고 맞게 이은 쌍 <b>{silent} / {pairs}</b>. 소리 없이 글자를 알아보기 시작했다는 신호예요.</p>}
+        {g === 'chain' && pairs > 0 && <p className="p-note">끝소리를 듣고 한 번에 맞게 이은 횟수 <b>{silent} / {pairs}</b>. 소리로 시작하는 낱말을 골라내는 힘(음운 인식)의 지표예요.</p>}
         {recent.length ? (
           <table className="p-table">
-            <thead><tr><th>낱말</th><th>단계</th><th>시간</th><th>잘못</th><th>힌트</th><th>듣기</th><th>{g === 'puzzle' ? '첫 조각' : '안 듣고 맞힘'}</th></tr></thead>
+            <thead><tr><th>낱말</th><th>단계</th><th>시간</th><th>잘못</th><th>힌트</th><th>듣기</th><th>{g === 'puzzle' ? '첫 조각' : g === 'chain' ? '한 번에 이음' : '안 듣고 맞힘'}</th></tr></thead>
             <tbody>{recent.map(h => (
               <tr key={h.at}><td>{h.items.map(nameOf).join(', ')}</td><td>{labels[h.step]}</td><td className="n">{sec(h.timeMs)}</td><td className="n">{h.wrongDrops}</td>
-                <td>{HINT_NAMES[h.hintLevel]}</td><td className="n">{h.listens}</td><td>{g === 'puzzle' ? (h.firstPickCorrect ? '바로 맞힘' : '-') : `${h.silentCorrect ?? 0}쌍`}</td></tr>
+                <td>{HINT_NAMES[h.hintLevel]}</td><td className="n">{h.listens}</td><td>{g === 'puzzle' ? (h.firstPickCorrect ? '바로 맞힘' : '-') : g === 'chain' ? `${h.silentCorrect ?? 0} / ${h.size}` : `${h.silentCorrect ?? 0}쌍`}</td></tr>
             ))}</tbody>
           </table>
         ) : <p className="p-note">아직 기록이 없어요.</p>}
@@ -72,7 +76,7 @@ const BOX_NAMES = ['아직 안 나옴', '배우는 중', '익숙해지는 중', 
 /** 낱말 익힘 현황(간격 반복 상자). 상자 2~4는 "익숙해지는 중"으로 묶어 보여 준다. */
 function WordSection({ g, data }: { g: GameId; data: SaveData }) {
   const mem = data.words[g];
-  const total = g === 'puzzle' ? puzzleWords(WORDS).length : g === 'sentence' ? SENTENCES.length : WORDS.filter(w => w.games.match).length;
+  const total = g === 'puzzle' ? puzzleWords(WORDS).length : g === 'sentence' ? SENTENCES.length : g === 'chain' ? CHAIN_TOTAL : WORDS.filter(w => w.games.match).length;
   const unit = g === 'sentence' ? '문장' : '낱말';
   const c = boxCounts(mem, total);
   const rows = [[BOX_NAMES[0], c[0]], [BOX_NAMES[1], c[1]], [BOX_NAMES[2], c[2] + c[3] + c[4]], [BOX_NAMES[5], c[5]]] as const;
@@ -98,19 +102,19 @@ export function ParentPanel({ data, onSettings, onReset, onClose, sylOf, onImpor
     <div className="panel-wrap" role="dialog" aria-label="보호자 설정">
       <div className="panel scrollable">
         <header className="panel-head">
-          <h2>보호자 설정 <small>5차</small></h2>
+          <h2>보호자 설정 <small>5.1차</small></h2>
           <button type="button" className="p-btn primary" onClick={onClose}>닫기</button>
         </header>
 
         <div className="seg tabs">
           <button type="button" className={tab === 'overview' ? 'on' : ''} onClick={() => setTab('overview')}>한눈에</button>
-          {(['puzzle', 'sentence', 'match'] as GameId[]).map(g => <button type="button" key={g} className={tab === g ? 'on' : ''} onClick={() => setTab(g)}>{GAME_NAME[g]}</button>)}
+          {(['puzzle', 'sentence', 'match', 'chain'] as GameId[]).map(g => <button type="button" key={g} className={tab === g ? 'on' : ''} onClick={() => setTab(g)}>{GAME_NAME[g]}</button>)}
           <button type="button" className={tab === 'art' ? 'on' : ''} onClick={() => setTab('art')}>작품·백업</button>
           <button type="button" className={tab === 'settings' ? 'on' : ''} onClick={() => setTab('settings')}>설정·앱</button>
         </div>
         {tab === 'overview' && <Overview data={data} />}
         {tab === 'art' && <ArtPanel data={data} sylOf={sylOf} onImported={onImported} />}
-        {(tab === 'puzzle' || tab === 'sentence' || tab === 'match') && <GameSection g={tab} data={data} onSettings={onSettings} />}
+        {(tab === 'puzzle' || tab === 'sentence' || tab === 'match' || tab === 'chain') && <GameSection g={tab} data={data} onSettings={onSettings} />}
         {tab === 'settings' && <>
         <section>
           <h3>자석 퍼즐 입구</h3>

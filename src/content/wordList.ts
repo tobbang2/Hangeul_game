@@ -1,4 +1,4 @@
-// 낱말 원본 표(4.5차, 약 345개). 한 줄 = 한 낱말. 사람이 고치기 쉽게 묶음별 파일로 나눴다.
+// 낱말 원본 표(5.1차, 442개). 한 줄 = 한 낱말. 사람이 고치기 쉽게 묶음별 파일로 나눴다.
 // id | 낱말 | 범주 | 품사 | 등급 | 표준 발음 | 뜻 | 수수께끼(/) | 해요체 | 성질·틀
 //
 // 범주: an 동물 · se 바다 생물 · in 곤충·작은 생물 · pl 식물·자연 · fo 음식 · ob 일상 사물 · ve 탈것 · to 장난감·놀이 · co 모양
@@ -12,8 +12,9 @@ import natureFood from './words/nature-food';
 import things from './words/things';
 import peoplePlaces from './words/people-places';
 import actions from './words/actions';
+import chainExtra from './words/chain-extra';
 
-export const WORD_TABLE = [living, natureFood, things, peoplePlaces, actions].join('\n');
+export const WORD_TABLE = [living, natureFood, things, peoplePlaces, actions, chainExtra].join('\n');
 
 /** 반대말 짝(뜻 설명·확장 문제용) */
 export const OPPOSITES: [string, string][] = [
@@ -30,4 +31,17 @@ export const AVOID_TOGETHER: [string, string][] = [
   ['gaeul', 'namunnip'], ['gyeoul', 'nun'], ['yeoreum', 'hae'], ['achim', 'hae'], ['ppangjip', 'ppang'],
   ['gongju', 'wanggwan'], ['wang', 'wanggwan'], ['gongju', 'wang'], ['sobanggwan', 'sobangcha'], ['gyeongchalgwan', 'gyeongchalcha'],
   ['nongbu', 'bat'], ['hwaga', 'geurim'], ['ujuin', 'roket'], ['bat', 'saessak'], ['ssiat', 'saessak'],
+  // 5.1차(끝말잇기 낱말): 그림이나 뜻이 겹쳐 헷갈리는 짝
+  ['undonghwa', 'sinbal'], ['seullipeo', 'sinbal'], ['seukeiteu', 'sinbal'], ['saengseon', 'mulgogi'], ['songarak', 'son'], ['sonbadak', 'son'],
+  ['songarak', 'sonbadak'], ['baksu', 'son'], ['baksu', 'sonbadak'], ['balgarak', 'bal'], ['ipsul', 'ip'], ['ippal', 'ip'], ['ippal', 'ipsul'],
+  ['nunsseop', 'nun-eye'], ['meorikarak', 'meori'], ['keurepaseu', 'keureyong'], ['sonamu', 'namu'], ['daenamu', 'namu'], ['daenamu', 'panda'],
+  ['danpung', 'gaeul'], ['danpung', 'namunnip'], ['sonagi', 'bi'], ['taepung', 'baram'], ['taepung', 'bi'], ['ubak', 'eoreum'], ['iseul', 'mul'],
+  ['samak', 'nakta'], ['samak', 'seoninjang'], ['uju', 'ujuin'], ['uju', 'roket'], ['uju', 'byeol'], ['jihacheol', 'gicha'], ['gichayeok', 'gicha'],
+  ['gichayeok', 'jihacheol'], ['gonghang', 'bihaenggi'], ['chigwa', 'ippal'], ['chigwa', 'uisa'], ['miyongsil', 'meorikarak'], ['miyongsil', 'gawi'],
+  ['nongjang', 'nongbu'], ['norigongwon', 'noliteo'], ['undongjang', 'gong'], ['undongjang', 'noliteo'], ['yuchiwon', 'eorinijip'],
+  ['eohang', 'geumbungeo'], ['eohang', 'mulgogi'], ['naembi', 'ramyeon'], ['yangcho', 'saengil'], ['yangcho', 'keikeu'], ['mateu', 'sijang'],
+  ['chimpaenji', 'wonsungi'], ['gorilla', 'wonsungi'], ['gorilla', 'chimpaenji'], ['neukdae', 'gangaji'], ['pyobeom', 'horangi'],
+  ['santa', 'seonmul'], ['santa', 'harabeoji'], ['sajin', 'kamera'], ['keurein', 'pokeullein'], ['yoteu', 'bae-boat'], ['hosu', 'bada'],
+  ['mullori', 'suyeongjang'], ['mullori', 'bada'], ['seuki', 'sseolmae'], ['seuki', 'nunsaram'], ['gochu', 'maepda'], ['dosirak', 'gimbap'],
+  ['jumeokbap', 'bap'], ['jumeokbap', 'gimbap'], ['morae', 'noliteo'], ['gaenari', 'kkot'], ['rama', 'nakta'],
 ];

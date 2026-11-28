@@ -10,8 +10,8 @@ import { Sfx } from '../audio/sfx';
 import { L } from '../audio/lines';
 import './home.css';
 
-export type Room = 'puzzle' | 'match' | 'color' | 'gallery';
-const ROOM_LINE: Record<Room, string> = { puzzle: L.roomPuzzle, match: L.roomMatch, color: L.roomColor, gallery: L.roomGallery };
+export type Room = 'puzzle' | 'match' | 'chain' | 'color' | 'gallery';
+const ROOM_LINE: Record<Room, string> = { puzzle: L.roomPuzzle, match: L.roomMatch, chain: L.roomChain, color: L.roomColor, gallery: L.roomGallery };
 
 const PuzzleIcon = () => (
   <svg viewBox="0 0 120 90" aria-hidden="true">
@@ -37,6 +37,22 @@ const MatchIcon = () => (
     <text x="96" y="56" textAnchor="middle" fontSize="26" fill="#3B2A4F">글</text>
     <circle cx="46" cy="46" r="5" fill="#FF9FCB" stroke="#3B2A4F" strokeWidth="3" />
     <circle cx="76" cy="46" r="5" fill="#FF9FCB" stroke="#3B2A4F" strokeWidth="3" />
+  </svg>
+);
+/** 끝말잇기: 그림 카드 두 장이 노란 자석 글자로 이어짐 */
+const ChainIcon = () => (
+  <svg viewBox="0 0 120 90" aria-hidden="true">
+    <g stroke="#3B2A4F" strokeWidth="4" strokeLinejoin="round">
+      <rect x="4" y="18" width="46" height="56" rx="10" fill="#fff" transform="rotate(-5 27 46)" />
+      <rect x="70" y="18" width="46" height="56" rx="10" fill="#fff" transform="rotate(5 93 46)" />
+      <circle cx="27" cy="38" r="12" fill="#FF6B6B" />
+      <path d="M86 46 C 86 30 100 28 104 38 C 108 50 92 56 86 46 Z" fill="#FFA94D" />
+      <rect x="44" y="30" width="32" height="32" rx="9" fill="#FFD43B" />
+    </g>
+    <path d="M27 26 C 27 22 29 20 32 19" fill="none" stroke="#3B2A4F" strokeWidth="3.5" strokeLinecap="round" />
+    <text x="60" y="55" textAnchor="middle" fontSize="24" fill="#3B2A4F">과</text>
+    <text x="27" y="67" textAnchor="middle" fontSize="13" fill="#3B2A4F" transform="rotate(-5 27 46)">사과</text>
+    <text x="93" y="67" textAnchor="middle" fontSize="13" fill="#3B2A4F" transform="rotate(5 93 46)">과자</text>
   </svg>
 );
 const ColorIcon = () => (
@@ -111,6 +127,9 @@ export function HomeScreen({ onEnter, onOpenParent, stars = 0, celebrate = false
             </button>
             <button type="button" className="room r-match" onClick={() => enter('match')} aria-label="짝 맞추기 놀이">
               <span className="room-ic"><MatchIcon /></span><span className="room-name">짝 맞추기</span>
+            </button>
+            <button type="button" className="room r-chain" onClick={() => enter('chain')} aria-label="끝말잇기 놀이">
+              <span className="room-ic"><ChainIcon /></span><span className="room-name">끝말잇기</span>
             </button>
             <button type="button" className="room r-color" onClick={() => enter('color')} aria-label="색칠 놀이">
               <span className="room-ic"><ColorIcon /></span><span className="room-name">색칠하기</span>

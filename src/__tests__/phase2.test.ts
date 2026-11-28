@@ -48,12 +48,12 @@ describe('저장 마이그레이션 v1 → v3', () => {
     const v1 = { schema: 1, settings: { voice: true, voiceRate: 0.8, sfx: false, useAudioFiles: true, fastHints: false, difficulty: 2 },
       puzzle: { step: 2, sinceChange: 1, changes: [], history: [{ wordId: 'girin', step: 1, timeMs: 2000, wrongDrops: 0, hintLevel: 0, listens: 2, firstPickCorrect: true, at: 1 }] } };
     const v2 = migrate(v1, () => 2);
-    expect(v2.schema).toBe(3);
+    expect(v2.schema).toBe(4);
     expect(v2.settings.voiceRate).toBe(0.8);
-    expect(v2.settings.difficulty).toEqual({ puzzle: 2, match: 'auto', sentence: 'auto' });
+    expect(v2.settings.difficulty).toEqual({ puzzle: 2, match: 'auto', sentence: 'auto', chain: 'auto' });
     expect(v2.games.puzzle.step).toBe(2);
     expect(v2.games.puzzle.history[0]).toMatchObject({ game: 'puzzle', items: ['girin'], size: 2 });
     expect(v2.games.match.step).toBe(1);
   });
-  it('알 수 없는 데이터는 기본값', () => { expect(migrate({ foo: 1 }, () => 2).schema).toBe(3); });
+  it('알 수 없는 데이터는 기본값', () => { expect(migrate({ foo: 1 }, () => 2).schema).toBe(4); });
 });

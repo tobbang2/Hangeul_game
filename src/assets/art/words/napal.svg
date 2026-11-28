@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <defs></defs>
+  <g id="ground"><ellipse cx="120" cy="214" rx="80" ry="7" fill="#3B2A4F" opacity="0.12"/></g>
+  <g id="body" stroke="#3B2A4F" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"><g class="tube"><path d="M40 128 H 146" fill="none" stroke="#3B2A4F" stroke-width="26"/><path d="M40 128 H 146" fill="none" stroke="#FFD43B" stroke-width="14"/></g><g class="tube"><path d="M70 128 C 70 96 120 96 120 128" fill="none" stroke="#3B2A4F" stroke-width="21"/><path d="M70 128 C 70 96 120 96 120 128" fill="none" stroke="#FFD43B" stroke-width="9"/></g><rect x="26" y="116" width="18" height="24" rx="6" fill="#FAB005" /><path d="M140 112 C 170 104 190 76 210 64 L 210 192 C 190 180 170 152 140 144 Z" fill="#FFD43B" /><ellipse cx="210" cy="128" rx="14" ry="64" fill="#FAB005" /><rect x="84" y="114" width="10" height="28" rx="3" fill="#FAB005" stroke-width="4"/><rect x="104" y="114" width="10" height="28" rx="3" fill="#FAB005" stroke-width="4"/></g>
+  <g id="shade"><ellipse cx="170" cy="104" rx="5" ry="14" fill="#fff" transform="rotate(60 170 104)" opacity="0.6"/></g>
+  <g id="detail" stroke="#3B2A4F" stroke-linecap="round" stroke-linejoin="round" fill="none"><g stroke="#FF8787" stroke-width="5"><path d="M226 76 l 10 -10 M230 128 h 10 M226 180 l 10 10" fill="none" /></g><ellipse cx="210" cy="128" rx="6" ry="40" fill="#E8890C" stroke="none"/></g>
+</svg>

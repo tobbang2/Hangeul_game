@@ -15,7 +15,7 @@
   width: 94%; margin-top: -24px; padding: calc(24px + clamp(16px, 2.6vh, 30px)) clamp(16px, 2.4vw, 30px) clamp(18px, 2.8vh, 32px);
   background: repeating-linear-gradient(90deg, #FFFBF2 0 28px, #FFF3DD 28px 56px);
   border: 5px solid var(--ink); border-top: 0; border-radius: 0 0 32px 32px; box-shadow: 0 10px 0 #3B2A4F40;
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(14px, 2.4vw, 28px);
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(12px, 2vw, 24px);
 }
 .room {
   position: relative; height: clamp(230px, 44vh, 420px); border: 5px solid var(--ink); border-radius: 999px 999px 28px 28px;
@@ -27,17 +27,19 @@
 .r-puzzle { background: radial-gradient(#ffffff60 16%, transparent 17%) 0 0 / 34px 34px, var(--mint); }
 .r-match { background: repeating-linear-gradient(135deg, #ffffff40 0 14px, transparent 14px 28px), var(--sky); }
 .r-color { background: radial-gradient(#ffffff60 16%, transparent 17%) 0 0 / 34px 34px, var(--sun); }
+.r-chain { background: repeating-linear-gradient(90deg, #ffffff40 0 14px, transparent 14px 28px), var(--lilac); }
 .room.soon .room-ic, .room.soon .room-name { opacity: .55; }
-.room-ic { width: clamp(120px, 15vmin, 180px); filter: drop-shadow(0 5px 0 #3B2A4F30); }
+.room-ic { width: clamp(110px, 14vmin, 170px); filter: drop-shadow(0 5px 0 #3B2A4F30); }
 .room-ic svg { width: 100%; height: auto; display: block; }
-.room-name { background: #fff; border: 4px solid var(--ink); border-radius: 999px; padding: .18em .8em; font-size: clamp(24px, 3.4vmin, 36px); }
+.room-name { background: #fff; border: 4px solid var(--ink); border-radius: 999px; padding: .18em .7em; font-size: clamp(22px, 3.1vmin, 34px); white-space: nowrap; }
 .room .lock { position: absolute; top: 18%; right: 16%; width: clamp(44px, 6vmin, 60px); }
 .home-dog { position: absolute; right: max(1vw, calc(50% - min(42vw, 520px) - 150px)); bottom: 2vh; width: clamp(140px, 19vmin, 230px); z-index: 3; cursor: pointer; }
 
 @media (orientation: portrait) {
   .house { width: 92vw; }
-  .rooms { grid-template-columns: minmax(0, 1fr); }
-  .room { height: clamp(150px, 17vh, 220px); flex-direction: row; gap: 28px; border-radius: 120px 120px 26px 26px / 80px 80px 26px 26px; }
+  /* 세로: 방 네 개를 2×2로 */
+  .rooms { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .room { height: clamp(220px, 27vh, 330px); border-radius: 999px 999px 26px 26px; }
   .room .lock { top: 50%; right: 8%; transform: translateY(-50%); }
   .home-dog { right: 3vw; bottom: 1vh; width: clamp(130px, 18vw, 190px); }
 }

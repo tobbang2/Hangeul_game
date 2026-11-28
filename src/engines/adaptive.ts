@@ -2,16 +2,16 @@
 // 게임마다 "기대 시간"과 단계 수만 다르게 넘긴다.
 
 export interface RoundResult {
-  game: 'puzzle' | 'match' | 'sentence';
-  items: string[];         // 이번 판의 낱말 id(문장 퍼즐: 문장 id)
-  size: number;            // 문제 크기(퍼즐: 음절 수, 짝 맞추기: 쌍 수, 문장: 블록 수)
+  game: 'puzzle' | 'match' | 'sentence' | 'chain';
+  items: string[];         // 이번 판의 낱말 id(문장 퍼즐: 문장 id, 끝말잇기: 이어 붙인 낱말 id)
+  size: number;            // 문제 크기(퍼즐: 음절 수, 짝 맞추기: 쌍 수, 문장: 블록 수, 끝말잇기: 이은 횟수)
   step: number;
   timeMs: number;
   wrongDrops: number;      // 잘못 놓음 / 잘못 이음
   hintLevel: number;       // 0 없음 ~ 4 함께 하기
   listens: number;         // 소리를 들은 횟수
   firstPickCorrect: boolean; // 퍼즐: 처음 집은 조각이 바로 맞음 / 짝: 첫 연결이 맞음
-  silentCorrect?: number;  // 짝 맞추기: 낱말 카드를 듣지 않고 맞게 이은 수(읽기 발현 관찰용)
+  silentCorrect?: number;  // 짝 맞추기: 낱말 카드를 듣지 않고 맞게 이은 수(읽기 발현 관찰용) · 끝말잇기: 한 번에 맞게 이은 수
   silentItems?: string[];  // 그 낱말 id(낱말별 읽기 발현 추이용, 5차)
   at: number;
 }

@@ -7,8 +7,9 @@ import { SENTENCES, ROLE_Q } from '../content/sentences';
 import { BASIC } from '../engines/puzzle/round';
 import { COLOR_NAMES, TOOL_NAMES } from '../content/colors';
 
-import { NAME } from '../content/name';
-export { NAME };
+import { NAME, DOG } from '../content/name';
+import { buildGraph, cardWords, spokenFirst, last } from '../engines/chain/graph';
+export { NAME, DOG };
 
 /** 받침에 따라 은/는 */
 export const topic = (w: string) => (hasBatchim(Array.from(w).pop() ?? '') ? '은' : '는');
@@ -21,7 +22,7 @@ export const L = {
   roomMatch: '짝 맞추기 놀이!',
   roomColor: '색칠 놀이!',
   roomGallery: `${NAME} 그림 액자!`,
-  dogHello: [`멍멍! ${NAME}야, 반가워!`, '같이 놀자 멍!', `${NAME}야, 나 여기 있어!`],
+  dogHello: [`멍멍! ${NAME}야, 반가워!`, '같이 놀자 멍!', `${NAME}야, 나 여기 있어!`, `나는 ${DOG}야! ${NAME}야, 같이 놀자!`],
 
   // 자석 퍼즐
   // 낱말 + 공통 꼬리 문장을 이어서 들려준다(낱말 200개 × 문장마다 따로 녹음하지 않게)
@@ -42,6 +43,14 @@ export const L = {
   starJar: '별이 반짝반짝! 별 주머니가 가득 찼어!',
   together: '같이 해 볼까?',
   otherPlace: '음, 다른 자리일까?',
+
+  // 끝말잇기(5.1차): 낱말·글자 소리 + 공통 꼬리 문장을 이어서 들려준다
+  roomChain: '끝말잇기 놀이!',
+  chainIntro: `${DOG}랑 끝말잇기 하자! 끝소리를 잘 들어 봐!`,
+  chainTail: (w: string, s: string) => [w, '끝소리는', s],
+  chainFind: '이 소리로 시작하는 말을 찾아볼까?',
+  chainStartsWith: (w: string, s: string) => [w, s, '소리로 시작하네!'],
+  chainDone: '와, 끝까지 쭉 이었다!',
 
   // 짝 맞추기
   matchIntro: '그림이랑 글자를 쭉 이어 볼까?',
@@ -83,12 +92,19 @@ export function puzzleSyllables(words: WordData[]): string[] {
   return [...out];
 }
 
+/** 끝말잇기에서 소리 나는 글자: 이을 낱말의 끝 글자 + 카드 낱말의 귀에 들리는 첫 글자("치과, 치, 소리로 시작하네!") */
+export function chainSyllables(words: WordData[]): string[] {
+  const g = buildGraph(words);
+  return [...new Set([...g.words.filter(w => g.next.get(w.id)?.length).map(last), ...cardWords(words).map(spokenFirst)])];
+}
+
 /** 녹음할 문장 전체(중복 제거). 종류 표시는 검수 화면에서 묶어 보기 위한 것. */
 export function allLines(words: WordData[]): { kind: string; text: string }[] {
   const list: { kind: string; text: string }[] = [];
   const add = (kind: string, text: string) => { if (text) list.push({ kind, text }); };
   [L.greet, L.homeAsk, L.homeBack, L.roomPuzzle, L.roomMatch, ...L.dogHello].forEach(t => add('안내', t));
   [L.roomColor, L.roomGallery].forEach(t => add('안내', t));
+  [L.roomChain, L.chainIntro, L.chainTail('', '')[1], L.chainFind, L.chainStartsWith('', '')[2], L.chainDone].forEach(t => add('끝말잇기', t));
   [L.hereThis, L.together, L.otherPlace].forEach(t => add('퍼즐', t));
   [L.puzzleIntro('')[1], L.puzzleWhere('')[1], L.matchFind('')[1], L.colorIntro('')[1]].forEach(t => add('낱말 꼬리', t));
   [`세상에 하나뿐인 ${NAME} 이름이야!`, NAME, L.colorName, L.colorAlmost, L.colorMore, L.colorSaved, L.undo, L.galleryIntro, L.galleryEmpty, ...L.colors, ...L.toolNames].forEach(t => add('색칠', t));
@@ -101,6 +117,7 @@ export function allLines(words: WordData[]): { kind: string; text: string }[] {
     add('수수께끼', L.riddle(w));
   }
   puzzleSyllables(words).forEach(s => add('음절', s));
+  chainSyllables(words).forEach(s => add('음절', s));
   // 문장 퍼즐: 문장은 통째로 녹음(자연스러운 억양), 블록은 눌렀을 때 들려줄 덩어리 소리
   [L.restAsk, L.starJar, L.puzzleChoose, L.chooseWord, L.chooseSentence, L.sentIntro, L.sentListen, L.sentOdd, L.sentAnyOrder, L.sentStart, ...Object.values(ROLE_Q)].forEach(t => add('문장 안내', t));
   SENTENCES.forEach(x => add('문장', x.text));

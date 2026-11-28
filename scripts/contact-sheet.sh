@@ -8,5 +8,12 @@ done
 for f in generated/lineart/*.svg; do
   n=$(basename $f .svg); rsvg-convert -w 300 -b white $f -o $OUT/png/$n-line.png
 done
-montage $OUT/png/*.png -tile 6x -geometry 300x300+8+8 -background '#F3EEF8' $OUT/contact.png
-echo $OUT/contact.png
+# 한 장이 너무 커지지 않게 120장씩 나눈다(contact-1.png, contact-2.png …)
+rm -f $OUT/contact*.png
+ls $OUT/png/*.png | split -l 120 - $OUT/.page-
+i=1
+for list in $OUT/.page-*; do
+  montage $(cat $list) -tile 10x -geometry 200x200+6+6 -background '#F3EEF8' $OUT/contact-$i.png
+  echo $OUT/contact-$i.png; i=$((i + 1))
+done
+rm -f $OUT/.page-*

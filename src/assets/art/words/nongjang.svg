@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <defs></defs>
+  <g id="ground"><ellipse cx="120" cy="222" rx="100" ry="7" fill="#3B2A4F" opacity="0.12"/></g>
+  <g id="body" stroke="#3B2A4F" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"><circle cx="196" cy="40" r="20" fill="#FFD43B" /><rect x="60" y="92" width="120" height="122" rx="4" fill="#FF6B6B" /><path d="M48 98 L 120 40 L 192 98 Z" fill="#FF8787" /><rect x="98" y="58" width="44" height="28" rx="4" fill="#FFFFFF" stroke-width="5"/><rect x="96" y="148" width="48" height="66" rx="4" fill="#FFFFFF" /><path d="M96 148 L 144 214 M144 148 L 96 214" fill="none" stroke-width="5"/><g class="tube"><path d="M10 172 H 60 M10 196 H 60 M180 172 H 232 M180 196 H 232" fill="none" stroke="#3B2A4F" stroke-width="17"/><path d="M10 172 H 60 M10 196 H 60 M180 172 H 232 M180 196 H 232" fill="none" stroke="#E9C08F" stroke-width="5"/></g><g class="tube"><path d="M20 160 V 214 M44 160 V 214 M196 160 V 214 M220 160 V 214" fill="none" stroke="#3B2A4F" stroke-width="17"/><path d="M20 160 V 214 M44 160 V 214 M196 160 V 214 M220 160 V 214" fill="none" stroke="#E9C08F" stroke-width="5"/></g></g>
+  <g id="shade"></g>
+  <g id="detail" stroke="#3B2A4F" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M110 62 V 84 M130 62 V 84 M100 72 H 140" fill="none" stroke-width="3.5"/><g stroke="#FAB005" stroke-width="4"><path d="M196 10 v 6 M226 40 h -6 M218 18 l -5 5 M174 18 l 5 5" fill="none" /></g></g>
+</svg>

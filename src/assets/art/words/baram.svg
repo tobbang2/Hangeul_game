@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <defs></defs>
+  <g id="ground"></g>
+  <g id="body" stroke="#3B2A4F" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"><g class="tube"><path d="M20 96 C 70 96 120 96 150 92 C 186 88 190 50 164 46 C 144 44 140 66 154 70" fill="none" stroke="#3B2A4F" stroke-width="20"/><path d="M20 96 C 70 96 120 96 150 92 C 186 88 190 50 164 46 C 144 44 140 66 154 70" fill="none" stroke="#A5D8FF" stroke-width="8"/></g><g class="tube"><path d="M30 140 C 90 140 140 138 176 136 C 210 134 216 170 192 176 C 174 180 168 160 182 156" fill="none" stroke="#3B2A4F" stroke-width="20"/><path d="M30 140 C 90 140 140 138 176 136 C 210 134 216 170 192 176 C 174 180 168 160 182 156" fill="none" stroke="#74C0FC" stroke-width="8"/></g><g class="tube"><path d="M20 182 C 60 182 90 184 116 186" fill="none" stroke="#3B2A4F" stroke-width="20"/><path d="M20 182 C 60 182 90 184 116 186" fill="none" stroke="#A5D8FF" stroke-width="8"/></g><path d="M196 96 C 206.2 80.7 223.2 80.7 230 96 C 223.2 109.6 206.2 109.6 196 96 Z" fill="#FFA94D" stroke-width="5" transform="rotate(-30 196 96)"/><path d="M80 52 C 89 38.5 104 38.5 110 52 C 104 64 89 64 80 52 Z" fill="#69DB7C" stroke-width="5" transform="rotate(20 80 52)"/><path d="M140 196 C 149 182.5 164 182.5 170 196 C 164 208 149 208 140 196 Z" fill="#FF6B6B" stroke-width="5" transform="rotate(-10 140 196)"/></g>
+  <g id="shade"></g>
+  <g id="detail" stroke="#3B2A4F" stroke-linecap="round" stroke-linejoin="round" fill="none"></g>
+</svg>

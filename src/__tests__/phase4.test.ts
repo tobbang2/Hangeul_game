@@ -105,7 +105,7 @@ describe('저장 schema 3', () => {
     const v2 = { ...defaultData(), schema: 2, words: undefined } as unknown as Record<string, unknown>;
     (v2.games as { puzzle: { history: RoundResult[] } }).puzzle.history = [r(['sagwa'], 0, 1), r(['sagwa'], 0, 2), r(['gorae'], 4, 3)];
     const d = migrate(v2, () => 2);
-    expect(d.schema).toBe(3);
+    expect(d.schema).toBe(4);
     expect(d.words.puzzle.sagwa.box).toBe(3);
     expect(d.words.puzzle.gorae.box).toBe(1);
     expect(d.words.match).toEqual({});

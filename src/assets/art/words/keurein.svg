@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <defs></defs>
+  <g id="ground"><ellipse cx="120" cy="222" rx="60" ry="7" fill="#3B2A4F" opacity="0.12"/></g>
+  <g id="body" stroke="#3B2A4F" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"><rect x="60" y="40" width="26" height="176" rx="3" fill="#FFD43B" /><rect x="20" y="34" width="206" height="20" rx="3" fill="#FFD43B" /><rect x="30" y="54" width="30" height="24" rx="3" fill="#868E96" /><rect x="52" y="196" width="42" height="24" rx="4" fill="#868E96" /><path d="M73 34 L 73 12" fill="none" stroke-width="6"/><path d="M73 12 L 26 34 M73 12 L 210 34" fill="none" stroke="#3B2A4F" stroke-width="4"/><rect x="88" y="52" width="26" height="22" rx="4" fill="#74C0FC" stroke-width="5"/><path d="M180 54 V 132" fill="none" stroke="#3B2A4F" stroke-width="4"/><path d="M180 132 C 168 132 168 150 180 150" fill="none" stroke-width="6"/><rect x="150" y="152" width="60" height="40" rx="4" fill="#FF8787" /></g>
+  <g id="shade"></g>
+  <g id="detail" stroke="#3B2A4F" stroke-linecap="round" stroke-linejoin="round" fill="none"><g stroke-width="3.5" opacity=".55"><path d="M60 64 L 86 90 M86 64 L 60 90 M60 100 L 86 126 M86 100 L 60 126 M60 136 L 86 162 M86 136 L 60 162 M60 172 L 86 196 M86 172 L 60 196" fill="none" /><path d="M100 34 L 112 54 M124 34 L 136 54 M148 34 L 160 54 M172 34 L 184 54 M196 34 L 208 54" fill="none" /></g><path d="M150 166 H 210" fill="none" stroke-width="3.5" opacity=".5"/></g>
+</svg>

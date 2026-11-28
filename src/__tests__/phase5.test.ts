@@ -54,7 +54,7 @@ describe('읽기 발현 지표', () => {
     expect(t.puzzle.at(-1)).toMatchObject({ hit: 1, total: 2 });
     expect(t.sentence.at(-1)).toMatchObject({ hit: 1, total: 2 });
     expect(silentWords(d).map(s => s.id).sort()).toEqual(['gom', 'sagwa', 'tokki']);
-    expect(roundsThisWeek(d, NOW)).toEqual({ puzzle: 3, sentence: 3, match: 1 });
+    expect(roundsThisWeek(d, NOW)).toEqual({ puzzle: 3, sentence: 3, match: 1, chain: 0 });
   });
   it('도움 판정', () => {
     expect(puzzleClean(r('puzzle', { step: 2 }))).toBe(true);

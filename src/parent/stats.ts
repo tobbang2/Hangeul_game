@@ -68,11 +68,18 @@ export function usageDays(d: SaveData, days = 14, now = Date.now()) {
 /** 이번 주(월요일부터) 게임별 판 수 */
 export function roundsThisWeek(d: SaveData, now = Date.now()) {
   const w = weekStart(now);
-  return { puzzle: d.games.puzzle.history.filter(h => h.at >= w).length, sentence: d.games.sentence.history.filter(h => h.at >= w).length, match: d.games.match.history.filter(h => h.at >= w).length };
+  const n = (g: keyof SaveData['games']) => d.games[g].history.filter(h => h.at >= w).length;
+  return { puzzle: n('puzzle'), sentence: n('sentence'), match: n('match'), chain: n('chain') };
 }
 
 /** 게임별 익힌 낱말·문장 수(간격 반복 상자 3 이상 = 3일 간격 이상으로 넘어감) */
 export function learnedCounts(d: SaveData) {
   const c = (g: keyof SaveData['words']) => Object.values(d.words[g]).filter(m => m.box >= 3).length;
-  return { puzzle: c('puzzle'), sentence: c('sentence'), match: c('match') };
+  return { puzzle: c('puzzle'), sentence: c('sentence'), match: c('match'), chain: c('chain') };
+}
+
+/** 끝말잇기 첫소리 듣기: 최근 28일 동안 한 번에 맞게 이은 횟수 / 이은 횟수(단계별 나눔 없이) */
+export function chainListening(d: SaveData, now = Date.now()) {
+  const recent = d.games.chain.history.filter(h => h.at >= now - 28 * DAY);
+  return { hit: recent.reduce((a, h) => a + (h.silentCorrect ?? 0), 0), total: recent.reduce((a, h) => a + h.size, 0), rounds: recent.length };
 }
