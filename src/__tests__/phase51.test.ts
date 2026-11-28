@@ -135,3 +135,22 @@ describe('녹음 묶음 따로 받기(5.1차)', () => {
     expect(sw).toContain('caches.match(req');
   });
 });
+
+describe('5.1차 보호자 피드백: 소리·멘트·냥이', () => {
+  it('고양이 이름 냥이, 인사에 둘 다', async () => {
+    const { CAT } = await import('../content/name');
+    expect(CAT).toBe('냥이');
+    expect(L.greet).toContain('멍이'); expect(L.greet).toContain('냥이');
+    expect(L.catHello.length).toBeGreaterThan(0);
+  });
+  it('줄인 멘트는 녹음 목록에서도 빠짐', () => {
+    const all = new Set(allLines(WORD_DATA).map(x => norm(x.text)));
+    for (const t of ['오늘은 어떤 놀이를 해 볼까?', '이번엔 뭐 하고 놀까?', '또 할래!', '와, 거의 다 칠했어!', '어? 다시 한번 들어 볼까?']) expect(all.has(t)).toBe(false);
+  });
+  it('색칠: 모든 색칠 낱말의 글자 소리와 완성 낱말이 녹음 목록에 있음', () => {
+    const all = new Set(allLines(WORD_DATA).map(x => norm(x.text)));
+    for (const w of WORD_DATA.filter(x => x.games.coloring)) { expect(all.has(norm(w.text))).toBe(true); for (const s of Array.from(w.text)) expect(all.has(s)).toBe(true); }
+    expect(L.colorIntro('굽다', false)).toEqual(['굽다! 예쁘게 색칠해 볼까?']);
+    expect(L.colorIntro('김밥')).toEqual(['김밥을 예쁘게 색칠해 볼까?']);
+  });
+});

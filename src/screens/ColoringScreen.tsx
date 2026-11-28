@@ -16,8 +16,8 @@ import { Reward } from '../reward/Reward';
 import './coloring.css';
 
 const POOL: WordEntry[] = [...WORDS.filter(w => w.games.coloring), NAME_ITEM];
-const ALMOST = 0.75;       // 강아지가 "거의 다 칠했어" 하는 비율
-const AUTO_DONE = 0.95;    // 이만큼 칠하면 저절로 완성
+const AUTO_DONE = 0.99;    // 글자 안쪽을 이만큼 칠하면 완성(5.1차: 보호자 결정. 테두리 한 칸은 세지 않음)
+const GAP_HINT = 0.97;     // 이만큼 칠했으면 남은 빈 곳을 반짝여 알려 준다
 const MAX_PX = 4_200_000;  // 캔버스 화소 상한(A12X 메모리 고려)
 const DWELL_MS = 45;      // 불어펜: 가만히 대고 있으면 이 간격으로 더 뿌림
 
@@ -42,6 +42,7 @@ export function ColoringScreen({ resume, onHome }: Props) {
   const [canUndo, setCanUndo] = useState(false);
   const [reward, setReward] = useState(false);
   const [shine, setShine] = useState(false);
+  const [gaps, setGaps] = useState<{ x: number; y: number }[]>([]);
   const { mood, flash, hold } = useDogMood();
 
   const stageRef = useRef<HTMLDivElement>(null);
@@ -50,12 +51,13 @@ export function ColoringScreen({ resume, onHome }: Props) {
   const paintRef = useRef<HTMLCanvasElement>(null);
   const eng = useRef<ColoringEngine | null>(null);
   const active = useRef<number | null>(null);
-  const state = useRef({ done: false, almostSaid: false, lastCheck: 0, artId: undefined as string | undefined, cleared: null as Stroke[] | null });
+  const state = useRef({ done: false, sylDone: new Set<number>(), lastCheck: 0, artId: undefined as string | undefined, cleared: null as Stroke[] | null });
   const wordRef = useRef<WordEntry | null>(null);
   const curColor = toneColor(PRESETS[preset], tone);
   const brush = useRef({ tool, v: '' as string | undefined, color: curColor });
   brush.current = { tool, v: tool === 'draw' ? texture : tool === 'stamp' ? stamp : undefined, color: curColor };
   const lastToneName = useRef('');
+  const firstWord = useRef(true);
   const dwellT = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
 
   /* ---------- 캔버스 맞추기 ---------- */
@@ -95,10 +97,13 @@ export function ColoringScreen({ resume, onHome }: Props) {
   const start = useCallback((w?: WordEntry, strokes?: Stroke[], artId?: string, prev?: { W: number; H: number; ver: number }) => {
     const next = w ?? deck.take(POOL);
     wordRef.current = next;
-    state.current = { done: false, almostSaid: false, lastCheck: 0, artId, cleared: null };
-    setWord(next); setReward(false); setShine(false); hold('idle');
+    state.current = { done: false, sylDone: new Set(), lastCheck: 0, artId, cleared: null };
+    setWord(next); setReward(false); setShine(false); setGaps([]); hold('idle');
     requestAnimationFrame(() => void setup(next, strokes ?? [], prev));
-    void (next.id === NAME_ITEM.id ? Voice.say(L.colorName, { after: true }) : Voice.seq(L.colorIntro(next.text), 120, { after: true }));
+    // 안내는 이 방에 들어와 첫 낱말에만, 다음부터는 낱말만
+    const intro = next.id === NAME_ITEM.id ? [L.colorName] : firstWord.current ? L.colorIntro(next.text, next.pos === 'noun') : [next.text];
+    firstWord.current = false;
+    void Voice.seq(intro, 120, { after: true });
   }, [deck, setup, hold]);
 
   useEffect(() => {
@@ -126,7 +131,8 @@ export function ColoringScreen({ resume, onHome }: Props) {
     const e = eng.current, w = wordRef.current;
     if (!e || !w || state.current.done) return;
     state.current.done = true; active.current = null;
-    Sfx.sparkle(); setShine(true); hold('cheer');
+    Sfx.sparkle(); setShine(true); setGaps([]); hold('cheer');
+    void Voice.say(w.text, { after: true });   // 다 칠하면 낱말 전체를 읽는다
     try {
       const rec = await saveArtwork({ id: state.current.artId, wordId: w.id, text: w.text, image: e.snapshot(1600), thumb: e.snapshot(360), strokes: e.strokes, canvas: { W: e.W, H: e.H, ver: e.layoutVer } });
       state.current.artId = rec.id;
@@ -136,18 +142,20 @@ export function ColoringScreen({ resume, onHome }: Props) {
 
   const check = useCallback(() => {
     const e = eng.current; if (!e || state.current.done) return;
-    const r = e.ratio();
+    const cov = e.coverage(), r = cov.all, w = wordRef.current;
     setRatio(prev => {
       const before = Math.floor(Math.min(1, prev / AUTO_DONE) * 5), after = Math.floor(Math.min(1, r / AUTO_DONE) * 5);
       if (after > before) Sfx.hint();
       return r;
     });
-    if (r >= ALMOST && !state.current.almostSaid) {
-      state.current.almostSaid = true;
-      flash('happy', 2500);
-      void Voice.seq([L.colorAlmost, L.colorMore], 200, { after: true });
-    }
-    if (r >= AUTO_DONE) void finish();
+    // 글자 하나를 다 칠하면 그 글자를 읽는다(순서 상관없이). 한 글자 낱말은 완성 때 낱말로만.
+    const syl = w ? Array.from(w.text) : [];
+    const fresh = cov.each.map((v, i) => (v >= AUTO_DONE && !state.current.sylDone.has(i) ? i : -1)).filter(i => i >= 0);
+    fresh.forEach(i => state.current.sylDone.add(i));
+    if (fresh.length && syl.length > 1) { flash('happy', 1200); void Voice.say(syl[fresh[fresh.length - 1]]); }
+    const allDone = cov.each.length > 0 && cov.each.every(v => v >= AUTO_DONE);
+    if (allDone) { void finish(); return; }
+    setGaps(r >= GAP_HINT ? e.missing(6).map(g => ({ x: g.x / e.W, y: g.y / e.H })) : []);
   }, [finish, flash]);
 
   /* ---------- 칠하기 ---------- */
@@ -248,6 +256,9 @@ export function ColoringScreen({ resume, onHome }: Props) {
           <div className={`cwrap${shine ? ' shine' : ''}`} ref={wrapRef}>
             <canvas ref={baseRef} />
             <canvas ref={paintRef} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} />
+            {gaps.map((g, i) => (
+              <i key={`${g.x}-${g.y}`} className="cgap" style={{ left: `${g.x * 100}%`, top: `${g.y * 100}%`, animationDelay: `${i * 0.12}s` }} aria-hidden="true" />
+            ))}
           </div>
         </div>
 
@@ -291,7 +302,7 @@ export function ColoringScreen({ resume, onHome }: Props) {
           </div>
         </div>
       </div>
-      {reward && word && <Reward words={[word]} extra={L.colorSaved} onNext={() => start()} onHome={() => { Voice.stop(); onHome(); }} />}
+      {reward && word && <Reward words={[word]} skipWord onNext={() => start()} onHome={() => { Voice.stop(); onHome(); }} />}
     </section>
   );
 }

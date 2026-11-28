@@ -7,9 +7,9 @@ import { SENTENCES, ROLE_Q } from '../content/sentences';
 import { BASIC } from '../engines/puzzle/round';
 import { COLOR_NAMES, TOOL_NAMES } from '../content/colors';
 
-import { NAME, DOG } from '../content/name';
+import { NAME, DOG, CAT } from '../content/name';
 import { buildGraph, cardWords, spokenFirst, last } from '../engines/chain/graph';
-export { NAME, DOG };
+export { NAME, DOG, CAT };
 
 /** 받침에 따라 은/는 */
 export const topic = (w: string) => (hasBatchim(Array.from(w).pop() ?? '') ? '은' : '는');
@@ -26,9 +26,7 @@ export const ro = (w: string) => { const t = decompose(Array.from(w).pop() ?? ''
  */
 export const L = {
   title: `${NAME}의 한글 놀이집`,
-  greet: `${NAME}야, 안녕! 나는 ${DOG}야. 오늘도 같이 놀자!`,
-  homeAsk: '오늘은 어떤 놀이를 해 볼까?',
-  homeBack: '이번엔 뭐 하고 놀까?',
+  greet: `${NAME}야, 안녕! ${DOG}랑 ${CAT}랑 같이 놀자!`,
   // 방 이름: 문에 적힌 글자 그대로
   roomPuzzle: '자석 퍼즐!',
   roomMatch: '짝 맞추기!',
@@ -36,18 +34,16 @@ export const L = {
   roomColor: '색칠하기!',
   roomGallery: '그림 액자!',
   dogHello: [`멍멍! ${NAME}야, 반가워!`, '같이 놀자, 멍멍!', `${NAME}야, 나 여기 있어!`, `나는 ${DOG}야! 우리 같이 놀자!`],
+  catHello: [`야옹! 나는 ${CAT}야!`, `${NAME}야, 나랑도 놀자!`, '야옹, 반가워!'],
 
   // 자석 퍼즐(낱말)
   puzzleIntro: (w: string) => [`${w}! 글자 자석으로 만들어 볼까?`],
   hereThis: '여기에 붙여 볼까?',
-  otherPlace: '음, 다른 자리에 붙여 볼까?',
   together: '우리 같이 해 보자!',
   // 자석 퍼즐(문장)
-  puzzleChoose: '낱말 퍼즐 할까, 문장 퍼즐 할까?',
   chooseWord: '낱말 퍼즐!',
   chooseSentence: '문장 퍼즐!',
   sentIntro: '잘 듣고, 들은 순서대로 붙여 볼까?',
-  sentListen: '다시 한번 들어 볼까?',
   sentOdd: '어? 이건 이 문장에 안 어울리는 것 같아.',
   sentAnyOrder: '이렇게 말해도 돼!',
   // 5차
@@ -68,15 +64,12 @@ export const L = {
   matchFind: (w: string) => [`${w}${topic(w)} 어디 있을까?`],
   riddleOpen: '수수께끼!',
   riddle: (w: WordData) => (w.riddle ?? []).join(' '),
-  matchRetry: '어? 다시 한번 들어 볼까?',
 
   // 색칠
-  colorIntro: (w: string) => [`${w}${obj(w)} 예쁘게 색칠해 볼까?`],
+  // 이름 낱말은 "사과를 …", 움직임·느낌 낱말은 "굽다! …"("굽다를"은 어색해서)
+  colorIntro: (w: string, noun = true) => [noun ? `${w}${obj(w)} 예쁘게 색칠해 볼까?` : `${w}! 예쁘게 색칠해 볼까?`],
   colorName: `${NAME} 이름이야! 예쁘게 색칠해 볼까?`,
   nameOnly: `세상에 하나뿐인 ${NAME} 이름이야!`,
-  colorAlmost: '와, 거의 다 칠했어!',
-  colorMore: '조금만 더 칠하면 완성이야!',
-  colorSaved: '멋진 그림을 액자에 걸었어!',
   undo: '방금 칠한 거 지웠어.',
   galleryIntro: `${NAME}가 칠한 그림들이야!`,
   galleryEmpty: '아직 그림이 없어. 색칠하러 가 볼까?',
@@ -86,7 +79,6 @@ export const L = {
 
   // 보상
   cheers: [`우와! ${NAME} 최고야!`, `정말 잘했어, ${NAME}!`, '짝짝짝! 멋지다!', `${NAME} 대단해!`, '다 맞혔다! 만세!'],
-  again: '또 할래!',
 
   // 보호자 음성 테스트
   test: ['가방', '가', '방', `${NAME}야, 안녕!`],
@@ -118,12 +110,12 @@ export function chainLines(words: WordData[]) {
 export function allLines(words: WordData[]): { kind: string; text: string }[] {
   const list: { kind: string; text: string }[] = [];
   const add = (kind: string, text: string) => { if (text) list.push({ kind, text }); };
-  [L.title, L.greet, L.homeAsk, L.homeBack, L.roomPuzzle, L.roomMatch, L.roomChain, L.roomColor, L.roomGallery, ...L.dogHello, L.restAsk, L.starJar].forEach(t => add('안내', t));
-  [L.hereThis, L.together, L.otherPlace].forEach(t => add('퍼즐', t));
-  [L.nameOnly, NAME, L.colorName, L.colorAlmost, L.colorMore, L.colorSaved, L.undo, L.galleryIntro, L.galleryEmpty, L.goColor, ...L.colors, ...L.toolNames].forEach(t => add('색칠', t));
-  [L.matchIntro, L.matchIntroRiddle, L.matchTapWords, L.riddleOpen, L.matchRetry].forEach(t => add('짝 맞추기', t));
+  [L.title, L.greet, L.roomPuzzle, L.roomMatch, L.roomChain, L.roomColor, L.roomGallery, ...L.dogHello, ...L.catHello, L.restAsk, L.starJar].forEach(t => add('안내', t));
+  [L.hereThis, L.together].forEach(t => add('퍼즐', t));
+  [L.nameOnly, NAME, L.colorName, L.undo, L.galleryIntro, L.galleryEmpty, L.goColor, ...L.colors, ...L.toolNames].forEach(t => add('색칠', t));
+  [L.matchIntro, L.matchIntroRiddle, L.matchTapWords, L.riddleOpen].forEach(t => add('짝 맞추기', t));
   [L.chainIntro, L.chainDone].forEach(t => add('끝말잇기', t));
-  [...L.cheers, L.again].forEach(t => add('칭찬', t));
+  L.cheers.forEach(t => add('칭찬', t));
   L.test.forEach(t => add('테스트', t));
   for (const w of words) {
     add('낱말', w.text);
@@ -132,14 +124,17 @@ export function allLines(words: WordData[]): { kind: string; text: string }[] {
   }
   puzzleSyllables(words).forEach(s => add('음절', s));
   syllables(L.title.replace(/\s/g, '')).forEach(s => add('음절', s));
+  // 색칠: 글자 하나를 다 칠하면 그 글자를 읽는다(퍼즐에 안 나오는 낱말의 글자 포함)
+  words.filter(w => w.games.coloring).flatMap(w => syllables(w.text)).forEach(s => add('음절', s));
+  syllables(NAME).forEach(s => add('음절', s));
   // 낱말이 들어간 대사: 낱말마다 통째 녹음(놀이별 묶음)
   puzzleWords(words).forEach(w => L.puzzleIntro(w.text).forEach(t => add('퍼즐 대사', t)));
   words.filter(w => w.games.match).forEach(w => L.matchFind(w.text).forEach(t => add('짝 대사', t)));
-  words.filter(w => w.games.coloring).forEach(w => L.colorIntro(w.text).forEach(t => add('색칠 대사', t)));
+  words.filter(w => w.games.coloring).forEach(w => L.colorIntro(w.text, w.pos === 'noun').forEach(t => add('색칠 대사', t)));
   const c = chainLines(words);
   [...c.lead, ...c.find, ...c.starts].forEach(t => add('끝말 대사', t));
   // 문장 퍼즐: 문장은 통째로 녹음(자연스러운 억양), 블록은 눌렀을 때 들려줄 덩어리 소리
-  [L.puzzleChoose, L.chooseWord, L.chooseSentence, L.sentIntro, L.sentListen, L.sentOdd, L.sentAnyOrder, ...Object.values(ROLE_Q)].forEach(t => add('문장 안내', t));
+  [L.chooseWord, L.chooseSentence, L.sentIntro, L.sentOdd, L.sentAnyOrder, ...Object.values(ROLE_Q)].forEach(t => add('문장 안내', t));
   SENTENCES.forEach(x => add('문장', x.text));
   SENTENCES.flatMap(x => x.blocks).forEach(b => add('덩어리', b.text));
   const seen = new Set<string>();

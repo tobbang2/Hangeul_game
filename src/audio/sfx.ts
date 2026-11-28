@@ -37,6 +37,21 @@ export const Sfx = {
     bell(1319, 0.52, 1.2, 0.22); bell(1568, 0.52, 1.2, 0.14);
     for (let i = 0; i < 6; i++) bell(1800 + Math.random() * 1600, 0.75 + i * 0.09, 0.3, 0.06);
   },
+  /** 냥이: 짧고 귀여운 '야옹'(올라갔다 내려오는 음 + 모음처럼 변하는 필터) */
+  meow: () => {
+    const a = audio();
+    if (!a || !enabled) return;
+    try {
+      const { ctx } = a, T = ctx.currentTime, D = 0.42;
+      const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain(), v = ctx.createOscillator(), vg = ctx.createGain();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(620, T); o.frequency.linearRampToValueAtTime(880, T + D * 0.35); o.frequency.exponentialRampToValueAtTime(520, T + D);
+      v.frequency.value = 7; vg.gain.value = 14; v.connect(vg); vg.connect(o.frequency);   // 살짝 떨리는 소리
+      f.type = 'bandpass'; f.Q.value = 3; f.frequency.setValueAtTime(900, T); f.frequency.linearRampToValueAtTime(1700, T + D * 0.4); f.frequency.linearRampToValueAtTime(1000, T + D);
+      g.gain.setValueAtTime(0.0001, T); g.gain.exponentialRampToValueAtTime(0.22, T + 0.05); g.gain.setValueAtTime(0.22, T + D * 0.6); g.gain.exponentialRampToValueAtTime(0.0001, T + D);
+      o.connect(f); f.connect(g); g.connect(a.out); o.start(T); v.start(T); o.stop(T + D + 0.05); v.stop(T + D + 0.05);
+    } catch { /* 무시 */ }
+  },
   woof: () => {
     const a = audio();
     if (!a || !enabled) return;

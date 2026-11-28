@@ -23,4 +23,10 @@
 .rw-next svg { width: 1em; height: 1em; }
 @keyframes rw-in { 0% { opacity: 0; transform: translateY(60px) scale(.3); } 100% { opacity: 1; transform: none; } }
 
-button.rw-bubble { font: inherit; color: inherit; cursor: pointer; }
+button.rw-bubble { font-family: inherit; color: inherit; cursor: pointer; }
+
+/* 멍이와 냥이가 함께 응원(5.1차) */
+.rw-pets { display: flex; align-items: flex-end; justify-content: center; gap: 0; }
+.rw-pets .rw-cat { width: min(30vh, 48vw, 300px); margin-left: -4%; animation-delay: .12s; }
+.rw-pets .rw-cat.small { width: min(23vh, 38vw, 230px); }
+.rw-pets .rw-cat .dg-all { animation-delay: .35s; }

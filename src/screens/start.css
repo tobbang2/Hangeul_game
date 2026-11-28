@@ -25,3 +25,9 @@
 
 .title .mag { cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
 .title .mag:active { transform: rotate(var(--r)) translateY(4px); box-shadow: 0 2px 0 var(--ink); }
+
+/* 멍이와 냥이(5.1차) */
+.start-pets { display: flex; align-items: flex-end; justify-content: center; }
+.start-pets .start-dog { width: min(30vh, 40vw, 300px); }
+.start-pets .start-cat { width: min(26vh, 34vw, 260px); margin-left: -2%; }
+.start-pets .start-cat .dg-armR { animation-delay: .4s; }

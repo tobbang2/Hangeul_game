@@ -60,7 +60,7 @@ export function SentenceScreen({ step, fastHints, paused, onResult, onHome, mem 
     stats.current = { start: performance.now(), wrong: 0, listens: 1, firstPick: undefined, wrongRow: 0, oddSaid: false };
     roundRef.current = r; placedRef.current = Array(sentence.size).fill(undefined);
     setRound(r); setPlaced(Array(sentence.size).fill(undefined)); setSel(null); setGuide(null); setPulse(null); setWave(false); setReward(null);
-    Voice.preload([sentence.text, ...r.tray.map(b => b.text), L.sentIntro, L.sentOdd, L.sentListen]);
+    Voice.preload([sentence.text, ...r.tray.map(b => b.text), L.sentIntro, L.sentOdd]);
     const intro = firstRound.current ? [L.sentIntro, sentence.text] : [sentence.text];
     firstRound.current = false;
     setTimeout(() => { if (roundRef.current === r) void Voice.seq(intro, 300, { after: true }).then(() => { if (roundRef.current === r && !doneRef.current) hints.start(); }); }, 450);
@@ -141,7 +141,6 @@ export function SentenceScreen({ step, fastHints, paused, onResult, onHome, mem 
     Sfx.softNo(); flashMood('surprise', 900);
     setShake(key); setTimeout(() => setShake(null), 450);
     if (b.distractor && !stats.current.oddSaid) { stats.current.oddSaid = true; void Voice.say(L.sentOdd, { after: true }); }
-    else if (stats.current.wrongRow >= 2) { stats.current.wrongRow = 0; void Voice.seq([L.sentListen, r.sentence.text], 300, { after: true }); }
     return false;
   };
 

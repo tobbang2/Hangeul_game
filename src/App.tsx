@@ -87,7 +87,6 @@ export default function App() {
   const goHome = () => {
     setResume(null); setPuzzleSub(null); setScreen('home');
     if (reminderDue) { session.current.reminded = true; setTimeout(() => void Voice.say(L.restAsk), 350); }
-    else setTimeout(() => void Voice.say(L.homeBack, { after: true }), 250);
   };
   const game = { fastHints: data.settings.fastHints, paused: parent, onResult, onHome: goHome };
 
@@ -95,7 +94,7 @@ export default function App() {
     <>
       {screen === 'start' && <StartScreen onStart={() => {
         unlockAudio(); Sfx.woof(); void persist(); setScreen('home');
-        void Voice.seq([L.greet, L.homeAsk], 250);
+        void Voice.say(L.greet);
       }} />}
       {screen === 'home' && <HomeScreen stars={stars} celebrate={celebrate} onCelebrated={celebrated} onEnter={r => setScreen(r)} onOpenParent={() => { Voice.stop(); setParent(true); }} />}
       {screen === 'puzzle' && (() => {

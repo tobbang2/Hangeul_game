@@ -36,7 +36,7 @@ describe('음성 문장 목록', () => {
   });
   it('낱말별 문장·뜻·수수께끼 포함', () => {
     // 5.1차: 낱말이 들어간 대사는 그 놀이에 나오는 낱말만 통째로(퍼즐은 발음이 같은 낱말만)
-    for (const w of WORD_DATA) [...L.matchFind(w.text), ...L.colorIntro(w.text), w.meaning, L.riddle(w)].forEach(t => expect(lines.has(norm(t))).toBe(true));
+    for (const w of WORD_DATA) [...L.matchFind(w.text), ...L.colorIntro(w.text, w.pos === 'noun'), w.meaning, L.riddle(w)].forEach(t => expect(lines.has(norm(t))).toBe(true));
     for (const w of puzzleWords(WORD_DATA)) L.puzzleIntro(w.text).forEach(t => expect(lines.has(norm(t))).toBe(true));
   });
   it('은/는 조사', () => {

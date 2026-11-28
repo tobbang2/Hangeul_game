@@ -60,3 +60,7 @@
 @media (prefers-reduced-motion: reduce) { .star-jar .jar-star { animation: none !important; } }
 
 button.sign { font: inherit; font-size: clamp(24px, 3.6vmin, 40px); color: var(--ink); cursor: pointer; }
+
+/* 냥이: 멍이 왼쪽에 나란히(5.1차) */
+.home-cat { position: absolute; right: calc(max(1vw, calc(50% - min(42vw, 520px) - 150px)) + clamp(110px, 15vmin, 180px)); bottom: 2vh; width: clamp(120px, 16vmin, 196px); z-index: 3; cursor: pointer; }
+@media (orientation: portrait) { .home-cat { right: calc(3vw + clamp(104px, 14vw, 150px)); bottom: 1vh; width: clamp(110px, 15vw, 160px); } }

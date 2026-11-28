@@ -2,7 +2,7 @@
 // 5차: 오른쪽 위 별 주머니(오늘 끝낸 판마다 별 하나), 별 다섯 개마다 강아지 축하.
 import { useEffect, useRef } from 'react';
 import { runConfetti } from '../reward/confetti';
-import { Dog } from '../character/Dog';
+import { Dog, Cat } from '../character/Dog';
 import { useDogMood } from '../character/useDogMood';
 import { ParentGate } from '../parent/ParentGate';
 import { Voice } from '../audio/voice';
@@ -99,6 +99,7 @@ function StarJar({ stars, onTap }: { stars: number; onTap: () => void }) {
 export function HomeScreen({ onEnter, onOpenParent, stars = 0, celebrate = false, onCelebrated }:
   { onEnter: (r: Room) => void; onOpenParent: () => void; stars?: number; celebrate?: boolean; onCelebrated?: () => void }) {
   const { mood, flash } = useDogMood('wave');
+  const cat = useDogMood('idle');
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     if (!celebrate) return;
@@ -140,7 +141,9 @@ export function HomeScreen({ onEnter, onOpenParent, stars = 0, celebrate = false
           <FrameIcon /><span>그림 액자</span>
         </button>
         <StarJar stars={stars} onTap={() => { Sfx.sparkle(); flash('happy', 1200); }} />
-        <Dog mood={mood} className="home-dog" label="강아지 친구"
+        <Cat mood={cat.mood} className="home-cat" label="고양이 친구 냥이"
+          onTap={() => { Sfx.meow(); cat.flash('happy', 1600); void Voice.say(L.catHello[Math.floor(Math.random() * L.catHello.length)]); }} />
+        <Dog mood={mood} className="home-dog" label="강아지 친구 멍이"
           onTap={() => { Sfx.woof(); flash('happy', 1600); void Voice.say(L.dogHello[Math.floor(Math.random() * L.dogHello.length)]); }} />
       </div>
       {celebrate && <canvas ref={canvas} className="home-confetti" />}

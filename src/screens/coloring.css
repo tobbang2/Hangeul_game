@@ -57,3 +57,9 @@
 @media (orientation: portrait) {
   .dock { gap: 10px; }
 }
+
+/* 거의 다 칠했을 때 남은 빈 곳 반짝임(5.1차) */
+.cgap { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; pointer-events: none; border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 18%, #FFD43B 19% 34%, transparent 36%); animation: cgap 1s ease-in-out infinite; }
+@keyframes cgap { 0%, 100% { transform: scale(.6); opacity: .5; } 50% { transform: scale(1.25); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .cgap { animation: none; } }

@@ -1,4 +1,4 @@
-import { Dog } from '../character/Dog';
+import { Dog, Cat } from '../character/Dog';
 import { Voice } from '../audio/voice';
 import { unlockAudio } from '../audio/context';
 import { L } from '../audio/lines';
@@ -15,7 +15,10 @@ export function StartScreen({ onStart }: { onStart: () => void }) {
   return (
     <section className="screen start">
       <div className="start-in">
-        <Dog mood="wave" talkWithVoice={false} className="start-dog" />
+        <div className="start-pets">
+          <Dog mood="wave" talkWithVoice={false} className="start-dog" />
+          <Cat mood="wave" className="start-dog start-cat" />
+        </div>
         <h1 className="title" aria-label={TITLE}>
           {Array.from(TITLE).map((ch, k) => ch === ' '
             ? <span key={k} className="gap" />

@@ -45,6 +45,7 @@ export function MatchScreen({ step, fastHints, paused, onResult, onHome, mem }: 
   const drag = useRef<null | { id: number; side: Side; wid: string; x0: number; y0: number; moved: boolean }>(null);
   const stats = useRef({ start: 0, wrong: 0, wrongRow: 0, listens: 0, first: undefined as boolean | undefined, heard: new Set<string>(), silent: 0, silentItems: [] as string[] });
   const hintToken = useRef(0);
+  const firstRound = useRef(true);
   roundRef.current = round;
 
   const k = (side: Side, id: string) => `${side}:${id}`;
@@ -129,8 +130,10 @@ export function MatchScreen({ step, fastHints, paused, onResult, onHome, mem }: 
     setDone(new Set()); setLines([]); setSel(null); setTarget(null); setWrong([]); setPulse([]); setReward(false); hold('idle');
     setRound(r);
     const intro = r.mode === 'riddle' ? L.matchIntroRiddle : L.matchIntro;
-    Voice.preload([intro, L.matchTapWords, L.together, L.matchRetry, ...L.cheers, ...r.words.flatMap(w => [...L.matchFind(w.text), L.riddle(w)]), L.riddleOpen]);
-    void Voice.say(intro, { after: true }).then(() => { if (!finished.current) hints.start(); });
+    Voice.preload([intro, L.matchTapWords, L.together, ...L.cheers, ...r.words.flatMap(w => [...L.matchFind(w.text), L.riddle(w)]), L.riddleOpen]);
+    // 안내는 방에 들어와 첫 판에만
+    if (firstRound.current) { firstRound.current = false; void Voice.say(intro, { after: true }).then(() => { if (!finished.current) hints.start(); }); }
+    else hints.start();
   }, [step, deck, hints, hold]);
   useEffect(() => { const t = setTimeout(newRound, 700); return () => clearTimeout(t); // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -182,7 +185,6 @@ export function MatchScreen({ step, fastHints, paused, onResult, onHome, mem }: 
       setWrong([k('L', leftId), k('R', rightId)]); setTimeout(() => setWrong([]), 480);
       Sfx.softNo(); flash('surprise', 900);
       hints.touch();
-      if (stats.current.wrongRow >= 2) { stats.current.wrongRow = 0; void Voice.say(L.matchRetry, { after: true }); }
     }
   }
 
@@ -204,7 +206,9 @@ export function MatchScreen({ step, fastHints, paused, onResult, onHome, mem }: 
     try { boardRef.current?.setPointerCapture(e.pointerId); } catch { /* 무시 */ }
     drag.current = { id: e.pointerId, side, wid: w.id, x0: e.clientX, y0: e.clientY, moved: false };
     hints.touch();
-    if (side === 'R' || r.mode === 'riddle') { stats.current.listens++; void speakCard(side, w, r.mode); } else Sfx.pick();
+    // 글자 카드·수수께끼 카드·그림 카드 모두 누르면 소리(그림 카드는 그 낱말 이름)
+    stats.current.listens++;
+    if (side === 'R' || r.mode === 'riddle') void speakCard(side, w, r.mode); else void Voice.say(w.text);
   };
   const onMove = (e: React.PointerEvent) => {
     const d = drag.current; if (!d || d.id !== e.pointerId) return;

@@ -510,13 +510,75 @@ export class ColoringEngine {
     k.restore();
   }
 
-  /** 칠한 비율(0~1) */
-  ratio(): number {
-    if (!this.total) return 0;
+  /* ---------- 완성도(5.1차: 글자 안쪽 기준 + 글자별) ----------
+     - 글자 테두리 한 칸(1/6 해상도로 약 6px)은 세지 않는다: 가장자리 몇 픽셀 때문에 99%에 못 닿아 막히지 않게.
+     - 화소마다 몇 번째 글자인지 표시해 두고, 글자별로 칠한 비율을 따로 센다(김밥: '김' 다 칠하면 "김"). */
+  private labels: Int16Array = new Int16Array(0);
+  private innerTotal: number[] = [];
+  private labelKey = '';
+  private buildLabels() {
+    const g = this.g!, w = this.cov.width, h = this.cov.height;
+    const key = `${w}x${h}:${g.fs}:${g.items.map(i => i.ch + i.x).join(',')}`;
+    if (key === this.labelKey) return;
+    this.labelKey = key;
+    const tmp = document.createElement('canvas'); tmp.width = w; tmp.height = h;
+    const k = tmp.getContext('2d', { willReadFrequently: true })!;
+    const own = new Int16Array(w * h).fill(-1);
+    g.items.forEach((it, idx) => {
+      k.setTransform(1, 0, 0, 1, 0, 0); k.clearRect(0, 0, w, h);
+      k.setTransform(COVER_SCALE, 0, 0, COVER_SCALE, 0, 0);
+      k.font = `400 ${g.fs}px ${FONT}`; k.textAlign = 'left'; k.textBaseline = 'alphabetic'; k.lineJoin = 'round'; k.lineCap = 'round';
+      k.lineWidth = g.F; k.strokeStyle = '#ff0000'; k.fillStyle = '#ff0000';
+      k.strokeText(it.ch, it.x, it.y); k.fillText(it.ch, it.x, it.y);
+      const d = k.getImageData(0, 0, w, h).data;
+      for (let i = 0, p = 3; i < own.length; i++, p += 4) if (d[p] > 200) own[i] = idx;
+    });
+    // 안쪽: 자기와 이웃 8칸이 모두 같은 글자인 화소
+    const lab = new Int16Array(w * h).fill(-1), tot = g.items.map(() => 0);
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+      const i = y * w + x, o = own[i];
+      if (o < 0) continue;
+      if (own[i - 1] !== o || own[i + 1] !== o || own[i - w] !== o || own[i + w] !== o ||
+          own[i - w - 1] !== o || own[i - w + 1] !== o || own[i + w - 1] !== o || own[i + w + 1] !== o) continue;
+      lab[i] = o; tot[o]++;
+    }
+    // 글자가 아주 작아 안쪽이 거의 없으면 테두리까지 센다
+    g.items.forEach((_, idx) => {
+      if (tot[idx] >= 12) return;
+      tot[idx] = 0;
+      for (let i = 0; i < own.length; i++) if (own[i] === idx) { lab[i] = idx; tot[idx]++; }
+    });
+    this.labels = lab; this.innerTotal = tot;
+  }
+  private painted(d: Uint8ClampedArray, i: number) { const p = i * 4; return d[p + 3] > 200 && d[p + 2] > 140 && d[p] < 120; }
+
+  /** 칠한 비율: 전체와 글자별(0~1) */
+  coverage(): { all: number; each: number[] } {
+    if (!this.g || !this.total) return { all: 0, each: [] };
+    this.buildLabels();
     const d = this.cctx.getImageData(0, 0, this.cov.width, this.cov.height).data;
-    let p = 0;
-    for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200 && d[i + 2] > 140 && d[i] < 120) p++;
-    return p / this.total;
+    const hit = this.innerTotal.map(() => 0), lab = this.labels;
+    for (let i = 0; i < lab.length; i++) { const o = lab[i]; if (o >= 0 && this.painted(d, i)) hit[o]++; }
+    const T = this.innerTotal.reduce((a, b) => a + b, 0), H = hit.reduce((a, b) => a + b, 0);
+    return { all: T ? H / T : 0, each: hit.map((h, i) => (this.innerTotal[i] ? h / this.innerTotal[i] : 1)) };
+  }
+  /** 칠한 비율(0~1, 글자 안쪽 기준) */
+  ratio(): number { return this.coverage().all; }
+
+  /** 아직 안 칠한 곳 몇 군데(도화지 좌표). 거의 다 칠했을 때 반짝여 알려 주는 데 쓴다. */
+  missing(max = 6): { x: number; y: number }[] {
+    if (!this.g) return [];
+    this.buildLabels();
+    const w = this.cov.width, d = this.cctx.getImageData(0, 0, w, this.cov.height).data, lab = this.labels;
+    const cell = 6, seen = new Set<number>(), out: { x: number; y: number }[] = [];
+    for (let i = 0; i < lab.length && out.length < max; i++) {
+      if (lab[i] < 0 || this.painted(d, i)) continue;
+      const x = i % w, y = (i / w) | 0, c = ((y / cell) | 0) * 10000 + ((x / cell) | 0);
+      if (seen.has(c)) continue;
+      seen.add(c);
+      out.push({ x: (x + 0.5) / COVER_SCALE, y: (y + 0.5) / COVER_SCALE });
+    }
+    return out;
   }
 
   /** 작품 이미지: 종이 + 칠 + 외곽선을 합쳐 지정한 너비로 */

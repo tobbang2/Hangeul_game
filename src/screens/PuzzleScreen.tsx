@@ -144,6 +144,7 @@ export function PuzzleScreen({ step, fastHints, paused, onResult, onHome, mem }:
     setPos(next);
   }, []);
 
+  const firstRound = useRef(true);
   const newRound = useCallback(() => {
     const p = STEPS[step];
     const pool = WORDS.filter(w => w.games.puzzle && w.pronunciationMatches && wordInfo(w).count >= p.minSyl && wordInfo(w).count <= p.maxSyl);
@@ -155,8 +156,11 @@ export function PuzzleScreen({ step, fastHints, paused, onResult, onHome, mem }:
     stats.current = { start: performance.now(), wrong: 0, listens: 0, firstPick: undefined, wrongRow: 0 };
     setPlaced({}); setPos({}); setHot(null); setDragId(null); setSettled(new Set()); setShake(null); setWave(false); setReward(false); holdMood('idle');
     setRound(r);
-    Voice.preload([...L.puzzleIntro(word.text), word.meaning, L.hereThis, L.together, L.otherPlace, ...L.cheers, ...r.tiles.map(t => t.syllable)]);
-    void Voice.seq(L.puzzleIntro(word.text), 120, { after: true }).then(() => { if (!doneRef.current) hints.start(); });
+    Voice.preload([...L.puzzleIntro(word.text), word.meaning, L.hereThis, L.together, ...L.cheers, ...r.tiles.map(t => t.syllable)]);
+    // 안내 문장은 방에 들어와 첫 판에만, 다음 판부터는 낱말만 읽는다(멘트 줄이기)
+    const intro = firstRound.current ? L.puzzleIntro(word.text) : [word.text];
+    firstRound.current = false;
+    void Voice.seq(intro, 120, { after: true }).then(() => { if (!doneRef.current) hints.start(); });
   }, [step, deck, hints, holdMood]);
 
   useEffect(() => { const t = setTimeout(newRound, 700); /* 방 이름을 말한 뒤 첫 판 */ return () => clearTimeout(t); // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -195,9 +199,10 @@ export function PuzzleScreen({ step, fastHints, paused, onResult, onHome, mem }:
       hintLevel: hints.maxLevel, listens: st.listens, firstPickCorrect: !!st.firstPick, at: Date.now(),
     });
     holdMood('cheer');
-    setTimeout(() => { setWave(true); Sfx.dingdong(); }, 350);
+    setTimeout(() => { setWave(true); Sfx.ok(); }, 350);
     const syl = r.slots.map(s => s.syllable);
-    void Voice.seq([...syl, r.word.text], 120);
+    // 마지막 글자 소리가 끝난 뒤 완성한 낱말을 읽는다(글자는 붙일 때마다 이미 읽었음)
+    void Voice.say(r.word.text, { after: true });
     setTimeout(() => setReward(true), 2300 + syl.length * 350);
   };
 
@@ -266,7 +271,6 @@ export function PuzzleScreen({ step, fastHints, paused, onResult, onHome, mem }:
       Sfx.softNo();
       setShake(cand[0].i); setTimeout(() => setShake(null), 450);
       flashMood('surprise', 900);
-      if (stats.current.wrongRow >= 2) { stats.current.wrongRow = 0; void Voice.say(L.otherPlace, { after: true }); }
       el.classList.add('back'); el.style.transform = '';
       return;
     }
@@ -349,7 +353,7 @@ export function PuzzleScreen({ step, fastHints, paused, onResult, onHome, mem }:
           </div>
         </div>
       </div>
-      {reward && <Reward words={[round.word]} onNext={() => newRound()} onHome={() => { Voice.stop(); onHome(); }} />}
+      {reward && <Reward words={[round.word]} skipWord onNext={() => newRound()} onHome={() => { Voice.stop(); onHome(); }} />}
     </section>
   );
 }

@@ -25,8 +25,8 @@ describe('색칠 문장', () => {
     TOOL_NAMES.forEach(n => expect(lines.has(n)).toBe(true));
     expect(PRESETS.length).toBe(14);
     expect(new Set(COLOR_NAMES).size).toBe(COLOR_NAMES.length);
-    WORD_DATA.forEach(w => L.colorIntro(w.text).forEach(t => expect(lines.has(norm(t))).toBe(true)));
-    [L.colorName, L.colorAlmost, L.colorMore, L.colorSaved, L.galleryIntro, L.galleryEmpty, L.roomColor, L.roomGallery].forEach(t => expect(lines.has(norm(t))).toBe(true));
+    WORD_DATA.forEach(w => L.colorIntro(w.text, w.pos === 'noun').forEach(t => expect(lines.has(norm(t))).toBe(true)));
+    [L.colorName, L.undo, L.goColor, L.galleryIntro, L.galleryEmpty, L.roomColor, L.roomGallery].forEach(t => expect(lines.has(norm(t))).toBe(true));
   });
 });
 

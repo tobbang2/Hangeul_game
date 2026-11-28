@@ -1,6 +1,6 @@
 // 아이용 그림 액자: 색칠한 작품을 감상하고, 다시 열어 이어 칠할 수 있다.
 import { useEffect, useMemo, useState } from 'react';
-import { Dog } from '../character/Dog';
+import { Dog, Cat } from '../character/Dog';
 import { useDogMood } from '../character/useDogMood';
 import { Voice } from '../audio/voice';
 import { Sfx } from '../audio/sfx';
@@ -48,7 +48,8 @@ export function GalleryScreen({ onHome, onResume, onColor }: { onHome: () => voi
         </button>
         <div className="g-title">연아 그림 액자{arts?.length ? <small>{arts.length}</small> : null}</div>
         <div className="spacer" />
-        <Dog mood={mood} className="g-dog" label="강아지 친구" onTap={() => { Sfx.woof(); flash('happy', 1200); void Voice.say(arts?.length ? L.galleryIntro : L.galleryEmpty); }} />
+        <Cat mood={mood} className="g-dog" label="고양이 친구 냥이" onTap={() => { Sfx.meow(); flash('happy', 1200); }} />
+        <Dog mood={mood} className="g-dog" label="강아지 친구 멍이" onTap={() => { Sfx.woof(); flash('happy', 1200); void Voice.say(arts?.length ? L.galleryIntro : L.galleryEmpty); }} />
       </header>
 
       {arts && !arts.length && (
