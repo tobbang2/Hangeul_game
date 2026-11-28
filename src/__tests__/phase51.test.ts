@@ -1,5 +1,6 @@
 // 5.1차: 끝말잇기 + 낱말 99개 + 강아지 이름 + 저장 schema 4
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+import { HintScheduler } from '../engines/hints';
 import { WORD_DATA } from '../content/wordData';
 import { syllables } from '../content/hangul';
 import { buildGraph, cardWords, canFollow, canLead, startWords, first, last, spokenFirst, confusable } from '../engines/chain/graph';
@@ -179,5 +180,22 @@ describe('5.1차 4회: 보상 화면은 배운 말만', () => {
   it('끝까지 쭉 이었어·별 주머니 말은 없앴다', () => {
     expect('chainDone' in L).toBe(false);
     expect('starJar' in L).toBe(false);
+  });
+});
+
+describe('5.1차 5회: 집으로 나간 뒤 힌트가 다시 켜지지 않는다', () => {
+  it('dispose 뒤에는 start·resume이 힌트를 부르지 않는다', async () => {
+    vi.useFakeTimers();
+    const got: number[] = [];
+    const h = new HintScheduler({ waits: [100, 100] }, l => got.push(l));
+    h.start();
+    h.dispose();
+    h.start(); h.resume(); h.touch();   // 늦게 끝난 안내 말이 부르는 경우
+    vi.advanceTimersByTime(1000);
+    expect(got).toEqual([]);
+    h.revive(); h.start();
+    vi.advanceTimersByTime(150);
+    expect(got).toEqual([1]);
+    vi.useRealTimers();
   });
 });

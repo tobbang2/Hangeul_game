@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GameBar } from '../ui/GameBar';
 import { Reward } from '../reward/Reward';
 import { Voice } from '../audio/voice';
+import { useScopedVoice } from '../audio/useScopedVoice';
 import { Sfx } from '../audio/sfx';
 import { L } from '../audio/lines';
 import { useDogMood } from '../character/useDogMood';
@@ -26,6 +27,7 @@ const Speaker = () => (
 );
 
 export function SentenceScreen({ step, fastHints, paused, onResult, onHome, mem }: Props) {
+  const V = useScopedVoice();   // 화면이 닫히면 말하지 않는 목소리
   const memRef = useRef(mem);
   useEffect(() => { memRef.current = mem; }, [mem]);
   const deck = useMemo(() => createPicker<Sentence>(() => memRef.current), []);
@@ -68,7 +70,7 @@ export function SentenceScreen({ step, fastHints, paused, onResult, onHome, mem 
     firstRound.current = false;
     setFresh(!first);
     if (!first) Sfx.ting();
-    setTimeout(() => { if (roundRef.current === r) void Voice.seq(intro, 300, { after: true }).then(() => { if (roundRef.current === r && !doneRef.current) hints.start(); }); }, 450);
+    setTimeout(() => { if (roundRef.current === r) void V.seq(intro, 300, { after: true }).then(() => { if (roundRef.current === r && !doneRef.current) hints.start(); }); }, 450);
   // hints는 아래에서 만든다(같은 렌더)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [deck, step]);
@@ -79,7 +81,7 @@ export function SentenceScreen({ step, fastHints, paused, onResult, onHome, mem 
     const r = roundRef.current; if (!r || doneRef.current) return;
     const my = ++hintToken.current;
     Sfx.hint();
-    if (level === 1) { flashMood('think', 2600); void Voice.say(r.sentence.text); }
+    if (level === 1) { flashMood('think', 2600); void V.say(r.sentence.text); }
     else if (level === 2) {
       // 덩어리마다 끊어서 천천히, 빈칸을 차례로 반짝
       flashMood('think', 5000);
@@ -87,7 +89,7 @@ export function SentenceScreen({ step, fastHints, paused, onResult, onHome, mem 
         if (my !== hintToken.current) break;
         setPulse(i);
         const b = r.tray.find(t => t.key === r.orders[0][i])!;
-        await Voice.say(b.text, { queue: i > 0, rate: 0.8 });
+        await V.say(b.text, { queue: i > 0, rate: 0.8 });
         await new Promise(res => setTimeout(res, 280));
       }
       if (my === hintToken.current) setPulse(null);
@@ -95,11 +97,11 @@ export function SentenceScreen({ step, fastHints, paused, onResult, onHome, mem 
       const m = nextMove(r, placedRef.current); if (!m) return;
       const b = r.tray.find(t => t.key === m.key)!;
       setGuide(m); flashMood('wave', 3000);
-      void Voice.seq(r.step.freeOrder ? [b.text, L.hereThis] : [ROLE_Q[b.role], b.text], 200);
+      void V.seq(r.step.freeOrder ? [b.text, L.hereThis] : [ROLE_Q[b.role], b.text], 200);
     } else if (level === 4) {
       const m = nextMove(r, placedRef.current); if (!m) return;
       flashMood('happy', 2000);
-      await Voice.say(L.together);
+      await V.say(L.together);
       if (my !== hintToken.current || doneRef.current) return;
       put(m.key, m.slot, true);
     }
@@ -109,7 +111,8 @@ export function SentenceScreen({ step, fastHints, paused, onResult, onHome, mem 
   useEffect(() => { hints.onHint = l => { void runHint(l); }; }, [hints, runHint]);
   useEffect(() => { hints.setTimes(fastHints ? FAST_HINTS : DEFAULT_HINTS); }, [fastHints, hints]);
   useEffect(() => { if (paused || reward) hints.pause(); else if (round && !doneRef.current) hints.resume(); }, [paused, reward, round, hints]);
-  useEffect(() => () => hints.stop(), [hints]);
+  useEffect(() => { hints.revive(); return () => hints.dispose(); }, [hints]);   // 닫힌 뒤 늦게 끝난 안내가 힌트를 다시 켜지 않게
+  useEffect(() => () => { roundRef.current = null; doneRef.current = true; }, []);   // 닫히면 남은 타이머도 무효
 
   /* ---------- 놓기 ---------- */
   const finish = (r: SentenceRound, final: string[]) => {
@@ -138,7 +141,7 @@ export function SentenceScreen({ step, fastHints, paused, onResult, onHome, mem 
       placedRef.current = next; setPlaced(next);
       Sfx.snap(); stats.current.wrongRow = 0; setGuide(null); setSel(null);
       hintToken.current++; setPulse(null); hints.progress();
-      void Voice.say(b.text);
+      void V.say(b.text);
       if (next.every(k => k !== undefined)) finish(r, next as string[]);
       return true;
     }
@@ -146,7 +149,7 @@ export function SentenceScreen({ step, fastHints, paused, onResult, onHome, mem 
     stats.current.wrong++; stats.current.wrongRow++;
     Sfx.softNo(); flashMood('surprise', 900);
     setShake(key); setTimeout(() => setShake(null), 450);
-    if (b.distractor && !stats.current.oddSaid) { stats.current.oddSaid = true; void Voice.say(L.sentOdd, { after: true }); }
+    if (b.distractor && !stats.current.oddSaid) { stats.current.oddSaid = true; void V.say(L.sentOdd, { after: true }); }
     return false;
   };
 
@@ -172,7 +175,7 @@ export function SentenceScreen({ step, fastHints, paused, onResult, onHome, mem 
     if (!a) return;
     if (!a.moved) {
       // 누르기: 소리 듣고 고르기
-      stats.current.listens++; void Voice.say(b.text);
+      stats.current.listens++; void V.say(b.text);
       setSel(prev => (prev === b.key ? null : b.key));
       return;
     }
@@ -182,18 +185,18 @@ export function SentenceScreen({ step, fastHints, paused, onResult, onHome, mem 
   const tapSlot = (i: number) => {
     hints.touch();
     const k = placedRef.current[i];
-    if (k) { const b = roundRef.current!.tray.find(t => t.key === k)!; stats.current.listens++; void Voice.say(b.text); return; }
+    if (k) { const b = roundRef.current!.tray.find(t => t.key === k)!; stats.current.listens++; void V.say(b.text); return; }
     if (sel) put(sel, i);
-    else if (!s.freeOrder && roundRef.current) { const role = roundRef.current.tray.find(t => t.key === roundRef.current!.orders[0][i])!.role; void Voice.say(ROLE_Q[role]); }
+    else if (!s.freeOrder && roundRef.current) { const role = roundRef.current.tray.find(t => t.key === roundRef.current!.orders[0][i])!.role; void V.say(ROLE_Q[role]); }
   };
   const hearSentence = () => {
     if (!round) return;
-    stats.current.listens++; hints.touch(); void Voice.say(round.sentence.text);
+    stats.current.listens++; hints.touch(); void V.say(round.sentence.text);
   };
   const tapDog = () => {
     if (!round) return;
     Sfx.woof(); flashMood('happy', 1200); stats.current.listens++; hints.touch();
-    if (!doneRef.current) void Voice.say(round.sentence.text);
+    if (!doneRef.current) void V.say(round.sentence.text);
   };
 
   if (!round) return <section className="screen play sentence" />;

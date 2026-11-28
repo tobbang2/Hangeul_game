@@ -10,24 +10,29 @@ export class HintScheduler {
   maxLevel = 0;       // 이번 판에서 쓴 최고 단계(기록용)
   private t: ReturnType<typeof setTimeout> | null = null;
   private paused = true;
+  private disposed = false;   // 화면이 닫혔다: 다시는 시작하지 않는다(늦게 끝난 안내 말이 start()를 불러도)
   private times: HintTimes;
   onHint: (level: number) => void;
   constructor(times: HintTimes, onHint: (level: number) => void) { this.times = times; this.onHint = onHint; }
 
   setTimes(t: HintTimes) { this.times = t; this.arm(); }
-  start() { this.level = 0; this.maxLevel = 0; this.paused = false; this.arm(); }
+  start() { if (this.disposed) return; this.level = 0; this.maxLevel = 0; this.paused = false; this.arm(); }
   /** 아이가 무언가를 만졌다: 대기 시간만 다시 */
   touch() { if (!this.paused) this.arm(); }
   /** 진전이 있었다: 힌트 단계를 처음으로 */
   progress() { this.level = 0; this.touch(); }
   pause() { this.paused = true; this.clear(); }
-  resume() { this.paused = false; this.arm(); }
+  resume() { if (this.disposed) return; this.paused = false; this.arm(); }
   stop() { this.pause(); }
+  /** 화면이 닫힐 때: 멈추고 이후 start·resume을 모두 무시한다 */
+  dispose() { this.disposed = true; this.pause(); }
+  /** 같은 화면이 다시 붙을 때(개발 모드의 이중 실행 대비) */
+  revive() { this.disposed = false; }
 
   private clear() { if (this.t) clearTimeout(this.t); this.t = null; }
   private arm() {
     this.clear();
-    if (this.paused || this.level >= this.times.waits.length) return;
+    if (this.disposed || this.paused || this.level >= this.times.waits.length) return;
     this.t = setTimeout(() => {
       this.level++;
       this.maxLevel = Math.max(this.maxLevel, this.level);

@@ -21,7 +21,7 @@ const VOICE_CACHE = 'hangul-voice-';
 const PACK_WAIT_MS = 1200;
 const wait = (ms: number) => new Promise<null>(r => setTimeout(() => r(null), ms));
 
-interface SayOpts { queue?: boolean; after?: boolean; rate?: number }
+export interface SayOpts { queue?: boolean; after?: boolean; rate?: number }
 
 const KOREAN_SCORE = (v: SpeechSynthesisVoice) => {
   const n = `${v.name} ${v.voiceURI}`;

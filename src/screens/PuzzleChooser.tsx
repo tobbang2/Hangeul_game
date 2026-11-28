@@ -1,14 +1,19 @@
 // 자석 퍼즐 입구: 낱말 퍼즐 / 문장 퍼즐 카드 두 장. 보호자 설정이 '아이가 고르기'일 때만 나온다.
+import { useEffect, useRef } from 'react';
 import { Voice } from '../audio/voice';
 import { Sfx } from '../audio/sfx';
 import { L } from '../audio/lines';
 import './sentence.css';
 
 export function PuzzleChooser({ onPick, onHome }: { onPick: (m: 'word' | 'sentence') => void; onHome: () => void }) {
+  // 고른 뒤 0.35초 뒤에 들어간다. 그사이 집으로 나가면 들어가지 않는다(나중에 엉뚱하게 그 퍼즐로 바로 들어가던 문제)
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
   const pick = (m: 'word' | 'sentence') => {
+    if (timer.current) return;
     Sfx.pop();
     void Voice.say(m === 'word' ? L.chooseWord : L.chooseSentence);
-    setTimeout(() => onPick(m), 350);
+    timer.current = setTimeout(() => onPick(m), 350);
   };
   return (
     <section className="screen pchooser">

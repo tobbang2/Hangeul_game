@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useDogMood } from '../character/useDogMood';
 import { Voice } from '../audio/voice';
+import { useScopedVoice } from '../audio/useScopedVoice';
 import { Sfx } from '../audio/sfx';
 import { L } from '../audio/lines';
 import { WORDS, type WordEntry } from '../content/words';
@@ -22,6 +23,7 @@ interface Line { key: string; wid: string; x1: number; y1: number; x2: number; y
 interface Props { step: number; fastHints: boolean; paused: boolean; onResult: (r: RoundResult) => void; onHome: () => void; mem: Memory }
 
 export function MatchScreen({ step, fastHints, paused, onResult, onHome, mem }: Props) {
+  const V = useScopedVoice();   // 화면이 닫히면 말하지 않는 목소리
   const memRef = useRef(mem);
   useEffect(() => { memRef.current = mem; }, [mem]);
   const deck = useMemo(() => createPicker<WordEntry>(() => memRef.current), []);
@@ -75,8 +77,8 @@ export function MatchScreen({ step, fastHints, paused, onResult, onHome, mem }: 
   const hints = useMemo(() => new HintScheduler(DEFAULT_HINTS, () => {}), []);
   const unsolved = () => (roundRef.current?.left ?? []).filter(w => !doneRef.current.has(w.id));
   const speakCard = (side: Side, w: WordEntry, mode: MatchRound['mode']) => {
-    if (side === 'R') { stats.current.heard.add(w.id); return Voice.say(w.text); }
-    if (mode === 'riddle') return Voice.seq([L.riddleOpen, L.riddle(w)], 200);
+    if (side === 'R') { stats.current.heard.add(w.id); return V.say(w.text); }
+    if (mode === 'riddle') return V.seq([L.riddleOpen, L.riddle(w)], 200);
     return Promise.resolve();
   };
 
@@ -88,14 +90,14 @@ export function MatchScreen({ step, fastHints, paused, onResult, onHome, mem }: 
     if (!todo.length) return;
     if (level === 1) {
       flash('think', 3000);
-      void Voice.seq([r.mode === 'riddle' ? L.matchIntroRiddle : L.matchIntro, L.matchTapWords], 200);
+      void V.seq([r.mode === 'riddle' ? L.matchIntroRiddle : L.matchIntro, L.matchTapWords], 200);
     } else if (level === 2) {
       flash('think', 5000);
       // 남은 낱말 카드를 하나씩 읽어 준다
       for (const w of r.right.filter(x => !doneRef.current.has(x.id))) {
         if (my !== hintToken.current) break;
         setPulse([k('R', w.id)]);
-        await Voice.say(w.text, { queue: true });
+        await V.say(w.text, { queue: true });
         await new Promise(res => setTimeout(res, 300));
       }
       if (my === hintToken.current) setPulse([]);
@@ -103,13 +105,13 @@ export function MatchScreen({ step, fastHints, paused, onResult, onHome, mem }: 
       const w = todo[0];
       flash('wave', 3500);
       setPulse([k('L', w.id), k('R', w.id)]);
-      if (r.mode === 'riddle') void Voice.seq([L.riddle(w), ...L.matchFind(w.text)], 250);
-      else void Voice.seq(L.matchFind(w.text), 120);
+      if (r.mode === 'riddle') void V.seq([L.riddle(w), ...L.matchFind(w.text)], 250);
+      else void V.seq(L.matchFind(w.text), 120);
     } else if (level === 4) {
       const w = todo[0];
       flash('happy', 2000);
       setPulse([k('L', w.id), k('R', w.id)]);
-      await Voice.say(L.together);
+      await V.say(L.together);
       if (my !== hintToken.current || finished.current) return;
       connect('L', w.id, 'R', w.id, true);
     }
@@ -118,7 +120,8 @@ export function MatchScreen({ step, fastHints, paused, onResult, onHome, mem }: 
   useEffect(() => { hints.onHint = l => { void runHint(l); }; }, [hints, runHint]);
   useEffect(() => { hints.setTimes(fastHints ? FAST_HINTS : DEFAULT_HINTS); }, [fastHints, hints]);
   useEffect(() => { if (paused || reward) hints.pause(); else if (round && !finished.current) hints.resume(); }, [paused, reward, round, hints]);
-  useEffect(() => () => hints.stop(), [hints]);
+  useEffect(() => { hints.revive(); return () => hints.dispose(); }, [hints]);   // 닫힌 뒤 늦게 끝난 안내가 힌트를 다시 켜지 않게
+  useEffect(() => () => { finished.current = true; }, []);   // 닫히면 남은 타이머도 무효
 
   /* ---------- 판 시작 ---------- */
   const newRound = useCallback(() => {
@@ -136,9 +139,9 @@ export function MatchScreen({ step, fastHints, paused, onResult, onHome, mem }: 
     const first = firstRound.current;
     firstRound.current = false;
     setFresh(!first);
-    if (first) void Voice.say(intro, { after: true }).then(() => { if (roundRef.current === r && !finished.current) hints.start(); });
+    if (first) void V.say(intro, { after: true }).then(() => { if (roundRef.current === r && !finished.current) hints.start(); });
     else { Sfx.ting(); hints.start(); }
-  }, [step, deck, hints, hold]);
+  }, [step, deck, hints, hold, V]);
   useEffect(() => { const t = setTimeout(newRound, 700); return () => clearTimeout(t); // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -178,7 +181,7 @@ export function MatchScreen({ step, fastHints, paused, onResult, onHome, mem }: 
       doneRef.current = nd; setDone(nd);
       setLines(ls => [...ls, lineFor(leftId, 'ok', `${leftId}-ok`)]);
       stats.current.wrongRow = 0;
-      Sfx.ok(); void Voice.say(r.words.find(w => w.id === leftId)!.text);
+      Sfx.ok(); void V.say(r.words.find(w => w.id === leftId)!.text);
       hints.progress();
       if (nd.size === r.words.length) finish(r);
       else flash('happy', 1200);
@@ -213,7 +216,7 @@ export function MatchScreen({ step, fastHints, paused, onResult, onHome, mem }: 
     hints.touch();
     // 글자 카드·수수께끼 카드·그림 카드 모두 누르면 소리(그림 카드는 그 낱말 이름)
     stats.current.listens++;
-    if (side === 'R' || r.mode === 'riddle') void speakCard(side, w, r.mode); else void Voice.say(w.text);
+    if (side === 'R' || r.mode === 'riddle') void speakCard(side, w, r.mode); else void V.say(w.text);
   };
   const onMove = (e: React.PointerEvent) => {
     const d = drag.current; if (!d || d.id !== e.pointerId) return;
@@ -262,7 +265,7 @@ export function MatchScreen({ step, fastHints, paused, onResult, onHome, mem }: 
 
   return (
     <section className="screen play match">
-      <GameBar mood={mood} onDogTap={() => { stats.current.listens++; hints.touch(); Sfx.woof(); flash('happy', 1200); void Voice.say(round.mode === 'riddle' ? L.matchIntroRiddle : L.matchIntro); }}
+      <GameBar mood={mood} onDogTap={() => { stats.current.listens++; hints.touch(); Sfx.woof(); flash('happy', 1200); void V.say(round.mode === 'riddle' ? L.matchIntroRiddle : L.matchIntro); }}
         onHome={() => { Sfx.pop(); hints.stop(); Voice.stop(); onHome(); }} onSkip={() => { Sfx.pop(); hints.stop(); Voice.stop(); newRound(); }} />
       <div className="stage">
         <div className={`mboard n${round.words.length}`} ref={boardRef} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GameBar } from '../ui/GameBar';
 import { Reward } from '../reward/Reward';
 import { Voice } from '../audio/voice';
+import { useScopedVoice } from '../audio/useScopedVoice';
 import { Sfx } from '../audio/sfx';
 import { L } from '../audio/lines';
 import { useDogMood } from '../character/useDogMood';
@@ -37,6 +38,7 @@ function WordText({ text, mark }: { text: string; mark?: 'last' | 'first' }) {
 }
 
 export function ChainScreen({ step, fastHints, paused, onResult, onHome, mem }: Props) {
+  const V = useScopedVoice();   // 화면이 닫히면 말하지 않는 목소리
   const memRef = useRef(mem);
   useEffect(() => { memRef.current = mem; }, [mem]);
   const graph = useMemo(() => buildGraph(WORDS), []);
@@ -92,7 +94,7 @@ export function ChainScreen({ step, fastHints, paused, onResult, onHome, mem }: 
     const intro = first ? [L.chainIntro, ...prompt(r, 0, 'full')] : prompt(r, 0, 'lead');
     firstRound.current = false;
     if (!first) Sfx.ting();
-    setTimeout(() => { if (roundRef.current === r) void Voice.seq(intro, 260, { after: true }).then(() => { if (roundRef.current === r && !doneRef.current) hints.start(); }); }, 450);
+    setTimeout(() => { if (roundRef.current === r) void V.seq(intro, 260, { after: true }).then(() => { if (roundRef.current === r && !doneRef.current) hints.start(); }); }, 450);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [graph, pool, step]);
   useEffect(() => { const t = setTimeout(newRound, 0); return () => clearTimeout(t); }, [newRound]);
@@ -103,24 +105,24 @@ export function ChainScreen({ step, fastHints, paused, onResult, onHome, mem }: 
     const st = r.stages[idxRef.current];
     const my = ++hintToken.current;
     Sfx.hint();
-    if (level === 1) { flashMood('think', 3000); setPulse('slot'); void Voice.seq(prompt(r, idxRef.current, 'find'), 200).then(() => { if (my === hintToken.current) setPulse(null); }); }
+    if (level === 1) { flashMood('think', 3000); setPulse('slot'); void V.seq(prompt(r, idxRef.current, 'find'), 200).then(() => { if (my === hintToken.current) setPulse(null); }); }
     else if (level === 2) {
       // 카드를 하나씩 읽어 준다
       flashMood('think', 5000);
       for (const o of st.options) {
         if (my !== hintToken.current) break;
         setPulse(o.id);
-        await Voice.say(o.text, { queue: true });
+        await V.say(o.text, { queue: true });
         await new Promise(res => setTimeout(res, 320));
       }
       if (my === hintToken.current) setPulse(null);
     } else if (level === 3) {
       // 정답 낱말의 수수께끼 + 카드 살짝 흔들기
       flashMood('wave', 4000); setGuide(st.answer.id);
-      void Voice.seq([L.riddleOpen, L.riddle(st.answer)], 220);
+      void V.seq([L.riddleOpen, L.riddle(st.answer)], 220);
     } else if (level === 4) {
       flashMood('happy', 2000);
-      await Voice.say(L.together);
+      await V.say(L.together);
       if (my !== hintToken.current || doneRef.current) return;
       placeRef.current(st.answer.id, true);
     }
@@ -129,7 +131,8 @@ export function ChainScreen({ step, fastHints, paused, onResult, onHome, mem }: 
   useEffect(() => { runHintRef.current = l => { void runHint(l); }; }, [runHint]);
   useEffect(() => { hints.setTimes(fastHints ? FAST_HINTS : DEFAULT_HINTS); }, [fastHints, hints]);
   useEffect(() => { if (paused || reward) hints.pause(); else if (round && !doneRef.current) hints.resume(); }, [paused, reward, round, hints]);
-  useEffect(() => () => hints.stop(), [hints]);
+  useEffect(() => { hints.revive(); return () => hints.dispose(); }, [hints]);   // 닫힌 뒤 늦게 끝난 안내가 힌트를 다시 켜지 않게
+  useEffect(() => () => { roundRef.current = null; doneRef.current = true; }, []);   // 닫히면 남은 타이머도 무효
 
   /* ---------- 붙이기 ---------- */
   const finish = (r: ChainRound<WordEntry>) => {
@@ -158,14 +161,14 @@ export function ChainScreen({ step, fastHints, paused, onResult, onHome, mem }: 
       busy.current = true; setLanded(id); setSel(null); setGuide(null);
       Sfx.ok(); flashMood('happy', 1400); hints.progress();
       const last = i === r.stages.length - 1;
-      void Voice.say(w.text).then(() => {
+      void V.say(w.text).then(() => {
         if (roundRef.current !== r) return;
         if (last) { busy.current = false; finish(r); return; }
         // 다음 칸으로: 붙은 낱말이 새 "지금 낱말"이 된다
         setTimeout(() => {
           if (roundRef.current !== r) return;
           idxRef.current = i + 1; setIdx(i + 1); setLanded(null); busy.current = false;
-          void Voice.seq(prompt(r, i + 1, 'lead'), 220);
+          void V.seq(prompt(r, i + 1, 'lead'), 220);
           hints.progress();
         }, 350);
       });
@@ -177,7 +180,7 @@ export function ChainScreen({ step, fastHints, paused, onResult, onHome, mem }: 
     setShake(id); setTimeout(() => setShake(null), 450); setSel(null);
     // "치과, 치, 소리로 시작하네!" 다음에 두 번 연달아 틀리면 찾을 소리를 다시 들려준다
     const say = L.chainStartsWith(w.text, spokenFirst(w));
-    void Voice.seq(stats.current.wrongRow >= 2 ? [say, ...prompt(r, i, 'find')] : [say], 200);
+    void V.seq(stats.current.wrongRow >= 2 ? [say, ...prompt(r, i, 'find')] : [say], 200);
     if (stats.current.wrongRow >= 2) stats.current.wrongRow = 0;
   };
 
@@ -204,7 +207,7 @@ export function ChainScreen({ step, fastHints, paused, onResult, onHome, mem }: 
     if (!a) return;
     if (!a.moved) {
       // 누르기: 소리 듣고 고르기
-      stats.current.listens++; void Voice.say(w.text);
+      stats.current.listens++; void V.say(w.text);
       setSel(prev => (prev === w.id ? null : w.id));
       return;
     }
@@ -214,19 +217,19 @@ export function ChainScreen({ step, fastHints, paused, onResult, onHome, mem }: 
     const r = roundRef.current; if (!r || doneRef.current || busy.current) return;
     hints.touch();
     if (sel) { place(sel); return; }
-    stats.current.listens++; void Voice.seq(prompt(r, idxRef.current, 'find'), 200);
+    stats.current.listens++; void V.seq(prompt(r, idxRef.current, 'find'), 200);
   };
   const tapCurrent = () => {
     const r = roundRef.current; if (!r || busy.current) return;
     stats.current.listens++; hints.touch();
     const st = r.stages[idxRef.current];
-    void Voice.say(st ? L.chainLead(r.words[idxRef.current].text, st.target) : r.words[idxRef.current].text);
+    void V.say(st ? L.chainLead(r.words[idxRef.current].text, st.target) : r.words[idxRef.current].text);
   };
-  const tapTrail = (w: WordEntry) => { hints.touch(); void Voice.say(w.text); };
+  const tapTrail = (w: WordEntry) => { hints.touch(); void V.say(w.text); };
   const tapDog = () => {
     const r = roundRef.current; if (!r) return;
     Sfx.woof(); flashMood('happy', 1200); stats.current.listens++; hints.touch();
-    if (!doneRef.current && !busy.current) void Voice.seq(prompt(r, idxRef.current), 200);
+    if (!doneRef.current && !busy.current) void V.seq(prompt(r, idxRef.current), 200);
   };
 
   if (!round || !stage) return <section className="screen play chain" />;

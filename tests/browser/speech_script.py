@@ -261,6 +261,23 @@ async def chain(pg):
     await pg.wait_for_timeout(1200)
 
 
+async def leave_midgame(pg):
+    """놀이 도중 집 버튼 → 집 화면에서는 아무 말도 나오면 안 된다(늦게 끝난 안내·힌트·타이머)"""
+    print('[놀이 도중 집으로]')
+    enter = {'낱말 퍼즐': ['.r-puzzle', '.r-word'], '문장 퍼즐': ['.r-puzzle', '.r-sentence'], '짝 맞추기': ['.r-match'], '끝말잇기': ['.r-chain']}
+    for name, sels in enter.items():
+        for d in (300, 2000, 23000):   # 안내 전, 안내 중, 힌트 중
+            for sel in sels:
+                await pg.click(sel)
+                await pg.wait_for_timeout(900 if sel == '.r-puzzle' else 500)
+            await pg.wait_for_timeout(d)
+            await pg.click('.home-btn')
+            await mark(pg, f'h-{name}-{d}')
+            await pg.wait_for_timeout(10000)
+            s = await said(pg, f'h-{name}-{d}')
+            check(s == [] and await pg.locator('.screen.home').count() == 1, f'{name} {d / 1000:g}초에 집으로 → 조용함: {s}')
+
+
 async def main():
     async with async_playwright() as p:
         br = await p.chromium.launch(args=['--autoplay-policy=no-user-gesture-required'])
@@ -275,7 +292,7 @@ async def main():
         await pg.wait_for_timeout(2500)
         s = await said(pg)
         check(not any('별 주머니' in t for t in s), '별 주머니 축하 말 없음')
-        for game in (puzzle, sentence, match, chain):
+        for game in (puzzle, sentence, match, chain, leave_midgame):
             await game(pg)
         all_ = await said(pg)
         check(not any(c in all_ for c in CHEERS), '모든 놀이에서 칭찬 문장 자동으로 읽지 않음')
