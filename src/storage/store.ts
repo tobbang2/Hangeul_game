@@ -24,6 +24,8 @@ export interface Settings {
   puzzleMode: PuzzleMode;
   /** 놀이 시간 알림(분, 0 = 끔): 이만큼 놀면 집 화면에서 강아지가 쉬자고 한 번 말한다 */
   playReminder: number;
+  /** 보호자 '소리 시험': 앱이 말할 때 화면 아래에 문장과 출처를 띄운다 */
+  captions: boolean;
 }
 
 /** schema 3(4차): 게임별 낱말 기억(간격 반복) 추가 · schema 4(5.1차): 끝말잇기(chain) 칸 추가 */
@@ -65,7 +67,7 @@ const KEY = 'hangul-play/v1';   // 키는 그대로 두고 schema로 버전을 �
 
 export const defaultData = (): SaveData => ({
   schema: 4,
-  settings: { voice: true, voiceRate: 0.9, sfx: true, useAudioFiles: true, fastHints: false, difficulty: { puzzle: 'auto', match: 'auto', sentence: 'auto', chain: 'auto' }, puzzleMode: 'choose', playReminder: 0 },
+  settings: { voice: true, voiceRate: 0.9, sfx: true, useAudioFiles: true, fastHints: false, difficulty: { puzzle: 'auto', match: 'auto', sentence: 'auto', chain: 'auto' }, puzzleMode: 'choose', playReminder: 0, captions: false },
   games: { puzzle: newAdaptive(PUZZLE_START), match: newAdaptive(MATCH_INITIAL_STEP), sentence: newAdaptive(SENT_INITIAL_STEP), chain: newAdaptive(CHAIN_INITIAL_STEP) },
   words: { puzzle: {}, match: {}, sentence: {}, chain: {} },
   usage: {},

@@ -5,6 +5,9 @@ import { norm } from './lines';
 
 type Listener = (speaking: boolean) => void;
 
+/** 말 기록(보호자 '소리 시험'): 무엇을, 어디서(녹음/iPad 음성), 끝까지 나왔는지 */
+export interface SpeechLog { at: number; text: string; source: 'file' | 'tts' | 'none'; status: 'playing' | 'done' | 'cut' }
+
 /** 녹음 묶음 받기 상태(5.1차: 시작 화면에 보여 준다) */
 export interface PackState {
   status: 'none' | 'checking' | 'missing' | 'downloading' | 'ready' | 'error';
@@ -65,6 +68,16 @@ class VoiceSystem {
   private speaking = false;
   /** 마지막으로 낸 소리의 출처(시험·보호자 확인용) */
   lastSource: 'file' | 'tts' | null = null;
+  /** 최근 말 기록(30개) */
+  log: SpeechLog[] = [];
+  private logListeners = new Set<(e: SpeechLog) => void>();
+  onLog(fn: (e: SpeechLog) => void) { this.logListeners.add(fn); return () => { this.logListeners.delete(fn); }; }
+  private logStart(text: string, source: SpeechLog['source']): SpeechLog {
+    const e: SpeechLog = { at: Date.now(), text, source, status: 'playing' };
+    this.log = [...this.log, e].slice(-30);
+    this.logListeners.forEach(f => f(e));
+    return e;
+  }
 
   private inited = false;
   init() {
@@ -279,15 +292,21 @@ class VoiceSystem {
   private play(text: string, key: string, my: number, o: SayOpts): Promise<void> {
     if (my !== this.gen) return Promise.resolve();
     const done = (async () => {
-      const buf = this.useFiles ? this.buffer(key) : null;
-      if (buf) {
-        // 묶음이 아직 안 왔으면 조금만 기다리고, 그래도 없으면 이 문장은 iPad 음성으로(늦게 와서 엉뚱한 때 나오지 않게)
-        const inMemory = this.packDone.has(this.index[key][0]);
-        const b = await (inMemory ? buf : Promise.race([buf, wait(PACK_WAIT_MS)])).catch(() => null);
-        if (my !== this.gen) return;
-        if (b) { await this.playBuffer(b, my); return; }
+      let entry: SpeechLog | null = null;
+      try {
+        const buf = this.useFiles ? this.buffer(key) : null;
+        if (buf) {
+          // 묶음이 아직 안 왔으면 조금만 기다리고, 그래도 없으면 이 문장은 iPad 음성으로(늦게 와서 엉뚱한 때 나오지 않게)
+          const inMemory = this.packDone.has(this.index[key][0]);
+          const b = await (inMemory ? buf : Promise.race([buf, wait(PACK_WAIT_MS)])).catch(() => null);
+          if (my !== this.gen) return;
+          if (b) { entry = this.logStart(text, 'file'); await this.playBuffer(b, my); return; }
+        }
+        entry = this.logStart(text, this.synth ? 'tts' : 'none');
+        await this.tts(text, my, o);
+      } finally {
+        if (entry) entry.status = my === this.gen ? 'done' : 'cut';
       }
-      await this.tts(text, my, o);
     })().finally(() => { if (my === this.gen) { this.setSpeaking(false); if (this.current?.done === done) this.current = null; } });
     this.current = { key, at: performance.now(), done };
     return done;

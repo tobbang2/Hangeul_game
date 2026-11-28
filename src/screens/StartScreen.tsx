@@ -3,6 +3,7 @@ import { Voice } from '../audio/voice';
 import { unlockAudio } from '../audio/context';
 import { L } from '../audio/lines';
 import { VoicePackStatus } from '../ui/VoicePackStatus';
+import { ParentGate } from '../parent/ParentGate';
 import './start.css';
 
 const TITLE = L.title;
@@ -10,10 +11,11 @@ const TITLE = L.title;
 const sayChar = (ch: string) => { unlockAudio(); void Voice.say(ch); };
 const COLORS = ['#FF8A7A', '#4FD1AE', '#FFB938', '#74C0FC', '#B9A2FF', '#FF9FCB'];
 
-export function StartScreen({ onStart }: { onStart: () => void }) {
+export function StartScreen({ onStart, onOpenParent }: { onStart: () => void; onOpenParent: () => void }) {
   let i = 0;
   return (
     <section className="screen start">
+      <header className="start-bar"><ParentGate onOpen={onOpenParent} /></header>
       <div className="start-in">
         <div className="start-pets">
           <Dog mood="wave" talkWithVoice={false} className="start-dog" />

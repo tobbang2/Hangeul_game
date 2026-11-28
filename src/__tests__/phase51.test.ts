@@ -154,3 +154,12 @@ describe('5.1차 보호자 피드백: 소리·멘트·냥이', () => {
     expect(L.colorIntro('김밥')).toEqual(['김밥을 예쁘게 색칠해 볼까?']);
   });
 });
+
+describe('소리 시험 설정', () => {
+  it('자막은 기본 꺼짐, 옛 저장에 없으면 기본값으로', () => {
+    expect(defaultData().settings.captions).toBe(false);
+    const old = defaultData() as unknown as { settings: Record<string, unknown> };
+    delete old.settings.captions;
+    expect(migrate(old, () => 2).settings.captions).toBe(false);
+  });
+});

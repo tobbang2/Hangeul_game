@@ -1,0 +1,9 @@
+/* 말 확인 자막(보호자용) */
+.captions { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 10px); transform: translateX(-50%); z-index: 90; pointer-events: none;
+  display: flex; align-items: center; gap: 10px; max-width: 92vw; padding: 8px 16px; border-radius: 16px; background: rgba(43, 31, 58, .86); color: #fff;
+  font-family: var(--ui); font-weight: 700; font-size: 18px; animation: cap-in .15s ease-out; }
+.captions .cap-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.captions .cap-src { flex: none; font-size: 13px; padding: 2px 8px; border-radius: 999px; background: #2FBF71; }
+.captions .cap-src.tts { background: #FF922B; }
+.captions .cap-src.none { background: #868E96; }
+@keyframes cap-in { from { opacity: 0; transform: translate(-50%, 6px); } }

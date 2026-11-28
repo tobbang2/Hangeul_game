@@ -9,6 +9,7 @@ import { PuzzleChooser } from './screens/PuzzleChooser';
 import { ColoringScreen } from './screens/ColoringScreen';
 import { GalleryScreen } from './screens/GalleryScreen';
 import { ParentPanel } from './parent/ParentPanel';
+import { Captions } from './ui/Captions';
 import { Voice } from './audio/voice';
 import { Sfx, setSfxEnabled } from './audio/sfx';
 import { unlockAudio } from './audio/context';
@@ -49,7 +50,8 @@ export default function App() {
   const [puzzleSub, setPuzzleSub] = useState<'word' | 'sentence' | null>(null);
 
   // 앱 업데이트는 놀이 전(시작 화면)에만 적용
-  useEffect(() => { setIdleScreen(screen === 'start'); }, [screen]);
+  // 보호자 설정이 열려 있으면 적용하지 않는다(설정 화면이 갑자기 닫히지 않게)
+  useEffect(() => { setIdleScreen(screen === 'start' && !parent); }, [screen, parent]);
 
   // 놀이 시간: 화면이 보이고 보호자 화면이 닫혀 있을 때 15초마다 더한다
   const session = useRef({ ms: 0, reminded: false });
@@ -92,7 +94,8 @@ export default function App() {
 
   return (
     <>
-      {screen === 'start' && <StartScreen onStart={() => {
+      {data.settings.captions && <Captions />}
+      {screen === 'start' && <StartScreen onOpenParent={() => { Voice.stop(); setParent(true); }} onStart={() => {
         unlockAudio(); Sfx.woof(); void persist(); setScreen('home');
         void Voice.say(L.greet);
       }} />}

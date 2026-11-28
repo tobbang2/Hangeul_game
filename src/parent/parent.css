@@ -1,7 +1,20 @@
-.gate { position: relative; width: 56px; height: 56px; border-radius: 50%; color: #3B2A4F70; display: grid; place-items: center; }
-.gate svg { width: 44px; height: 44px; }
+/* 보호자 버튼(5.1차): 톱니 + "보호자" 글자. 2초 꾹 누르면 둘레 막대가 차오르며 열린다. */
+.gate {
+  position: relative; display: flex; align-items: center; gap: 6px; height: 52px; padding: 0 14px 0 6px; border-radius: 999px;
+  background: #ffffffd9; border: 3px solid #3B2A4F55; color: #3B2A4F; font-family: var(--ui); font-weight: 700; font-size: 16px;
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; cursor: pointer;
+}
+.gate svg { width: 42px; height: 42px; flex: none; color: #6B5B83; }
+.gate .ring-bg { fill: none; stroke: #3B2A4F1f; stroke-width: 4; }
 .gate .ring { fill: none; stroke: var(--hint); stroke-width: 4; stroke-dasharray: 120; stroke-dashoffset: 120; transform: rotate(-90deg); transform-origin: 22px 22px; }
-.gate.holding { color: var(--ink); }
+.gate-label { pointer-events: none; }
+.gate.holding { border-color: var(--hint); background: #fff; }
+.gate.holding svg { color: var(--ink); }
+.gate .gate-tip { position: absolute; left: 0; top: calc(100% + 8px); white-space: nowrap; padding: 4px 10px; border-radius: 10px; background: #3B2A4F; color: #fff; font-size: 14px;
+  opacity: 0; transform: translateY(-4px); transition: opacity .15s, transform .15s; pointer-events: none; }
+.gate.tip .gate-tip { opacity: 1; transform: none; }
+.gate.tip { animation: gate-shake .35s; }
+@keyframes gate-shake { 25% { translate: -4px 0; } 75% { translate: 4px 0; } }
 .gate.holding .ring { transition: stroke-dashoffset 2s linear; stroke-dashoffset: 0; }
 
 .panel-wrap { position: fixed; inset: 0; z-index: 200; background: #3B2A4F59; display: grid; place-items: center; padding: 24px; animation: fade-in .2s; }

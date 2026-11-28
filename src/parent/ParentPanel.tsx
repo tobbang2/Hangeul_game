@@ -1,5 +1,5 @@
 // 보호자 패널(시험판): 게임별 난이도·기록, 음성, 힌트 속도. 아이에게는 보이지 않는다.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { SaveData, Settings, DifficultyMode, GameId, PuzzleMode } from '../storage/store';
 import { STEPS } from '../engines/puzzle/difficulty';
 import { MATCH_STEPS } from '../engines/match/difficulty';
@@ -8,7 +8,7 @@ import { CHAIN_STEPS } from '../engines/chain/difficulty';
 import { buildGraph } from '../engines/chain/graph';
 import { SENTENCES } from '../content/sentences';
 import { WORDS } from '../content/words';
-import { Voice } from '../audio/voice';
+import { Voice, type SpeechLog } from '../audio/voice';
 import { L, puzzleWords } from '../audio/lines';
 import { ArtPanel } from './ArtPanel';
 import { Overview } from './Overview';
@@ -126,16 +126,21 @@ export function ParentPanel({ data, onSettings, onReset, onClose, sylOf, onImpor
         </section>
 
         <section>
-          <h3>음성</h3>
+          <h3>음성·소리 시험</h3>
           <label className="p-row"><input type="checkbox" checked={s.voice} onChange={e => onSettings({ voice: e.target.checked })} /> 음성 안내</label>
-          <label className="p-row"><input type="checkbox" checked={s.useAudioFiles} onChange={e => onSettings({ useAudioFiles: e.target.checked })} /> 녹음된 음성 파일 먼저 사용 (끄면 iPad 음성만)</label>
+          <div className="seg">
+            <button type="button" className={s.useAudioFiles ? 'on' : ''} onClick={() => onSettings({ useAudioFiles: true })}>녹음 우선</button>
+            <button type="button" className={!s.useAudioFiles ? 'on' : ''} onClick={() => onSettings({ useAudioFiles: false })}>iPad 음성만</button>
+          </div>
+          <p className="p-note">'iPad 음성만'으로 바꾸면 녹음 파일을 전혀 쓰지 않습니다. 소리가 이상할 때 녹음 문제인지 앱 문제인지 가려 보는 용도예요.</p>
+          <label className="p-row"><input type="checkbox" checked={s.captions} onChange={e => onSettings({ captions: e.target.checked })} /> 말 확인 자막(앱이 말할 때 화면 아래에 문장과 출처를 띄움)</label>
           <p className="p-note">녹음된 음성 파일: <b>{files ? `${files}개` : '없음'}</b>{files ? '' : ' → iPad 내장 음성으로 읽어 줍니다.'}</p>
           <label className="p-row">iPad 음성 속도 <input type="range" min="0.7" max="1.1" step="0.05" value={s.voiceRate} onChange={e => onSettings({ voiceRate: Number(e.target.value) })} /> <span className="n">{s.voiceRate.toFixed(2)}</span></label>
-          <p className="p-note">속도는 iPad 내장 음성에만 적용됩니다. 녹음 파일의 속도는 만들 때 정합니다(문장 0.9, 음절 0.85).</p>
           <div className="p-row">
             <button type="button" className="p-btn" onClick={() => void Voice.seq(L.test)}>음성 테스트</button>
             <span className="p-note">iPad 음성: {Voice.voice ? `${Voice.voice.name} (${Voice.voice.lang})` : '한국어 음성을 찾지 못함'} · 한국어 음성 {Voice.koreanVoices().length}개</span>
           </div>
+          <SpeechLogView />
         </section>
 
         <section>
@@ -165,5 +170,32 @@ export function ParentPanel({ data, onSettings, onReset, onClose, sylOf, onImpor
         </>}
       </div>
     </div>
+  );
+}
+
+const SRC_NAME: Record<SpeechLog['source'], string> = { file: '녹음', tts: 'iPad 음성', none: '소리 없음' };
+const STATUS_NAME: Record<SpeechLog['status'], string> = { playing: '나오는 중', done: '끝까지', cut: '중간에 끊김' };
+/** 최근 말 기록 30개(보호자 '소리 시험'): 언제, 무엇을, 어디서, 끝까지 나왔는지 */
+function SpeechLogView() {
+  const [rows, setRows] = useState<SpeechLog[]>(() => [...Voice.log].reverse());
+  useEffect(() => {
+    const refresh = () => setRows([...Voice.log].reverse());
+    const off = Voice.onLog(() => setTimeout(refresh, 0));
+    const t = setInterval(refresh, 1000);
+    return () => { off(); clearInterval(t); };
+  }, []);
+  return (
+    <>
+      <h4>최근 말 기록 <small className="p-sub">놀이 화면에서 돌아와 보면 방금 무슨 말을 했는지 알 수 있어요</small></h4>
+      {rows.length ? (
+        <table className="p-table">
+          <thead><tr><th>시각</th><th>문장</th><th>출처</th><th>결과</th></tr></thead>
+          <tbody>{rows.map(r => (
+            <tr key={r.at + r.text}><td className="n">{new Date(r.at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</td>
+              <td>{r.text}</td><td>{SRC_NAME[r.source]}</td><td>{STATUS_NAME[r.status]}</td></tr>
+          ))}</tbody>
+        </table>
+      ) : <p className="p-note">아직 기록이 없어요.</p>}
+    </>
   );
 }

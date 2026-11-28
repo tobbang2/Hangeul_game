@@ -16,8 +16,11 @@ import { Reward } from '../reward/Reward';
 import './coloring.css';
 
 const POOL: WordEntry[] = [...WORDS.filter(w => w.games.coloring), NAME_ITEM];
-const AUTO_DONE = 0.99;    // 글자 안쪽을 이만큼 칠하면 완성(5.1차: 보호자 결정. 테두리 한 칸은 세지 않음)
-const GAP_HINT = 0.97;     // 이만큼 칠했으면 남은 빈 곳을 반짝여 알려 준다
+// 성공 2단계(5.1차 보호자 결정): 글자 하나는 안쪽 96%면 그 글자를 읽고,
+// 모든 글자가 96% 이상이면서 낱말 전체가 97% 이상이면 완성(테두리 한 칸은 세지 않음)
+const SYL_DONE = 0.96;
+const AUTO_DONE = 0.97;
+const GAP_HINT = 0.94;     // 이만큼 칠했으면 남은 빈 곳을 반짝여 알려 준다
 const MAX_PX = 4_200_000;  // 캔버스 화소 상한(A12X 메모리 고려)
 const DWELL_MS = 45;      // 불어펜: 가만히 대고 있으면 이 간격으로 더 뿌림
 
@@ -150,10 +153,10 @@ export function ColoringScreen({ resume, onHome }: Props) {
     });
     // 글자 하나를 다 칠하면 그 글자를 읽는다(순서 상관없이). 한 글자 낱말은 완성 때 낱말로만.
     const syl = w ? Array.from(w.text) : [];
-    const fresh = cov.each.map((v, i) => (v >= AUTO_DONE && !state.current.sylDone.has(i) ? i : -1)).filter(i => i >= 0);
+    const fresh = cov.each.map((v, i) => (v >= SYL_DONE && !state.current.sylDone.has(i) ? i : -1)).filter(i => i >= 0);
     fresh.forEach(i => state.current.sylDone.add(i));
     if (fresh.length && syl.length > 1) { flash('happy', 1200); void Voice.say(syl[fresh[fresh.length - 1]]); }
-    const allDone = cov.each.length > 0 && cov.each.every(v => v >= AUTO_DONE);
+    const allDone = cov.each.length > 0 && cov.each.every(v => v >= SYL_DONE) && r >= AUTO_DONE;
     if (allDone) { void finish(); return; }
     setGaps(r >= GAP_HINT ? e.missing(6).map(g => ({ x: g.x / e.W, y: g.y / e.H })) : []);
   }, [finish, flash]);
