@@ -13,6 +13,7 @@
   transition: background .2s, border-color .2s, transform .12s, box-shadow .2s; cursor: pointer;
 }
 .mcol { animation: fade-in .35s ease-out; }
+.mcol.fresh-pop { animation: fresh-pop .55s cubic-bezier(.3, 1.6, .5, 1) both; }
 .mcard img { position: absolute; inset: 8%; width: 84%; height: 84%; object-fit: contain; pointer-events: none; }
 .mcard.word { background: var(--c); }
 .mcard .mword { font-size: clamp(44px, 7.6vmin, 100px); line-height: 1; pointer-events: none; }

@@ -48,14 +48,12 @@ export const L = {
   sentAnyOrder: '이렇게 말해도 돼!',
   // 5차
   restAsk: `${NAME}야, 오늘 정말 많이 놀았다! 눈도 잠깐 쉬어 볼까?`,
-  starJar: '별이 반짝반짝! 별 주머니가 가득 찼어!',
 
   // 끝말잇기
   chainIntro: `${DOG}랑 끝말잇기 하자! 끝소리를 잘 들어 봐.`,
   chainLead: (w: string, s: string) => `${w}! 끝소리는 ${s}!`,
   chainFind: (s: string) => `${s}${ro(s)} 시작하는 말을 찾아볼까?`,
   chainStartsWith: (w: string, s: string) => `${w}${topic(w)} ${s}${ro(s)} 시작해.`,
-  chainDone: '끝까지 쭉 이었어!',
 
   // 짝 맞추기
   matchIntro: '같은 것끼리 선으로 쭉 이어 볼까?',
@@ -110,11 +108,11 @@ export function chainLines(words: WordData[]) {
 export function allLines(words: WordData[]): { kind: string; text: string }[] {
   const list: { kind: string; text: string }[] = [];
   const add = (kind: string, text: string) => { if (text) list.push({ kind, text }); };
-  [L.title, L.greet, L.roomPuzzle, L.roomMatch, L.roomChain, L.roomColor, L.roomGallery, ...L.dogHello, ...L.catHello, L.restAsk, L.starJar].forEach(t => add('안내', t));
+  [L.title, L.greet, L.roomPuzzle, L.roomMatch, L.roomChain, L.roomColor, L.roomGallery, ...L.dogHello, ...L.catHello, L.restAsk].forEach(t => add('안내', t));
   [L.hereThis, L.together].forEach(t => add('퍼즐', t));
   [L.nameOnly, NAME, L.colorName, L.undo, L.galleryIntro, L.galleryEmpty, L.goColor, ...L.colors, ...L.toolNames].forEach(t => add('색칠', t));
   [L.matchIntro, L.matchIntroRiddle, L.matchTapWords, L.riddleOpen].forEach(t => add('짝 맞추기', t));
-  [L.chainIntro, L.chainDone].forEach(t => add('끝말잇기', t));
+  [L.chainIntro].forEach(t => add('끝말잇기', t));
   L.cheers.forEach(t => add('칭찬', t));
   L.test.forEach(t => add('테스트', t));
   for (const w of words) {

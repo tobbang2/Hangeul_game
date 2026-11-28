@@ -145,6 +145,8 @@ export function PuzzleScreen({ step, fastHints, paused, onResult, onHome, mem }:
   }, []);
 
   const firstRound = useRef(true);
+  const roundToken = useRef(0);
+  const [fresh, setFresh] = useState(false);
   const newRound = useCallback(() => {
     const p = STEPS[step];
     const pool = WORDS.filter(w => w.games.puzzle && w.pronunciationMatches && wordInfo(w).count >= p.minSyl && wordInfo(w).count <= p.maxSyl);
@@ -156,11 +158,19 @@ export function PuzzleScreen({ step, fastHints, paused, onResult, onHome, mem }:
     stats.current = { start: performance.now(), wrong: 0, listens: 0, firstPick: undefined, wrongRow: 0 };
     setPlaced({}); setPos({}); setHot(null); setDragId(null); setSettled(new Set()); setShake(null); setWave(false); setReward(false); holdMood('idle');
     setRound(r);
-    Voice.preload([...L.puzzleIntro(word.text), word.meaning, L.hereThis, L.together, ...L.cheers, ...r.tiles.map(t => t.syllable)]);
-    // 안내 문장은 방에 들어와 첫 판에만, 다음 판부터는 낱말만 읽는다(멘트 줄이기)
-    const intro = firstRound.current ? L.puzzleIntro(word.text) : [word.text];
+    Voice.preload([...L.puzzleIntro(word.text), word.text, word.meaning, L.hereThis, L.together, ...r.tiles.map(t => t.syllable)]);
+    // 안내 문장은 방에 들어와 첫 판에만. 다음 판부터는 띠링 + 그림이 톡 튀어나온 뒤 낱말만
+    const my = ++roundToken.current;
+    const first = firstRound.current;
     firstRound.current = false;
-    void Voice.seq(intro, 120, { after: true }).then(() => { if (!doneRef.current) hints.start(); });
+    setFresh(!first);
+    const speak = () => {
+      if (my !== roundToken.current) return;   // 그사이 다른 판이 시작됐으면 말하지 않는다
+      void Voice.seq(first ? L.puzzleIntro(word.text) : [word.text], 120, { after: true })
+        .then(() => { if (my === roundToken.current && !doneRef.current) hints.start(); });
+    };
+    if (first) speak();
+    else { Sfx.ting(); setTimeout(speak, 380); }
   }, [step, deck, hints, holdMood]);
 
   useEffect(() => { const t = setTimeout(newRound, 700); /* 방 이름을 말한 뒤 첫 판 */ return () => clearTimeout(t); // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -176,13 +186,14 @@ export function PuzzleScreen({ step, fastHints, paused, onResult, onHome, mem }:
   }, [layoutSize]);
 
   /* ---------- 놓기 ---------- */
-  const place = useCallback((tile: Tile, slotIdx: number) => {
+  // 칸에 붙을 때는 철컥 소리만(글자는 누를 때 이미 읽었다). 힌트가 대신 붙일 때만 글자를 읽는다.
+  const place = useCallback((tile: Tile, slotIdx: number, speak = false) => {
     const r = roundRef.current; if (!r) return;
     const next = { ...placedRef.current, [slotIdx]: tile.id };
     placedRef.current = next;
     setPlaced(next);
     clearHintUi();
-    Sfx.snap(); void Voice.say(tile.syllable);
+    Sfx.snap(); if (speak) void Voice.say(tile.syllable);
     stats.current.wrongRow = 0;
     hints.progress();
     if (r.slots.every(s => next[s.index])) finish(r);
@@ -199,20 +210,21 @@ export function PuzzleScreen({ step, fastHints, paused, onResult, onHome, mem }:
       hintLevel: hints.maxLevel, listens: st.listens, firstPickCorrect: !!st.firstPick, at: Date.now(),
     });
     holdMood('cheer');
-    setTimeout(() => { setWave(true); Sfx.ok(); }, 350);
-    const syl = r.slots.map(s => s.syllable);
-    // 마지막 글자 소리가 끝난 뒤 완성한 낱말을 읽는다(글자는 붙일 때마다 이미 읽었음)
+    const my = roundToken.current;   // 그사이 넘기기로 새 판이 시작되면 이 판의 보상은 띄우지 않는다
+    setTimeout(() => { if (my === roundToken.current) { setWave(true); Sfx.ok(); } }, 350);
+    // 마지막 글자 소리가 끝난 뒤 완성한 낱말을 읽는다
     void Voice.say(r.word.text, { after: true });
-    setTimeout(() => setReward(true), 2300 + syl.length * 350);
+    setTimeout(() => { if (my === roundToken.current) setReward(true); }, 2300 + r.slots.length * 350);
   };
 
   const autoPlace = (tile: Tile, slotIdx: number) => {
     const el = tileEls.current.get(tile.id), sl = slotEls.current[slotIdx];
-    if (!el || !sl) { place(tile, slotIdx); return; }
+    if (!el || !sl) { place(tile, slotIdx, true); return; }
     const a = el.getBoundingClientRect(), b = sl.getBoundingClientRect();
+    const my = roundToken.current;
     el.classList.add('flying');
     el.style.transform = `translate(${b.left + b.width / 2 - (a.left + a.width / 2)}px, ${b.top + b.height / 2 - (a.top + a.height / 2)}px) rotate(0deg)`;
-    setTimeout(() => { el.classList.remove('flying'); el.style.transform = ''; place(tile, slotIdx); }, 650);
+    setTimeout(() => { el.classList.remove('flying'); el.style.transform = ''; if (my === roundToken.current && !doneRef.current) place(tile, slotIdx, true); }, 650);
   };
 
   /* ---------- 끌기 ---------- */
@@ -224,12 +236,17 @@ export function PuzzleScreen({ step, fastHints, paused, onResult, onHome, mem }:
       .sort((a, b) => a.d - b.d);
   };
 
+  // 지금 판의 칸만(앞 판이 더 긴 낱말이었으면 남은 칸 자리가 비어 있다 — 그대로 읽으면 끌기가 멈췄음)
+  const slotRects = () => {
+    const n = roundRef.current?.slots.length ?? 0;
+    return Array.from({ length: n }, (_, i) => slotEls.current[i]?.getBoundingClientRect() ?? new DOMRect(-9999, -9999, 0, 0));
+  };
   const onDown = (e: React.PointerEvent<HTMLDivElement>, tile: Tile) => {
     if (doneRef.current || active.current) return;   // 한 번에 한 손가락만
     e.preventDefault();
     const el = e.currentTarget;
     try { el.setPointerCapture(e.pointerId); } catch { /* 무시 */ }
-    active.current = { id: e.pointerId, tile, x0: e.clientX, y0: e.clientY, dx: 0, dy: 0, rects: slotEls.current.map(s => s!.getBoundingClientRect()) };
+    active.current = { id: e.pointerId, tile, x0: e.clientX, y0: e.clientY, dx: 0, dy: 0, rects: slotRects() };
     el.classList.remove('back'); setDragId(tile.id);
     el.style.transform = 'translate(0px,0px) rotate(0deg) scale(1.12)';
     setNudge(null);
@@ -325,11 +342,11 @@ export function PuzzleScreen({ step, fastHints, paused, onResult, onHome, mem }:
 
   return (
     <section className="screen play">
-      <GameBar mood={mood} onDogTap={tapDog} onHome={() => { Sfx.pop(); hints.stop(); Voice.stop(); onHome(); }} onSkip={() => { Sfx.pop(); hints.stop(); newRound(); }} />
+      <GameBar mood={mood} onDogTap={tapDog} onHome={() => { Sfx.pop(); hints.stop(); Voice.stop(); onHome(); }} onSkip={() => { Sfx.pop(); hints.stop(); Voice.stop(); newRound(); }} />
       <div className="stage">
         <div className="board" ref={boardRef} style={{ '--ts': `${ts}px` } as React.CSSProperties}>
           <div className="question">
-            <button type="button" className="pic" onClick={hearWord} aria-label={`그림: ${round.word.text} 듣기`}>
+            <button type="button" key={round.word.id} className={`pic${fresh ? ' fresh-pop' : ''}`} onClick={hearWord} aria-label={`그림: ${round.word.text} 듣기`}>
               <img src={round.word.art} alt="" draggable={false} />
               <span className="speaker" aria-hidden="true">
                 <svg viewBox="0 0 32 32"><path d="M5 12 H10 L17 6 V26 L10 20 H5 Z" fill="currentColor" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" /><path d="M21 11 Q25 16 21 21 M24.5 8 Q31 16 24.5 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" /></svg>
@@ -353,7 +370,7 @@ export function PuzzleScreen({ step, fastHints, paused, onResult, onHome, mem }:
           </div>
         </div>
       </div>
-      {reward && <Reward words={[round.word]} skipWord onNext={() => newRound()} onHome={() => { Voice.stop(); onHome(); }} />}
+      {reward && <Reward key={round.word.id} words={[round.word]} skipWord onNext={() => newRound()} onHome={() => { Voice.stop(); onHome(); }} />}
     </section>
   );
 }

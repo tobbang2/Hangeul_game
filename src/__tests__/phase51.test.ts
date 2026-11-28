@@ -8,6 +8,8 @@ import { CHAIN_STEPS } from '../engines/chain/difficulty';
 import { defaultData, migrate } from '../storage/store';
 import { allLines, chainLines, norm, L, DOG } from '../audio/lines';
 import { chainListening, roundsThisWeek } from '../parent/stats';
+import { rewardLines } from '../reward/rewardLines';
+import type { WordEntry } from '../content/words';
 
 const byText = (t: string) => WORD_DATA.find(w => w.text === t)!;
 const seeded = (seed: number) => () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
@@ -105,7 +107,7 @@ describe('저장 schema 4', () => {
 describe('음성 목록·보호자 화면', () => {
   it('끝말잇기 안내·글자 소리·강아지 이름이 녹음 목록에 들어감', () => {
     const all = new Set(allLines(WORD_DATA).map(x => norm(x.text)));
-    for (const t of [L.roomChain, L.chainIntro, L.chainDone, ...L.dogHello]) expect(all.has(norm(t))).toBe(true);
+    for (const t of [L.roomChain, L.chainIntro, ...L.dogHello]) expect(all.has(norm(t))).toBe(true);
     const c = chainLines(WORD_DATA);
     for (const t of [...c.lead, ...c.find, ...c.starts]) expect(all.has(norm(t))).toBe(true);
     expect(c.lead).toContain('사과! 끝소리는 과!');
@@ -161,5 +163,21 @@ describe('소리 시험 설정', () => {
     const old = defaultData() as unknown as { settings: Record<string, unknown> };
     delete old.settings.captions;
     expect(migrate(old, () => 2).settings.captions).toBe(false);
+  });
+});
+
+describe('5.1차 4회: 보상 화면은 배운 말만', () => {
+  const w = (text: string, meaning = `${text} 뜻`) => ({ id: text, text, meaning } as unknown as WordEntry);
+  it('칭찬 문장 없이 낱말·뜻만 읽는다', () => {
+    expect(rewardLines([w('감자')])).toEqual(['감자', '감자 뜻']);
+    expect(rewardLines([w('감자')], undefined, true)).toEqual(['감자 뜻']);
+    expect(rewardLines([w('사과'), w('배')])).toEqual(['사과', '배']);
+    expect(rewardLines([w('사과')], ['사과가 빨개요.'])).toEqual(['사과가 빨개요.']);
+    const all = [rewardLines([w('감자')]), rewardLines([w('사과'), w('배')])].flat();
+    for (const c of L.cheers) expect(all).not.toContain(c);
+  });
+  it('끝까지 쭉 이었어·별 주머니 말은 없앴다', () => {
+    expect('chainDone' in L).toBe(false);
+    expect('starJar' in L).toBe(false);
   });
 });

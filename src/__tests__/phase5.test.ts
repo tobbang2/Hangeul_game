@@ -96,6 +96,6 @@ describe('PWA·음성', () => {
   it('새 안내 문장도 녹음 목록에', () => {
     const lines = new Set(allLines(WORD_DATA).map(x => norm(x.text)));
     expect(lines.has(norm(L.restAsk))).toBe(true);
-    expect(lines.has(norm(L.starJar))).toBe(true);
+    expect('starJar' in L).toBe(false);   // 5.1차: 별 주머니 축하 말은 없앴다
   });
 });

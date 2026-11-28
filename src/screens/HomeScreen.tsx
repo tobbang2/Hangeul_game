@@ -1,7 +1,5 @@
 // 홈: 놀이 집. 방을 누르면 방 이름을 말하고 들어간다. 보호자 설정은 여기에서만 들어간다.
-// 5차: 오른쪽 위 별 주머니(오늘 끝낸 판마다 별 하나), 별 다섯 개마다 강아지 축하.
-import { useEffect, useRef } from 'react';
-import { runConfetti } from '../reward/confetti';
+// 5차: 오른쪽 위 별 주머니(오늘 끝낸 판마다 별 하나). 5.1차부터 축하 말·색종이 없이 그림으로만, 누르면 반짝 소리만.
 import { Dog, Cat } from '../character/Dog';
 import { useDogMood } from '../character/useDogMood';
 import { ParentGate } from '../parent/ParentGate';
@@ -96,20 +94,10 @@ function StarJar({ stars, onTap }: { stars: number; onTap: () => void }) {
   );
 }
 
-export function HomeScreen({ onEnter, onOpenParent, stars = 0, celebrate = false, onCelebrated }:
-  { onEnter: (r: Room) => void; onOpenParent: () => void; stars?: number; celebrate?: boolean; onCelebrated?: () => void }) {
+export function HomeScreen({ onEnter, onOpenParent, stars = 0 }:
+  { onEnter: (r: Room) => void; onOpenParent: () => void; stars?: number }) {
   const { mood, flash } = useDogMood('wave');
   const cat = useDogMood('idle');
-  const canvas = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    if (!celebrate) return;
-    // 별 다섯 개마다: 강아지 축하 + 짧은 색종이(3초)
-    flash('cheer', 3200); Sfx.fanfare();
-    const stop = canvas.current ? runConfetti(canvas.current, 3000) : () => {};
-    const t = setTimeout(() => void Voice.say(L.starJar), 600);
-    const t2 = setTimeout(() => onCelebrated?.(), 3200);
-    return () => { stop(); clearTimeout(t); clearTimeout(t2); };
-  }, [celebrate, flash, onCelebrated]);
   const enter = (r: Room) => {
     Sfx.pop();
     void Voice.say(ROOM_LINE[r]);
@@ -140,13 +128,12 @@ export function HomeScreen({ onEnter, onOpenParent, stars = 0, celebrate = false
         <button type="button" className="toy gallery-btn" aria-label="그림 액자" onClick={() => enter('gallery')}>
           <FrameIcon /><span>그림 액자</span>
         </button>
-        <StarJar stars={stars} onTap={() => { Sfx.sparkle(); flash('happy', 1200); }} />
+        <StarJar stars={stars} onTap={() => Sfx.sparkle()} />
         <Cat mood={cat.mood} className="home-cat" label="고양이 친구 냥이"
           onTap={() => { Sfx.meow(); cat.flash('happy', 1600); void Voice.say(L.catHello[Math.floor(Math.random() * L.catHello.length)]); }} />
         <Dog mood={mood} className="home-dog" label="강아지 친구 멍이"
           onTap={() => { Sfx.woof(); flash('happy', 1600); void Voice.say(L.dogHello[Math.floor(Math.random() * L.dogHello.length)]); }} />
       </div>
-      {celebrate && <canvas ref={canvas} className="home-confetti" />}
     </section>
   );
 }

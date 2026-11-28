@@ -39,6 +39,7 @@ export function SentenceScreen({ step, fastHints, paused, onResult, onHome, mem 
   const [guide, setGuide] = useState<{ slot: number; key: string } | null>(null);
   const [wave, setWave] = useState(false);
   const [reward, setReward] = useState<string[] | null>(null);
+  const [fresh, setFresh] = useState(false);
   const roundRef = useRef<SentenceRound | null>(null);
   const placedRef = useRef<(string | undefined)[]>([]);
   useEffect(() => { roundRef.current = round; placedRef.current = placed; }, [round, placed]);
@@ -61,8 +62,12 @@ export function SentenceScreen({ step, fastHints, paused, onResult, onHome, mem 
     roundRef.current = r; placedRef.current = Array(sentence.size).fill(undefined);
     setRound(r); setPlaced(Array(sentence.size).fill(undefined)); setSel(null); setGuide(null); setPulse(null); setWave(false); setReward(null);
     Voice.preload([sentence.text, ...r.tray.map(b => b.text), L.sentIntro, L.sentOdd]);
-    const intro = firstRound.current ? [L.sentIntro, sentence.text] : [sentence.text];
+    // 첫 판만 안내 + 문장. 다음 판부터는 띠링 + 그림 카드가 톡 튀어나온 뒤 문장만
+    const first = firstRound.current;
+    const intro = first ? [L.sentIntro, sentence.text] : [sentence.text];
     firstRound.current = false;
+    setFresh(!first);
+    if (!first) Sfx.ting();
     setTimeout(() => { if (roundRef.current === r) void Voice.seq(intro, 300, { after: true }).then(() => { if (roundRef.current === r && !doneRef.current) hints.start(); }); }, 450);
   // hints는 아래에서 만든다(같은 렌더)
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -117,7 +122,8 @@ export function SentenceScreen({ step, fastHints, paused, onResult, onHome, mem 
       timeMs: performance.now() - stats.current.start, wrongDrops: stats.current.wrong, hintLevel: hints.maxLevel,
       listens: stats.current.listens, firstPickCorrect: stats.current.firstPick ?? true, at: Date.now(),
     });
-    setTimeout(() => setReward(canon ? [r.sentence.text] : [spoken, L.sentAnyOrder, r.sentence.text]), 900);
+    // 그사이 넘기기로 새 판이 시작되면 이 판의 보상은 띄우지 않는다
+    setTimeout(() => { if (roundRef.current === r) setReward(canon ? [r.sentence.text] : [spoken, L.sentAnyOrder, r.sentence.text]); }, 900);
   };
 
   const put = (key: string, slot: number, byHint = false) => {
@@ -220,9 +226,9 @@ export function SentenceScreen({ step, fastHints, paused, onResult, onHome, mem 
 
   return (
     <section className="screen play sentence">
-      <GameBar mood={mood} onDogTap={tapDog} onHome={() => { Sfx.pop(); hints.stop(); Voice.stop(); onHome(); }} onSkip={() => { Sfx.pop(); hints.stop(); newRound(); }} />
+      <GameBar mood={mood} onDogTap={tapDog} onHome={() => { Sfx.pop(); hints.stop(); Voice.stop(); onHome(); }} onSkip={() => { Sfx.pop(); hints.stop(); Voice.stop(); newRound(); }} />
       <div className="sstage" style={{ '--cols': cols } as React.CSSProperties}>
-        <button type="button" className="scard toy" onClick={hearSentence} aria-label="문장 듣기">
+        <button type="button" key={round.sentence.id} className={`scard toy${fresh ? ' fresh-pop' : ''}`} onClick={hearSentence} aria-label="문장 듣기">
           {s.pictures && <span className="scard-pics">{round.orders[0].map(k => {
             const b = round.tray.find(t => t.key === k)!;
             return <img key={k} src={artOf(b.wordId)} alt="" draggable={false} />;
@@ -247,7 +253,7 @@ export function SentenceScreen({ step, fastHints, paused, onResult, onHome, mem 
           {round.tray.filter(b => !used.has(b.key)).map(b => blockView(b, false))}
         </div>
       </div>
-      {reward && <Reward words={round.sentence.blocks.map(b => ({ ...(WORDS.find(w => w.id === b.wordId) ?? wordById(b.wordId)!), id: b.wordId + b.role, text: b.text, art: artOf(b.wordId) }) as WordEntry)}
+      {reward && <Reward key={round.sentence.id} words={round.sentence.blocks.map(b => ({ ...(WORDS.find(w => w.id === b.wordId) ?? wordById(b.wordId)!), id: b.wordId + b.role, text: b.text, art: artOf(b.wordId) }) as WordEntry)}
         say={reward} onNext={() => newRound()} onHome={() => { Voice.stop(); onHome(); }} />}
     </section>
   );

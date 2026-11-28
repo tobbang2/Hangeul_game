@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StartScreen } from './screens/StartScreen';
 import { HomeScreen, type Room } from './screens/HomeScreen';
 import { PuzzleScreen } from './screens/PuzzleScreen';
@@ -67,16 +67,8 @@ export default function App() {
   // 놀이 시간 알림: 정한 시간을 넘기면 집 화면으로 돌아왔을 때 한 번만 쉬자고 말한다
   const reminderDue = data.settings.playReminder > 0 && session.current.ms >= data.settings.playReminder * 60000 && !session.current.reminded;
 
-  // 별 주머니: 오늘 끝낸 판 수. 집에 돌아왔을 때 5개를 새로 넘겼으면 축하
+  // 별 주머니: 오늘 끝낸 판 수(그림으로만 차오른다. 축하 말·색종이 없음 — 5.1차 4회 피드백)
   const stars = starsToday(data);
-  const lastStars = useRef(stars);
-  const [celebrate, setCelebrate] = useState(false);
-  const celebrated = useCallback(() => setCelebrate(false), []);
-  useEffect(() => {
-    if (screen !== 'home') return;
-    if (Math.floor(stars / 5) > Math.floor(lastStars.current / 5)) setCelebrate(true);
-    lastStars.current = stars;
-  }, [screen, stars]);
   const stepOf = (g: 'puzzle' | 'match' | 'sentence' | 'chain') => { const m = data.settings.difficulty[g]; return m === 'auto' ? data.games[g].step : m; };
   const onResult = (r: RoundResult) => setData(d => {
     const g = r.game, st = d.games[g];
@@ -99,7 +91,7 @@ export default function App() {
         unlockAudio(); Sfx.woof(); void persist(); setScreen('home');
         void Voice.say(L.greet);
       }} />}
-      {screen === 'home' && <HomeScreen stars={stars} celebrate={celebrate} onCelebrated={celebrated} onEnter={r => setScreen(r)} onOpenParent={() => { Voice.stop(); setParent(true); }} />}
+      {screen === 'home' && <HomeScreen stars={stars} onEnter={r => setScreen(r)} onOpenParent={() => { Voice.stop(); setParent(true); }} />}
       {screen === 'puzzle' && (() => {
         // 자석 퍼즐 입구: 보호자 설정이 '아이가 고르기'면 카드 두 장, 아니면 바로 정해진 퍼즐로
         const mode = data.settings.puzzleMode === 'choose' ? puzzleSub : data.settings.puzzleMode;

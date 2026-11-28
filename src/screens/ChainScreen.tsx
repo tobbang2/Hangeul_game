@@ -68,10 +68,12 @@ export function ChainScreen({ step, fastHints, paused, onResult, onHome, mem }: 
   const hints = useMemo(() => new HintScheduler(DEFAULT_HINTS, l => runHintRef.current(l)), []);
   const stage = round?.stages[idx];
 
-  /** 이 단계 안내: "사과! 끝소리는… 과! 이 소리로 시작하는 말을 찾아볼까?" */
-  const prompt = (r: ChainRound<WordEntry>, i: number, withWord = true) => {
+  /** 이 단계 안내. full: "사과! 끝소리는 과!" + "과로 시작하는 말을 찾아볼까?"(방에 들어와 첫 판, 강아지 누름)
+   *  lead: "사과! 끝소리는 과!"만(다음 단계·다음 판) / find: "과로 시작하는 말을 찾아볼까?"만(꼬리 칸 누름·힌트) */
+  const prompt = (r: ChainRound<WordEntry>, i: number, kind: 'full' | 'lead' | 'find' = 'full') => {
     const st = r.stages[i];
-    return withWord ? [L.chainLead(r.words[i].text, st.target), L.chainFind(st.target)] : [L.chainFind(st.target)];
+    const lead = L.chainLead(r.words[i].text, st.target), find = L.chainFind(st.target);
+    return kind === 'full' ? [lead, find] : kind === 'lead' ? [lead] : [find];
   };
 
   /* ---------- 판 시작 ---------- */
@@ -83,10 +85,13 @@ export function ChainScreen({ step, fastHints, paused, onResult, onHome, mem }: 
     stats.current = { start: performance.now(), wrong: 0, wrongRow: 0, listens: 0, firstPick: undefined, stageWrong: 0, clean: 0, byHint: false };
     roundRef.current = r; idxRef.current = 0;
     setRound(r); setIdx(0); setLanded(null); setSel(null); setGuide(null); setPulse(null); setReward(false);
-    Voice.preload([L.chainIntro, L.chainDone, L.together, ...r.words.map(w => w.text),
+    Voice.preload([L.chainIntro, L.together, ...r.words.map(w => w.text),
       ...r.stages.flatMap((x, i) => [L.chainLead(r.words[i].text, x.target), L.chainFind(x.target), ...x.options.map(o => o.text), ...x.options.map(o => L.chainStartsWith(o.text, spokenFirst(o)))])]);
-    const intro = [...(firstRound.current ? [L.chainIntro] : []), ...prompt(r, 0)];
+    // 첫 판만 안내 + 끝소리 + 찾아볼까. 다음 판부터는 띠링 + "사과! 끝소리는 과!"만
+    const first = firstRound.current;
+    const intro = first ? [L.chainIntro, ...prompt(r, 0, 'full')] : prompt(r, 0, 'lead');
     firstRound.current = false;
+    if (!first) Sfx.ting();
     setTimeout(() => { if (roundRef.current === r) void Voice.seq(intro, 260, { after: true }).then(() => { if (roundRef.current === r && !doneRef.current) hints.start(); }); }, 450);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [graph, pool, step]);
@@ -98,7 +103,7 @@ export function ChainScreen({ step, fastHints, paused, onResult, onHome, mem }: 
     const st = r.stages[idxRef.current];
     const my = ++hintToken.current;
     Sfx.hint();
-    if (level === 1) { flashMood('think', 3000); setPulse('slot'); void Voice.seq(prompt(r, idxRef.current, false), 200).then(() => { if (my === hintToken.current) setPulse(null); }); }
+    if (level === 1) { flashMood('think', 3000); setPulse('slot'); void Voice.seq(prompt(r, idxRef.current, 'find'), 200).then(() => { if (my === hintToken.current) setPulse(null); }); }
     else if (level === 2) {
       // 카드를 하나씩 읽어 준다
       flashMood('think', 5000);
@@ -136,7 +141,8 @@ export function ChainScreen({ step, fastHints, paused, onResult, onHome, mem }: 
       listens: st.listens, firstPickCorrect: st.firstPick ?? true, silentCorrect: st.clean, at: Date.now(),
     });
     flashMood('cheer', 3000);
-    setTimeout(() => setReward(true), 1200);
+    // 그사이 넘기기로 새 판이 시작되면 이 판의 보상은 띄우지 않는다
+    setTimeout(() => { if (roundRef.current === r) setReward(true); }, 1200);
   };
 
   const place = (id: string, byHint = false) => {
@@ -159,7 +165,7 @@ export function ChainScreen({ step, fastHints, paused, onResult, onHome, mem }: 
         setTimeout(() => {
           if (roundRef.current !== r) return;
           idxRef.current = i + 1; setIdx(i + 1); setLanded(null); busy.current = false;
-          void Voice.seq(prompt(r, i + 1), 220);
+          void Voice.seq(prompt(r, i + 1, 'lead'), 220);
           hints.progress();
         }, 350);
       });
@@ -171,7 +177,7 @@ export function ChainScreen({ step, fastHints, paused, onResult, onHome, mem }: 
     setShake(id); setTimeout(() => setShake(null), 450); setSel(null);
     // "치과, 치, 소리로 시작하네!" 다음에 두 번 연달아 틀리면 찾을 소리를 다시 들려준다
     const say = L.chainStartsWith(w.text, spokenFirst(w));
-    void Voice.seq(stats.current.wrongRow >= 2 ? [say, ...prompt(r, i, false)] : [say], 200);
+    void Voice.seq(stats.current.wrongRow >= 2 ? [say, ...prompt(r, i, 'find')] : [say], 200);
     if (stats.current.wrongRow >= 2) stats.current.wrongRow = 0;
   };
 
@@ -208,7 +214,7 @@ export function ChainScreen({ step, fastHints, paused, onResult, onHome, mem }: 
     const r = roundRef.current; if (!r || doneRef.current || busy.current) return;
     hints.touch();
     if (sel) { place(sel); return; }
-    stats.current.listens++; void Voice.seq(prompt(r, idxRef.current, false), 200);
+    stats.current.listens++; void Voice.seq(prompt(r, idxRef.current, 'find'), 200);
   };
   const tapCurrent = () => {
     const r = roundRef.current; if (!r || busy.current) return;
@@ -245,7 +251,7 @@ export function ChainScreen({ step, fastHints, paused, onResult, onHome, mem }: 
 
   return (
     <section className="screen play chain">
-      <GameBar mood={mood} onDogTap={tapDog} onHome={() => { Sfx.pop(); hints.stop(); Voice.stop(); onHome(); }} onSkip={() => { Sfx.pop(); hints.stop(); newRound(); }} />
+      <GameBar mood={mood} onDogTap={tapDog} onHome={() => { Sfx.pop(); hints.stop(); Voice.stop(); onHome(); }} onSkip={() => { Sfx.pop(); hints.stop(); Voice.stop(); newRound(); }} />
       <div className="cstage">
         <div className="cprog" aria-hidden="true">
           {round.stages.map((_, i) => <i key={i} className={i < idx || (i === idx && landed) ? 'on' : i === idx ? 'now' : ''} />)}
@@ -271,7 +277,7 @@ export function ChainScreen({ step, fastHints, paused, onResult, onHome, mem }: 
           {stage.options.filter(o => o.id !== landed).map((o, i) => card(o, i))}
         </div>
       </div>
-      {reward && <Reward words={round.words} say={[L.chainDone, ...round.words.map(w => w.text)]}
+      {reward && <Reward key={round.words.map(w => w.id).join()} words={round.words} say={round.words.map(w => w.text)}
         onNext={() => newRound()} onHome={() => { Voice.stop(); onHome(); }} />}
     </section>
   );

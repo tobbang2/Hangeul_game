@@ -33,6 +33,7 @@ export function MatchScreen({ step, fastHints, paused, onResult, onHome, mem }: 
   const [wrong, setWrong] = useState<string[]>([]);
   const [pulse, setPulse] = useState<string[]>([]);   // "L:id" / "R:id"
   const [reward, setReward] = useState(false);
+  const [fresh, setFresh] = useState(false);
   const { mood, flash, hold } = useDogMood();
 
   const boardRef = useRef<HTMLDivElement>(null);
@@ -130,10 +131,13 @@ export function MatchScreen({ step, fastHints, paused, onResult, onHome, mem }: 
     setDone(new Set()); setLines([]); setSel(null); setTarget(null); setWrong([]); setPulse([]); setReward(false); hold('idle');
     setRound(r);
     const intro = r.mode === 'riddle' ? L.matchIntroRiddle : L.matchIntro;
-    Voice.preload([intro, L.matchTapWords, L.together, ...L.cheers, ...r.words.flatMap(w => [...L.matchFind(w.text), L.riddle(w)]), L.riddleOpen]);
-    // 안내는 방에 들어와 첫 판에만
-    if (firstRound.current) { firstRound.current = false; void Voice.say(intro, { after: true }).then(() => { if (!finished.current) hints.start(); }); }
-    else hints.start();
+    Voice.preload([intro, L.matchTapWords, L.together, ...r.words.flatMap(w => [w.text, ...L.matchFind(w.text), L.riddle(w)]), L.riddleOpen]);
+    // 안내는 방에 들어와 첫 판에만. 다음 판부터는 띠링 + 카드가 톡 튀어나오기만(말 없음)
+    const first = firstRound.current;
+    firstRound.current = false;
+    setFresh(!first);
+    if (first) void Voice.say(intro, { after: true }).then(() => { if (roundRef.current === r && !finished.current) hints.start(); });
+    else { Sfx.ting(); hints.start(); }
   }, [step, deck, hints, hold]);
   useEffect(() => { const t = setTimeout(newRound, 700); return () => clearTimeout(t); // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -158,7 +162,8 @@ export function MatchScreen({ step, fastHints, paused, onResult, onHome, mem }: 
       listens: st.listens, firstPickCorrect: !!st.first, silentCorrect: st.silent, silentItems: st.silentItems, at: Date.now(),
     });
     hold('cheer');
-    setTimeout(() => setReward(true), 1500);
+    // 그사이 넘기기로 새 판이 시작되면 이 판의 보상은 띄우지 않는다
+    setTimeout(() => { if (roundRef.current === r) setReward(true); }, 1500);
   };
 
   function connect(sa: Side, a: string, _sb: Side, b: string, byHelper = false) {
@@ -258,10 +263,10 @@ export function MatchScreen({ step, fastHints, paused, onResult, onHome, mem }: 
   return (
     <section className="screen play match">
       <GameBar mood={mood} onDogTap={() => { stats.current.listens++; hints.touch(); Sfx.woof(); flash('happy', 1200); void Voice.say(round.mode === 'riddle' ? L.matchIntroRiddle : L.matchIntro); }}
-        onHome={() => { Sfx.pop(); hints.stop(); Voice.stop(); onHome(); }} onSkip={() => { Sfx.pop(); hints.stop(); newRound(); }} />
+        onHome={() => { Sfx.pop(); hints.stop(); Voice.stop(); onHome(); }} onSkip={() => { Sfx.pop(); hints.stop(); Voice.stop(); newRound(); }} />
       <div className="stage">
         <div className={`mboard n${round.words.length}`} ref={boardRef} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
-          <div className="mcol left">{round.left.map((w, i) => card('L', w, i))}</div>
+          <div key={`l-${round.words.map(w => w.id).join()}`} className={`mcol left${fresh ? ' fresh-pop' : ''}`}>{round.left.map((w, i) => card('L', w, i))}</div>
           <div className="mcol right">{round.right.map((w, i) => card('R', w, i))}</div>
           <svg className="mlines" ref={svgRef} aria-hidden="true">
             {lines.map(l => (
@@ -274,7 +279,7 @@ export function MatchScreen({ step, fastHints, paused, onResult, onHome, mem }: 
           </svg>
         </div>
       </div>
-      {reward && <Reward words={round.words} onNext={newRound} onHome={() => { Voice.stop(); onHome(); }} />}
+      {reward && <Reward key={round.words.map(w => w.id).join()} words={round.words} onNext={newRound} onHome={() => { Voice.stop(); onHome(); }} />}
     </section>
   );
 }
