@@ -1,65 +1,65 @@
-"""목소리 견본 비교(tools/voice-demo.html) 시험: Google 세 경로를 가짜로 바꿔 흐름을 확인한다.
+"""목소리 견본 비교 v2(tools/voice-demo.html) 시험: 세 서비스를 가짜로 바꿔 흐름을 확인한다.
 
-- Chirp 3 HD(Cloud 키), Cloud Gemini-TTS(키는 401 → 접근 토큰으로 성공), Gemini API(모델 목록에서 Pro 제외,
-  interactions → WAV / 다른 모델은 404 → generateContent → PCM), 429 한 번 뒤 이어감
-- 가리고 듣기, ★·어색함·↻(일관성), 소리 처리(앞 빈 시간 자르기), 결과 압축(키가 들어가지 않음), 저장된 견본 재사용
-실제 Google에는 요청하지 않는다. 필요: playwright(chromium), ffmpeg.
+- 지금 앱 녹음 칸: 키 없이 바로 들림
+- 타입캐스트: 목소리 목록(v3) → 여성·아이 용도 두 개 자동 선택 → 견본(묶음별 감정이 요청에 들어감)
+- ElevenLabs: 모델 목록에서 eleven_v4, 한국어 공유 목소리는 내 목소리에 추가한 뒤 그 id로 요청
+- 수퍼톤: 목록은 되지만 소리 요청이 브라우저에서 막힌 상황 → Cloud Shell 스크립트 내려받기 → 실제로 실행(가짜 서버)
+  → 결과 zip 불러오기
+- 가리고 듣기, ★·어색함·↻, 결과 압축(키 없음), 저장된 견본 재사용
+실제 서비스에는 요청하지 않는다. 필요: playwright(chromium), ffmpeg.
 
     npm run voice-demo && python3 -I tests/browser/voice_demo_test.py
 """
-import asyncio, base64, io, json, os, re, shutil, subprocess, sys, tempfile, zipfile
+import asyncio, json, os, re, shutil, subprocess, sys, tempfile, threading, zipfile
 from collections import Counter
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from playwright.async_api import async_playwright
 
 REPO = Path(__file__).resolve().parents[2]
 OUT = tempfile.mkdtemp(prefix='voice-demo-test-')
-def ff(*a):
-    subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', *a], check=True)
-# 앞에 0.4초 빈 시간이 있는 mp3, WAV, 머리 없는 PCM
-ff('-f', 'lavfi', '-i', 'anullsrc=r=24000:cl=mono', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=0.8', '-filter_complex', '[0]atrim=0:0.4[s];[1]volume=6[t];[s][t]concat=n=2:v=0:a=1', '-ar', '24000', '-ac', '1', '-b:a', '32k', f'{OUT}/lead.mp3')
-ff('-f', 'lavfi', '-i', 'sine=frequency=330:duration=0.9', '-filter:a', 'volume=6', '-ar', '24000', '-ac', '1', '-c:a', 'pcm_s16le', f'{OUT}/g.wav')
-ff('-f', 'lavfi', '-i', 'sine=frequency=550:duration=0.9', '-filter:a', 'volume=6', '-ar', '24000', '-ac', '1', '-f', 's16le', f'{OUT}/g.pcm')
-B = lambda n: base64.b64encode(open(f'{OUT}/{n}', 'rb').read()).decode()
-MP3, WAV, PCM = B('lead.mp3'), B('g.wav'), B('g.pcm')
-html = open(REPO / 'tools/voice-demo.html').read()
+subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'anullsrc=r=24000:cl=mono', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=0.8',
+                '-filter_complex', '[0]atrim=0:0.4[s];[1]volume=6[t];[s][t]concat=n=2:v=0:a=1', '-ar', '24000', '-ac', '1', '-b:a', '32k', f'{OUT}/a.mp3'], check=True)
+MP3 = open(f'{OUT}/a.mp3', 'rb').read()
+html = (REPO / 'tools/voice-demo.html').read_text()
 N = len(json.loads(re.search(r'const LINES = (\[.*?\]);', html).group(1)))
+NCUR = len(json.loads(re.search(r'const CURRENT = (\{.*?\});', html, re.S).group(1)))
+calls = Counter(); bodies = []
 
-calls = Counter()
-sent_keys = []
-state = {'r429': 2}
+class ST(BaseHTTPRequestHandler):   # 수퍼톤 가짜 서버(Cloud Shell 스크립트가 부른다)
+    def log_message(self, *a): pass
+    def do_POST(self):
+        body = json.loads(self.rfile.read(int(self.headers.get('Content-Length', 0))))
+        ok = self.headers.get('x-sup-api-key') == 'SUPKEY' and '/v1/text-to-speech/' in self.path
+        calls['st-script'] += 1; bodies.append(('st', body))
+        self.send_response(200 if ok else 401); self.send_header('Content-Type', 'audio/mpeg' if ok else 'application/json'); self.end_headers()
+        self.wfile.write(MP3 if ok else b'{"detail":"invalid api key"}')
+srv = ThreadingHTTPServer(('127.0.0.1', 0), ST); threading.Thread(target=srv.serve_forever, daemon=True).start()
+ST_URL = f'http://127.0.0.1:{srv.server_address[1]}'
 
 async def handle(route):
-    r = route.request
-    u = r.url
-    if 'texttospeech' in u:
-        body = json.loads(r.post_data)
-        if body['voice'].get('model_name'):
-            calls['cloud'] += 1
-            if 'Authorization' not in r.headers and 'authorization' not in r.headers:
-                return await route.fulfill(status=401, body='{"error":{"message":"Expected OAuth 2 access token, login cookie or other valid authentication credential."}}')
-            sent_keys.append(('cloud-prompt', body['input'].get('prompt', '')))
-            return await route.fulfill(json={'audioContent': MP3})
-        calls['chirp'] += 1
-        return await route.fulfill(json={'audioContent': MP3})
-    if 'generativelanguage' in u:
+    r = route.request; u = r.url
+    if u.startswith(ST_URL):
         if r.method == 'GET':
-            return await route.fulfill(json={'models': [{'name': f'models/{m}'} for m in ['gemini-2.5-pro-preview-tts', 'gemini-2.5-flash-preview-tts', 'gemini-3.8-flash-lite-tts', 'gemini-3.8-flash-tts', 'gemini-2.5-flash']]})
-        body = json.loads(r.post_data)
-        if u.endswith('/interactions'):
-            if body['model'] != 'gemini-3.8-flash-tts':
-                return await route.fulfill(status=404, body='{"error":{"message":"not found"}}')
-            calls['gem'] += 1
-            if calls['gem'] == 5 and state['r429']:
-                state['r429'] -= 1; calls['gem'] -= 1
-                return await route.fulfill(status=429, body='{"error":{"message":"rate"}}')
-            style = body['input'][0]['content'][0].get('annotations', [{}])[0].get('style', '')
-            sent_keys.append(('gem-style', style))
-            return await route.fulfill(json={'steps': [{'type': 'model_output', 'content': [{'type': 'audio', 'mime_type': 'audio/wav', 'data': WAV}]}], 'usage': {'total_tokens': 100}})
-        if ':generateContent' in u:
-            calls['gen'] += 1
-            return await route.fulfill(json={'candidates': [{'content': {'parts': [{'inlineData': {'mimeType': 'audio/L16;codec=pcm;rate=24000', 'data': PCM}}]}}], 'usageMetadata': {'totalTokenCount': 80}})
-    return await route.fulfill(status=500, body='?')
+            v = lambda i, g, styles: {'voice_id': f'st{i}', 'name': f'수퍼{i}', 'age': 'young-adult', 'gender': g, 'use_case': 'narration', 'use_cases': ['narration'], 'language': ['ko'], 'styles': styles, 'models': ['sona_speech_1', 'sona_speech_2'], 'samples': []}
+            return await route.fulfill(json={'items': [v(1, 'female', ['neutral', 'happy']), v(2, 'female', ['neutral']), v(3, 'male', ['neutral'])], 'total': 3})
+        return await route.abort('failed')   # 소리 요청은 브라우저에서 막힘
+    if 'typecast' in u:
+        if r.headers.get('x-api-key') != 'TCKEY': return await route.fulfill(status=401, body='{"message":"Invalid API key"}')
+        if r.method == 'GET':
+            v = lambda i, g, age, uc: {'voice_id': f'tc_{i}', 'voice_name': {'eng': f'V{i}', 'kor': f'목소리{i}'}, 'gender': g, 'age': age, 'use_cases': uc, 'models': [{'version': 'ssfm-v31', 'emotions': ['normal', 'happy', 'toneup']}], 'voice_type': 'original', 'preview_url': None}
+            return await route.fulfill(json=[v(1, 'male', 'young_adult', ['Ads']), v(2, 'female', 'young_adult', ['Ads']), v(3, 'female', 'young_adult', ['Kids', 'Audiobook']), v(4, 'female', 'child', ['Kids'])])
+        calls['tc'] += 1; bodies.append(('tc', json.loads(r.post_data)))
+        return await route.fulfill(body=MP3, headers={'Content-Type': 'audio/mpeg'})
+    if 'elevenlabs' in u:
+        if r.headers.get('xi-api-key') != 'ELKEY': return await route.fulfill(status=401, body='{"detail":"invalid api key"}')
+        if u.endswith('/v1/models'): return await route.fulfill(json=[{'model_id': 'eleven_multilingual_v2', 'can_do_text_to_speech': True}, {'model_id': 'eleven_v4', 'can_do_text_to_speech': True}])
+        if '/v2/voices' in u: return await route.fulfill(json={'voices': [{'voice_id': 'mine1', 'name': 'Rachel', 'labels': {'gender': 'female', 'age': 'young'}, 'preview_url': None}]})
+        if '/v1/shared-voices' in u: return await route.fulfill(json={'voices': [{'voice_id': 'sh1', 'public_owner_id': 'own1', 'name': '민지', 'gender': 'female', 'age': 'young', 'use_case': 'narrative_story', 'accent': 'standard', 'preview_url': None}]})
+        if '/v1/voices/add/own1/sh1' in u: calls['el-add'] += 1; return await route.fulfill(json={'voice_id': 'lib-sh1'})
+        calls['el'] += 1; calls['el:' + u.split('/v1/text-to-speech/')[1].split('?')[0]] += 1; bodies.append(('el', json.loads(r.post_data)))
+        return await route.fulfill(body=MP3, headers={'Content-Type': 'audio/mpeg'})
+    return await route.fulfill(status=404, body='?')
 
 fails = []
 def check(ok, msg):
@@ -67,108 +67,94 @@ def check(ok, msg):
     if not ok: fails.append(msg)
 
 async def main():
-    url = (REPO / 'tools/voice-demo.html').as_uri() + '?bo=0.001'
+    url = (REPO / 'tools/voice-demo.html').as_uri() + '?bo=0.001&st=' + ST_URL
     async with async_playwright() as p:
         br = await p.chromium.launch()
-        ctx = await br.new_context(accept_downloads=True, viewport={'width': 1280, 'height': 1000})
-        await ctx.route('https://texttospeech.googleapis.com/**', handle)
-        await ctx.route('https://generativelanguage.googleapis.com/**', handle)
-        pg = await ctx.new_page()
-        errs = []
+        ctx = await br.new_context(accept_downloads=True, viewport={'width': 1300, 'height': 1000})
+        for pat in ('https://api.typecast.ai/**', 'https://api.elevenlabs.io/**', ST_URL + '/**'):
+            await ctx.route(pat, handle)
+        pg = await ctx.new_page(); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
-        await pg.goto(url)
-        print('[1] 접속 시험')
-        await pg.fill('#ckey', 'AIzaCLOUDKEY_0000000000000000000')
-        await pg.fill('#gkey', 'AIzaGEMKEY_000000000000000000000')
-        await pg.click('#test')
-        await pg.wait_for_function("() => !document.querySelector('#test').disabled", timeout=60000)
-        rt = await pg.inner_text('#routes')
-        check('Chirp 3 HD✓' in rt.replace('\n', '').replace(' ', '') or ('Chirp' in rt and '✓ 됩니다' in rt), '키로 Chirp 접속')
-        check('API 키로 쓸 수 없습니다' in rt and await pg.evaluate("() => document.querySelector('#tokbox').open"), f'Cloud Gemini가 키로 안 되면 토큰 칸을 열어 안내: {rt}')
-        check('gemini-3.8-flash-tts, gemini-3.8-flash-lite-tts, gemini-2.5-flash-preview-tts' in rt and 'pro' not in rt.split('모델')[1], f'Gemini 모델은 최신 먼저, Pro 제외: {rt}')
-        await pg.fill('#token', 'ya29.TESTTOKEN')
-        await pg.fill('#project', 'my-project')
-        await pg.click('#test')
-        await pg.wait_for_function("() => !document.querySelector('#test').disabled", timeout=60000)
-        rt = await pg.inner_text('#routes')
-        check('접근 토큰' in rt and rt.count('✓') == 3, f'토큰을 넣으면 Cloud Gemini도 됨: {rt}')
+        await pg.goto(url); await pg.wait_for_timeout(1500)
+
+        print('[0] 지금 앱 녹음(키 없이)')
+        cur = await pg.locator('#board button[data-play$="|current"]').count()
+        check(cur == NCUR and NCUR > 0, f'지금 앱 녹음 {cur}/{NCUR}개가 바로 들림')
+
+        print('[1] 키·목소리')
+        await pg.fill('#k-typecast', 'TCKEY'); await pg.fill('#k-eleven', 'ELKEY'); await pg.fill('#k-supertone', 'SUPKEY')
+        await pg.click('#load')
+        await pg.wait_for_function("() => !document.querySelector('#load').disabled", timeout=60000)
+        sv = await pg.inner_text('#svcs')
+        check('✓ 목소리 4개' in sv and 'eleven_v4' in sv and '✓ 목소리 3개' in sv, '세 서비스 목록 · ElevenLabs 모델 eleven_v4')
+        names = sv.split('비교할 칸:')[1]
+        check('목소리3' in names and '목소리4' in names and '목소리1' not in names, f'타입캐스트는 여성·아이 용도 두 개 자동 선택: {names.strip()}')
+        check('민지' in names and '수퍼1' in names and '수퍼3' not in names, '다른 서비스도 여성 목소리부터')
+        await pg.select_option('select[data-set="typecast|대사|emotion"]', 'toneup')
 
         print('[2] 견본 만들기')
-        # 두 번째 Gemini 모델로 바꾸기 → generateContent + PCM 경로도 한 줄 시험
-        before = dict(calls)
         await pg.click('#make')
-        await pg.wait_for_function("() => !document.querySelector('#make').disabled && document.querySelector('#m3').textContent.length > 0 && !document.querySelector('#m3').textContent.startsWith('만드는')", timeout=180000)
-        m3 = await pg.inner_text('#m3')
-        check(m3.startswith('완료') and '실패' not in m3, f'세 방식 견본 완성(429 한 번 뒤 이어감): {m3}')
-        made = {k: calls[k] - before.get(k, 0) for k in ('chirp', 'cloud', 'gem')}
-        check(made == {'chirp': N, 'cloud': N, 'gem': N}, f'방식마다 {N}개씩 요청: {made}')
-        styles = [s for k, s in sent_keys if k == 'gem-style']
-        check(any('또박또박, 높낮이 없이' in s for s in styles) and any('동화를 들려주듯' in s for s in styles), '묶음마다 다른 말투 지시문이 붙음')
-        check(all('3~4살 아이에게' in s for k, s in sent_keys), '공통 기본 인물 문장이 모든 Gemini 요청에 붙음')
-        usage = await pg.inner_text('#usage')
-        check('토큰' in usage, f'사용량 표시: {usage}')
+        await pg.wait_for_function("() => !document.querySelector('#make').disabled && /완료|멈춤/.test(document.querySelector('#m4').textContent)", timeout=180000)
+        m4 = await pg.inner_text('#m4')
+        check(calls['tc'] == 2 * N, f'타입캐스트 {calls["tc"]}회 = 2목소리 × {N}')
+        check(calls['el-add'] == 1 and calls['el:lib-sh1'] == N and calls['el'] == 2 * N, f'공유 목소리는 한 번 추가한 뒤 그 id로: add {calls["el-add"]}, lib-sh1 {calls["el:lib-sh1"]}')
+        tcb = [b for k, b in bodies if k == 'tc']
+        check(any(b['prompt'].get('emotion_preset') == 'toneup' for b in tcb) and any(b['prompt'].get('emotion_type') == 'smart' for b in tcb) and all(b['language'] == 'kor' and b['model'] == 'ssfm-v31' for b in tcb), '타입캐스트: 묶음별 감정(대사 toneup, 설명 smart), 한국어, ssfm-v31')
+        check(all(b['model_id'] == 'eleven_v4' and b['language_code'] == 'ko' for k, b in bodies if k == 'el'), 'ElevenLabs: eleven_v4, ko')
+        check('수퍼톤' in m4 and '브라우저에서 바로' in m4 and await pg.evaluate("() => document.querySelector('#shellbox').open"), f'수퍼톤만 멈추고 Cloud Shell 안내: {m4}')
 
-        print('[3] 가리고 듣기·고르기')
-        heads = await pg.eval_on_selector_all('#board .blindtag', 'els => els.map(e => e.textContent)')
-        check(set(heads[:3]) == {'가', '나', '다'} and 'Chirp' not in await pg.inner_text('#board'), '가리고 들을 때는 방식 이름·길이가 안 보임')
+        print('[3] Cloud Shell 스크립트(수퍼톤)')
+        async with pg.expect_download() as d:
+            await pg.click('#dlpy')
+        py = f'{OUT}/voice_demo_gen.py'; await (await d.value).save_as(py)
+        src = open(py).read()
+        check(not any(k in src for k in ('TCKEY', 'ELKEY', 'SUPKEY')), '스크립트에 키가 들어 있지 않음')
+        # 못 만든 견본(수퍼톤)만 들어 있으니 수퍼톤 키 하나만 묻는다
+        r = subprocess.run([sys.executable, '-I', py], input='SUPKEY\n', capture_output=True, text=True, cwd=OUT, timeout=180)
+        zc = f'{OUT}/voice-demo-clips.zip'
+        check(r.returncode == 0 and os.path.exists(zc) and calls['st-script'] == 2 * N and f'{2 * N} / {2 * N}' in r.stdout, f'스크립트 실행: 수퍼톤 {calls["st-script"]}회 {r.stdout[-90:]} {r.stderr[-200:]}')
+        stb = [b for k, b in bodies if k == 'st']
+        check(all(b['language'] == 'ko' and b['model'] == 'sona_speech_2' and b['output_format'] == 'mp3' for b in stb) and any(b.get('style') == 'happy' for b in stb), '수퍼톤 요청: ko, 가장 새 모델, mp3, 대사는 happy')
+        await pg.set_input_files('#loadzip', zc)
+        await pg.wait_for_function("() => /불러왔습니다/.test(document.querySelector('#m4').textContent)", timeout=60000)
+        check(f'견본 {2 * N}개를 불러왔습니다' in await pg.inner_text('#m4'), '스크립트 결과 zip 불러오기')
+
+        print('[4] 가리고 듣기·고르기')
+        heads = await pg.eval_on_selector_all('#board tr[data-row="0"] .blindtag', 'els => els.map(e => e.textContent)')
+        check(len(heads) == 7 and heads == ['가', '나', '다', '라', '마', '바', '사'], f'가리고 들을 때 칸 이름 대신 가나다(7칸): {heads}')
         await pg.locator('#board tr[data-row="0"] button[data-pick]').first.click()
         await pg.locator('#board tr[data-row="1"] input[data-odd]').first.check()
-        await pg.locator('#board tr[data-row="2"] button[data-again]').first.click()
-        await pg.wait_for_function("() => document.querySelectorAll('#board tr[data-row=\"2\"] button[data-play]').length === 4", timeout=30000)
-        check(True, '↻로 한 칸에 두 번째 견본(▶1 ▶2)')
+        check(await pg.locator('#board button[data-again]').count() == 0, '가리고 들을 때는 ↻도 숨김(지금 녹음 칸이 티 나지 않게)')
         await pg.uncheck('#blind')
         board = await pg.inner_text('#board')
-        check('Chirp 3 HD' in board and '앞 빈 시간 0.4' in board, '가리기를 풀면 방식 이름과 앞 빈 시간(0.4초) 표시')
-        await pg.locator('#board tr[data-row="0"] button[data-play]').first.click()
-        await pg.click('#playrow'); await pg.wait_for_timeout(1500); await pg.click('#stopall')
-        summ = await pg.inner_text('#sum')
-        check('★1' in summ and '어색 1' in summ, f'요약: {summ.splitlines()[0]}')
+        check('지금 앱 녹음' in board and '목소리3 · 타입캐스트' in board and '수퍼1 · 수퍼톤' in board and '앞 빈 시간 0.4' in board, '가리기를 풀면 칸 이름·앞 빈 시간')
 
-        print('[4] 결과 파일')
-        await pg.fill('#memo', '시험 메모')
+        print('[5] 결과 파일')
+        await pg.fill('#memo', '메모')
         async with pg.expect_download() as d:
             await pg.click('#dlres')
-        dl = await d.value
-        zp = f'{OUT}/{dl.suggested_filename}'
-        await dl.save_as(zp)
-        z = zipfile.ZipFile(zp)
-        res = json.loads(z.read('results.json'))
-        raw = z.read('results.json').decode()
-        check(res['memo'] == '시험 메모' and len(res['rows']) == N and res['settings']['cloud']['auth'] == 'token', '결과에 메모·줄·설정')
-        check('AIza' not in raw and 'ya29' not in raw, '결과 파일에 키·토큰이 들어가지 않음')
-        files = [n for n in z.namelist() if n.startswith('clips/')]
-        check(len(files) == 3 * N + 1 and all(n in z.namelist() for r in res['rows'] for c in r['clips'].values() for t in c['takes'] for n in [t['file']]), f'견본 소리 {len(files)}개가 모두 들어 있음')
-        lead = res['rows'][0]['clips']['chirp']['takes'][0]['lead']
-        check(0.35 < lead < 0.45, f'앞 빈 시간 측정: {lead}')
-        wav = z.read([n for n in files if n.startswith('clips/gem/')][0])
-        check(wav[:4] == b'RIFF', 'Gemini 견본은 WAV로 저장')
+        zp = f'{OUT}/res.zip'; await (await d.value).save_as(zp)
+        z = zipfile.ZipFile(zp); raw = z.read('results.json').decode(); res = json.loads(raw)
+        check(res['version'] == 2 and len(res['rows']) == N and {c['svc'] for c in res['cols']} == {'current', 'typecast', 'eleven', 'supertone'}, '결과: 줄·칸(네 종류)')
+        check(not any(k in raw for k in ('TCKEY', 'ELKEY', 'SUPKEY')), '결과 파일에 키 없음')
+        check(any(c['voiceId'] == 'sh1' for c in res['cols']), '결과에는 원래 공유 목소리 id')
+        nclips = len([n for n in z.namelist() if n.startswith('clips/')])
+        check(nclips == NCUR + 6 * N, f'견본 소리 {nclips}개 = 지금 {NCUR} + 6칸 × {N}')
 
-        print('[5] 저장된 견본 재사용(토큰 절약)')
+        print('[6] 저장된 견본 재사용')
         snap = dict(calls)
-        await pg.reload()
-        await pg.fill('#ckey', 'AIzaCLOUDKEY_0000000000000000000'); await pg.fill('#gkey', 'AIzaGEMKEY_000000000000000000000')
-        await pg.evaluate("() => document.querySelector('#tokbox').open = true")
-        await pg.fill('#token', 'ya29.TESTTOKEN'); await pg.fill('#project', 'my-project')
-        await pg.click('#test')
-        await pg.wait_for_function("() => !document.querySelector('#test').disabled", timeout=60000)
+        await pg.reload(); await pg.wait_for_timeout(1000)
+        await pg.fill('#k-typecast', 'TCKEY'); await pg.fill('#k-eleven', 'ELKEY')
+        await pg.click('#load'); await pg.wait_for_function("() => !document.querySelector('#load').disabled", timeout=60000)
         await pg.click('#make')
-        await pg.wait_for_function("() => document.querySelector('#m3').textContent.startsWith('완료')", timeout=120000)
-        extra = {k: calls[k] - snap.get(k, 0) for k in ('chirp', 'cloud', 'gem')}
-        check(all(v <= 2 for v in extra.values()), f'다시 열어도 같은 설정의 견본은 다시 요청하지 않음(접속 시험 1~2회만): {extra}')
-
-        print('[6] 옛 Gemini 방식(generateContent, PCM)')
-        await pg.select_option('select[data-model="gem"]', 'gemini-2.5-flash-preview-tts')
-        await pg.click('#make')
-        for _ in range(300):
-            await pg.wait_for_timeout(200)
-            if calls['gen'] >= N and not await pg.locator('#make').is_disabled(): break
-        check(calls['gen'] >= N, f'interactions가 없는 모델은 generateContent로: {calls["gen"]}회')
+        await pg.wait_for_function("() => !document.querySelector('#make').disabled && /완료/.test(document.querySelector('#m4').textContent)", timeout=120000)
+        extra = {k: calls[k] - snap.get(k, 0) for k in ('tc', 'el')}
+        check(extra == {'tc': 0, 'el': 0}, f'다시 열어도 같은 설정이면 다시 요청하지 않음: {extra}')
         check(not errs, f'페이지 오류 없음: {errs}')
         if os.environ.get('SHOT'):
-            await pg.check('#blind'); await pg.select_option('#filter', '낱말')
-            await pg.screenshot(path=os.environ['SHOT'], full_page=True)
+            await pg.check('#blind'); await pg.select_option('#filter', '낱말'); await pg.screenshot(path=os.environ['SHOT'], full_page=True)
         await br.close()
-    shutil.rmtree(OUT, ignore_errors=True)
+    srv.shutdown(); shutil.rmtree(OUT, ignore_errors=True)
     print('\n' + (f'실패 {len(fails)}개' if fails else '모두 통과'))
     sys.exit(1 if fails else 0)
 
