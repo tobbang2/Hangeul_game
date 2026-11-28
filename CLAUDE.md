@@ -24,7 +24,7 @@
 - 저장 형식을 바꾸면 schema 버전을 올리고 `migrate()`에 변환을 추가한다(테스트 포함). IndexedDB 구조를 바꾸면 `idb.ts`의 DB_VERSION과 upgrade 단계를 추가한다. 백업 형식은 backup.ts의 FORMAT.
 - 문서·주석은 한국어, 식별자는 영어.
 - 앱 업데이트(서비스 워커)는 놀이 중에 적용하지 않는다: 시작 화면 또는 보호자 버튼에서만.
-- 낱말·문장을 더한 뒤 녹음은 `npm run voice-helper -- --missing`(빠진 것만) → `import_audio.py --add`.
+- 낱말·문장을 더한 뒤 녹음은 `npm run voice-helper -- --missing`(빠진 것만) → `import_audio.py --add`. 도우미는 지난번 목소리·속도에 고정, 녹음마다 IndexedDB에 저장(이어서 녹음), 무음·잘림·429·일시 오류를 스스로 처리한다. 템플릿을 고치면 `tests/browser/voice_helper_test.py`를 통과시킨다.
 - 언어 내용(뜻·수수께끼·문장)은 만 5~6세 수준, 글자 해독 과제는 게임 난이도가 따로 맞춘다.
 - 끝말잇기는 **소리 기준**: 앞 낱말 끝 글자와 뒷 낱말 첫 글자가 표준 발음에서도 그대로여야 잇는다(국수 [국쑤]·악어 [아거]는 그 자리에서 제외, `src/engines/chain/graph.ts`). 한 글자 낱말은 잇지 않고, 두음법칙은 쓰지 않는다. 단계마다 정답 카드는 하나.
 - 저장 schema 4(5.1차: 끝말잇기 칸).

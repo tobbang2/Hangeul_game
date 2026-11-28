@@ -295,6 +295,12 @@ async def main():
         for game in (puzzle, sentence, match, chain, leave_midgame):
             await game(pg)
         all_ = await said(pg)
+        # 실제로 나온 말이 모두 녹음 목록(allLines)에 있는지: 목록에 없으면 녹음해도 앱이 못 찾는다
+        import json, os, subprocess
+        listed = set(json.loads(subprocess.run(['npx', 'tsx', '-e', "import {allLines,norm} from './src/audio/lines'; import {WORD_DATA} from './src/content/wordData'; console.log(JSON.stringify(allLines(WORD_DATA).map(l=>norm(l.text))))"],
+                                               cwd=ROOT, capture_output=True, text=True).stdout))
+        outside = sorted({t for t in all_ if ' '.join(t.split()) not in listed})
+        check(not outside, f'실제로 나온 말 {len(set(all_))}종이 모두 녹음 목록에 있음: 없는 것 {outside}')
         check(not any(c in all_ for c in CHEERS), '모든 놀이에서 칭찬 문장 자동으로 읽지 않음')
         check(not any('별 주머니' in t for t in all_), '집에 돌아와도 별 주머니 축하 말 없음')
         check(not errs, f'페이지 오류 없음: {errs}')
