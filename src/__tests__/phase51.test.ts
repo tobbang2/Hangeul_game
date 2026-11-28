@@ -6,7 +6,7 @@ import { buildGraph, cardWords, canFollow, canLead, startWords, first, last, spo
 import { createChainRound, pickDistractors } from '../engines/chain/round';
 import { CHAIN_STEPS } from '../engines/chain/difficulty';
 import { defaultData, migrate } from '../storage/store';
-import { allLines, chainSyllables, norm, L, DOG } from '../audio/lines';
+import { allLines, chainLines, norm, L, DOG } from '../audio/lines';
 import { chainListening, roundsThisWeek } from '../parent/stats';
 
 const byText = (t: string) => WORD_DATA.find(w => w.text === t)!;
@@ -105,8 +105,12 @@ describe('저장 schema 4', () => {
 describe('음성 목록·보호자 화면', () => {
   it('끝말잇기 안내·글자 소리·강아지 이름이 녹음 목록에 들어감', () => {
     const all = new Set(allLines(WORD_DATA).map(x => norm(x.text)));
-    for (const t of [L.roomChain, L.chainIntro, '끝소리는', L.chainFind, '소리로 시작하네!', L.chainDone, ...L.dogHello]) expect(all.has(norm(t))).toBe(true);
-    for (const s of chainSyllables(WORD_DATA)) expect(all.has(s)).toBe(true);
+    for (const t of [L.roomChain, L.chainIntro, L.chainDone, ...L.dogHello]) expect(all.has(norm(t))).toBe(true);
+    const c = chainLines(WORD_DATA);
+    for (const t of [...c.lead, ...c.find, ...c.starts]) expect(all.has(norm(t))).toBe(true);
+    expect(c.lead).toContain('사과! 끝소리는 과!');
+    expect(c.find).toContain('과로 시작하는 말을 찾아볼까?');
+    expect(c.starts).toContain('치과는 치로 시작해.');
     expect(DOG).toBe('멍이');
     expect(L.chainIntro).toContain('멍이');
   });

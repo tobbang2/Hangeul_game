@@ -23,7 +23,7 @@ export function GalleryScreen({ onHome, onResume, onColor }: { onHome: () => voi
     listArtworks().then(a => {
       if (!live) return;
       setArts(a);
-      setTimeout(() => void Voice.say(a.length ? L.galleryIntro : L.galleryEmpty), 500);
+      setTimeout(() => void Voice.say(a.length ? L.galleryIntro : L.galleryEmpty, { after: true }), 500);
     }).catch(() => setArts([]));
     return () => { live = false; };
   }, []);
@@ -53,8 +53,8 @@ export function GalleryScreen({ onHome, onResume, onColor }: { onHome: () => voi
 
       {arts && !arts.length && (
         <div className="g-empty">
-          <p>아직 그림이 없어요</p>
-          <button type="button" className="toy g-go" onClick={() => { Sfx.pop(); onColor(); }}>
+          <p onClick={() => void Voice.say(L.galleryEmpty)}>아직 그림이 없어요</p>
+          <button type="button" className="toy g-go" onClick={() => { void Voice.say(L.goColor); onColor(); }}>
             <svg viewBox="0 0 48 48" aria-hidden="true"><g transform="rotate(-35 24 24)"><rect x="6" y="18" width="28" height="12" rx="3" fill="#74C0FC" stroke="currentColor" strokeWidth="3.5" /><path d="M34 18 L44 24 L34 30 Z" fill="#FFE3C2" stroke="currentColor" strokeWidth="3.5" strokeLinejoin="round" /></g></svg>
             색칠하러 가기
           </button>

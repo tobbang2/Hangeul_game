@@ -22,3 +22,5 @@
 .rw-next { display: flex; align-items: center; gap: .3em; font-size: clamp(28px, 4vmin, 40px); padding: .3em 1.1em .3em .8em; border-radius: 999px; background: var(--mint); min-height: var(--touch); }
 .rw-next svg { width: 1em; height: 1em; }
 @keyframes rw-in { 0% { opacity: 0; transform: translateY(60px) scale(.3); } 100% { opacity: 1; transform: none; } }
+
+button.rw-bubble { font: inherit; color: inherit; cursor: pointer; }

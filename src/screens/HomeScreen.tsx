@@ -119,7 +119,7 @@ export function HomeScreen({ onEnter, onOpenParent, stars = 0, celebrate = false
       <header className="bar"><ParentGate onOpen={onOpenParent} /></header>
       <div className="house-wrap">
         <div className="house">
-          <div className="roof"><div className="sign">연아의 한글 놀이집</div></div>
+          <div className="roof"><button type="button" className="sign" onClick={() => void Voice.say(L.title)}>{L.title}</button></div>
           <div className="trim" />
           <div className="rooms">
             <button type="button" className="room r-puzzle" onClick={() => enter('puzzle')} aria-label="글자 자석 놀이">

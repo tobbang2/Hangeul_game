@@ -22,3 +22,6 @@
 .start-note { font-family: var(--ui); font-weight: 700; font-size: 17px; color: var(--ink-soft); }
 @keyframes start-pulse { 0%, 100% { scale: 1; } 50% { scale: 1.05; } }
 @media (prefers-reduced-motion: reduce) { .start-btn { animation: none; } }
+
+.title .mag { cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.title .mag:active { transform: rotate(var(--r)) translateY(4px); box-shadow: 0 2px 0 var(--ink); }

@@ -35,10 +35,17 @@ describe('음성 문장 목록', () => {
     }
   });
   it('낱말별 문장·뜻·수수께끼 포함', () => {
-    for (const w of WORD_DATA) [...L.puzzleIntro(w.text), ...L.matchFind(w.text), w.meaning, L.riddle(w)].forEach(t => expect(lines.has(norm(t))).toBe(true));
+    // 5.1차: 낱말이 들어간 대사는 그 놀이에 나오는 낱말만 통째로(퍼즐은 발음이 같은 낱말만)
+    for (const w of WORD_DATA) [...L.matchFind(w.text), ...L.colorIntro(w.text), w.meaning, L.riddle(w)].forEach(t => expect(lines.has(norm(t))).toBe(true));
+    for (const w of puzzleWords(WORD_DATA)) L.puzzleIntro(w.text).forEach(t => expect(lines.has(norm(t))).toBe(true));
   });
   it('은/는 조사', () => {
-    expect(L.matchFind('기린')).toEqual(['기린', '어디 있을까?']);
+    expect(L.matchFind('기린')).toEqual(['기린은 어디 있을까?']);
+    expect(L.matchFind('고래')).toEqual(['고래는 어디 있을까?']);
+    expect(L.colorIntro('기린')).toEqual(['기린을 예쁘게 색칠해 볼까?']);
+    expect(L.chainFind('과')).toBe('과로 시작하는 말을 찾아볼까?');
+    expect(L.chainFind('발')).toBe('발로 시작하는 말을 찾아볼까?');
+    expect(L.chainFind('국')).toBe('국으로 시작하는 말을 찾아볼까?');
     expect(topic('고래')).toBe('는'); expect(topic('기린')).toBe('은');
   });
 });

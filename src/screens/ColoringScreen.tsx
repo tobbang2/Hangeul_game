@@ -98,7 +98,7 @@ export function ColoringScreen({ resume, onHome }: Props) {
     state.current = { done: false, almostSaid: false, lastCheck: 0, artId, cleared: null };
     setWord(next); setReward(false); setShine(false); hold('idle');
     requestAnimationFrame(() => void setup(next, strokes ?? [], prev));
-    void (next.id === NAME_ITEM.id ? Voice.say(L.colorName) : Voice.seq(L.colorIntro(next.text), 120));
+    void (next.id === NAME_ITEM.id ? Voice.say(L.colorName, { after: true }) : Voice.seq(L.colorIntro(next.text), 120, { after: true }));
   }, [deck, setup, hold]);
 
   useEffect(() => {
@@ -145,7 +145,7 @@ export function ColoringScreen({ resume, onHome }: Props) {
     if (r >= ALMOST && !state.current.almostSaid) {
       state.current.almostSaid = true;
       flash('happy', 2500);
-      void Voice.seq([L.colorAlmost, L.colorMore], 200);
+      void Voice.seq([L.colorAlmost, L.colorMore], 200, { after: true });
     }
     if (r >= AUTO_DONE) void finish();
   }, [finish, flash]);
@@ -188,6 +188,7 @@ export function ColoringScreen({ resume, onHome }: Props) {
     if (!e.strokes.length && state.current.cleared) {   // 전체 지우기를 되돌리기
       e.setup(wordRef.current!.text, e.W, e.H, state.current.cleared, e.layoutVer); state.current.cleared = null;
     } else if (!e.undo()) return;
+    void Voice.say(L.undo);
     setCanUndo(e.strokes.length > 0 || !!state.current.cleared);
     setRatio(e.ratio());
   };
@@ -200,20 +201,20 @@ export function ColoringScreen({ resume, onHome }: Props) {
   useEffect(() => () => clearInterval(dwellT.current), []);
   const pickColor = (i: number) => {
     // 동그라미를 고르면 슬라이더는 가운데(기본색)로 돌아간다: 고른 동그라미 색 = 칠해지는 색이라 헷갈리지 않게
-    setPreset(i); setTone(TONE_BASE); Sfx.pop();
+    setPreset(i); setTone(TONE_BASE);
     const n = toneName(PRESETS[i], TONE_BASE); lastToneName.current = n; void Voice.say(n);
     if (tool === 'ribbon') setTool('draw');   // 무지개는 색을 쓰지 않으므로, 색을 고르면 그리기 도구로
   };
   const releaseTone = (t: number) => {
     setTone(t);
     const n = toneName(PRESETS[preset], t);
-    if (n !== lastToneName.current) { lastToneName.current = n; Sfx.pop(); void Voice.say(n); }
+    if (n !== lastToneName.current) { lastToneName.current = n; void Voice.say(n); }
     if (tool === 'ribbon') setTool('draw');
   };
   const toolName = (t: Tool) => (t === 'draw' ? TEXTURES.find(x => x.id === texture)!.n : t === 'stamp' ? STAMPS.find(x => x.id === stamp)!.n : TOOLS.find(x => x.id === t)!.n);
-  const pickTool = (t: Tool) => { setTool(t); Sfx.pop(); void Voice.say(toolName(t)); };
-  const pickTexture = (t: Texture) => { setTool('draw'); setTexture(t); Sfx.pop(); void Voice.say(TEXTURES.find(x => x.id === t)!.n); };
-  const pickStamp = (t: Stamp) => { setTool('stamp'); setStamp(t); Sfx.pop(); void Voice.say(STAMPS.find(x => x.id === t)!.n); };
+  const pickTool = (t: Tool) => { setTool(t); void Voice.say(toolName(t)); };
+  const pickTexture = (t: Texture) => { setTool('draw'); setTexture(t); void Voice.say(TEXTURES.find(x => x.id === t)!.n); };
+  const pickStamp = (t: Stamp) => { setTool('stamp'); setStamp(t); void Voice.say(STAMPS.find(x => x.id === t)!.n); };
 
   const stars = Math.floor(Math.min(1, ratio / AUTO_DONE) * 5 + 1e-6);
   const cur = curColor;
@@ -225,7 +226,7 @@ export function ColoringScreen({ resume, onHome }: Props) {
           <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 23 L24 9 L40 23" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" /><path d="M13 21 V38 H35 V21" fill="#FFF5E1" stroke="currentColor" strokeWidth="5" strokeLinejoin="round" /><rect x="20" y="27" width="8" height="11" rx="2" fill="currentColor" /></svg>
         </button>
         {word && (
-          <button type="button" className="toy cpic" aria-label={`${word.text} 듣기`} onClick={() => { Sfx.pop(); void Voice.seq([word.text, word.meaning]); }}>
+          <button type="button" className="toy cpic" aria-label={`${word.text} 듣기`} onClick={() => { void Voice.seq([word.text, word.meaning]); }}>
             <img src={word.art} alt="" draggable={false} />
           </button>
         )}

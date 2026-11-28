@@ -58,3 +58,5 @@
 @keyframes jar-twinkle { 50% { transform: scale(1.25); } }
 .home-confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 20; }
 @media (prefers-reduced-motion: reduce) { .star-jar .jar-star { animation: none !important; } }
+
+button.sign { font: inherit; font-size: clamp(24px, 3.6vmin, 40px); color: var(--ink); cursor: pointer; }

@@ -116,10 +116,11 @@ describe('저장 schema 3', () => {
 });
 
 describe('음성 목록', () => {
-  it('낱말마다 이름·뜻·수수께끼, 꼬리 문장은 한 번만', () => {
+  it('낱말마다 이름·뜻·수수께끼, 낱말이 들어간 대사는 통째 문장(5.1차)', () => {
     const lines = new Set(allLines(WORD_DATA).map(x => norm(x.text)));
     for (const w of WORD_DATA) [w.text, w.meaning, L.riddle(w)].forEach(t => expect(lines.has(norm(t))).toBe(true));
-    expect(lines.has('어디 있을까?')).toBe(true);
-    expect(lines.has('사과! 글자 자석을 붙여 볼까?')).toBe(false);
+    expect(lines.has('사과는 어디 있을까?')).toBe(true);
+    expect(lines.has('사과! 글자 자석으로 만들어 볼까?')).toBe(true);
+    expect(lines.has('어디 있을까?')).toBe(false);   // 조각 이어 붙이기는 더 쓰지 않음
   });
 });

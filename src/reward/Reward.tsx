@@ -20,18 +20,19 @@ export function Reward({ words, onNext, onHome, extra, say }: { words: WordEntry
     const stop = canvas.current ? runConfetti(canvas.current, 3500) : () => {};
     // 낱말 하나면 뜻까지, 여럿이면 낱말을 차례로
     const lines = say ? [cheer, ...say] : [...(single ? [cheer, words[0].text, words[0].meaning] : [cheer, ...words.map(w => w.text)]), ...(extra ? [extra] : [])];
-    const t1 = setTimeout(() => void Voice.seq(lines, 260), 500);
+    // 앞에서 하던 말(마지막 낱말 등)이 끝난 뒤 이어서 칭찬한다(끊지 않음)
+    const t1 = setTimeout(() => void Voice.seq(lines, 260, { after: true }), 300);
     const t2 = setTimeout(() => setBtns(true), 1400);
     return () => { stop(); clearTimeout(t1); clearTimeout(t2); };
   }, [cheer, words, single, extra, say]);
 
-  const hear = (w: WordEntry) => { Sfx.pop(); void Voice.seq(single && !say ? [w.text, w.meaning] : [w.text]); };
+  const hear = (w: WordEntry) => { void Voice.seq(single && !say ? [w.text, w.meaning] : [w.text]); };
 
   return (
     <div className="reward" role="dialog" aria-label="완성">
       <canvas ref={canvas} />
       <div className="rw-in">
-        <div className="rw-bubble">{cheer}</div>
+        <button type="button" className="rw-bubble" onClick={() => void Voice.say(cheer)}>{cheer}</button>
         <Dog mood="cheer" className={`rw-dog${single ? '' : ' small'}`} />
         <div className={`rw-words${single ? '' : ' many'}`}>
           {words.map(w => (
@@ -49,7 +50,7 @@ export function Reward({ words, onNext, onHome, extra, say }: { words: WordEntry
               <rect x="20" y="27" width="8" height="11" rx="2" fill="currentColor" />
             </svg>
           </button>
-          <button type="button" className="toy rw-next" onClick={() => { Sfx.pop(); Voice.stop(); onNext(); }}>
+          <button type="button" className="toy rw-next" onClick={() => { void Voice.say(L.again); onNext(); }}>
             <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 10 L36 24 L14 38 Z" fill="currentColor" stroke="currentColor" strokeWidth="6" strokeLinejoin="round" /></svg>
             또 할래!
           </button>

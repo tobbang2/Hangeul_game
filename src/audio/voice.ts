@@ -18,7 +18,7 @@ const VOICE_CACHE = 'hangul-voice-';
 const PACK_WAIT_MS = 1200;
 const wait = (ms: number) => new Promise<null>(r => setTimeout(() => r(null), ms));
 
-interface SayOpts { queue?: boolean; rate?: number }
+interface SayOpts { queue?: boolean; after?: boolean; rate?: number }
 
 const KOREAN_SCORE = (v: SpeechSynthesisVoice) => {
   const n = `${v.name} ${v.voiceURI}`;
@@ -58,6 +58,9 @@ class VoiceSystem {
   static MAX_BUFFERS = 150;
   private gen = 0;
   private src: AudioBufferSourceNode | null = null;
+  private srcGain: GainNode | null = null;
+  private tail: Promise<unknown> = Promise.resolve();
+  private current: { key: string; at: number; done: Promise<void> } | null = null;
   private listeners = new Set<Listener>();
   private speaking = false;
   /** 마지막으로 낸 소리의 출처(시험·보호자 확인용) */
@@ -77,6 +80,8 @@ class VoiceSystem {
     this.manifest = fetch('./audio/pack.json').then(r => (r.ok ? r.json() : {}))
       .then((m: { version?: string; files?: string[]; sizes?: number[]; clips?: Record<string, [number, number, number]> }) => {
         this.files = m?.files ?? []; this.index = m?.clips ?? {}; this.sizes = m?.sizes ?? []; this.version = m?.version ?? 'v0';
+        // 아직 녹음이 없는 놀이별 묶음(0바이트)은 받을 것이 없다
+        this.sizes.forEach((n, i) => { if (n === 0) { this.packDone.add(i); this.packs.set(i, Promise.resolve(new ArrayBuffer(0))); } });
       })
       .catch(() => {})
       .then(() => this.checkPacks());
@@ -108,7 +113,13 @@ class VoiceSystem {
       if (await c.match(`./audio/${this.files[i]}`)) this.got.set(i, this.sizes[i] ?? 0); else all = false;
     }
     this.progress();
-    if (all) { this.setPacks({ status: 'ready' }); return; }
+    if (all) {
+      this.setPacks({ status: 'ready' });
+      // 기기에 저장된 묶음을 미리 메모리로 올려 둔다(처음 누를 때 저장소에서 읽느라 늦지 않게). 작은 것부터.
+      const order = this.files.map((_, i) => i).sort((x, y) => (this.sizes[x] ?? 0) - (this.sizes[y] ?? 0));
+      void (async () => { for (const i of order) await this.pack(i).catch(() => {}); })();
+      return;
+    }
     if (this.packState.status === 'downloading') return;
     this.setPacks({ status: 'missing' });
     // 아직 안 받은 녹음이 있으면 곧바로 받기 시작(시작 화면에 진행이 보인다)
@@ -126,7 +137,7 @@ class VoiceSystem {
     }
     this.setPacks({ status: 'downloading' });
     this.progress();
-    const order = this.files.map((_, i) => i).sort((a, b) => (this.sizes[a] ?? 0) - (this.sizes[b] ?? 0));
+    const order = this.files.map((_, i) => i).filter(i => (this.sizes[i] ?? 1) > 0).sort((a, b) => (this.sizes[a] ?? 0) - (this.sizes[b] ?? 0));
     try {
       for (const i of order) await this.pack(i);
       // 옛 녹음 버전의 캐시 정리
@@ -204,54 +215,104 @@ class VoiceSystem {
   onSpeaking(fn: Listener) { this.listeners.add(fn); return () => { this.listeners.delete(fn); }; }
   private setSpeaking(v: boolean) { if (v === this.speaking) return; this.speaking = v; this.listeners.forEach(f => f(v)); }
 
+  /** 지금 소리와 대기 중인 소리를 모두 멈춘다(짧게 줄여 끄므로 '툭' 끊기는 소리가 나지 않는다). */
   stop() {
     this.gen++;
-    try { this.src?.stop(); } catch { /* 이미 끝남 */ }
-    this.src = null;
-    try { this.synth?.cancel(); } catch { /* 무시 */ }
+    this.tail = Promise.resolve();
+    this.fadeOut();
+    try { if (this.synth && (this.synth.speaking || this.synth.pending)) this.synth.cancel(); } catch { /* 무시 */ }
+    this.current = null;
     this.setSpeaking(false);
   }
-
-  /** 한 문장 말하기. 기본은 이전 음성을 끊고 말한다. */
-  say(text: string, o: SayOpts = {}): Promise<void> {
-    if (!o.queue) this.stop();
-    const my = this.gen;
-    if (!this.enabled || !text) return Promise.resolve();
-    const key = norm(text);
-    const buf = this.useFiles ? this.buffer(key) : null;
-    if (!buf) return this.tts(text, my, o).finally(() => { if (my === this.gen) this.setSpeaking(false); });
-    // 묶음이 아직 안 왔으면 조금만 기다리고, 그래도 없으면 이 문장은 iPad 음성으로(늦게 와서 엉뚱한 때 나오지 않게)
-    const inMemory = this.packDone.has(this.index[key][0]);
-    const got = inMemory ? buf : Promise.race([buf, wait(PACK_WAIT_MS)]);
-    return got.then(b => (b ? this.playFile(Promise.resolve(b), my) : this.tts(text, my, o)), () => this.tts(text, my, o))
-      .finally(() => { if (my === this.gen) this.setSpeaking(false); });
+  private fadeOut() {
+    const a = audio(), s = this.src, g = this.srcGain;
+    this.src = null; this.srcGain = null;
+    if (!s) return;
+    try {
+      const t = a ? a.ctx.currentTime : 0;
+      if (g && a) { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0.0001, t + 0.06); }
+      s.stop(a ? t + 0.07 : 0);
+    } catch { /* 이미 끝남 */ }
   }
 
-  /** 여러 문장을 차례로 */
-  async seq(list: string[], gap = 180) {
+  /**
+   * 한 문장 말하기.
+   * - 기본: 아이가 누른 것에 대한 소리 → 지금 소리를 끊고 바로 말한다(가장 최근 터치가 이김).
+   *   같은 문장을 0.6초 안에 다시 부르면(두 번 눌림·이벤트 중복) 새로 시작하지 않는다.
+   * - after: 화면이 스스로 하는 말(안내·칭찬) → 지금 말이 끝난 뒤 이어서 말한다(끊지 않음).
+   *   그 사이 아이가 무언가를 누르면 기다리던 말은 취소된다.
+   * - queue: 예전 이름(after와 같음)
+   */
+  say(text: string, o: SayOpts = {}): Promise<void> {
+    if (!this.enabled || !text) return Promise.resolve();
+    const key = norm(text);
+    if (o.after || o.queue) {
+      const my = this.gen;
+      const run = this.tail.then(() => (my === this.gen ? this.play(text, key, my, o) : undefined));
+      this.tail = run.catch(() => undefined);
+      return run;
+    }
+    const cur = this.current;
+    if (cur && cur.key === key && performance.now() - cur.at < 600) return cur.done;
     this.stop();
     const my = this.gen;
-    for (const t of list) {
+    const done = this.play(text, key, my, o);
+    this.tail = done.catch(() => undefined);
+    return done;
+  }
+
+  /** 여러 문장을 차례로(기본은 지금 소리를 끊고 시작, after면 지금 말이 끝난 뒤) */
+  async seq(list: string[], gap = 180, o: { after?: boolean } = {}) {
+    const items = list.filter(Boolean);
+    if (!items.length) return;
+    if (!o.after) this.stop();
+    const my = this.gen;
+    for (let i = 0; i < items.length; i++) {
       if (my !== this.gen) return;
-      await this.say(t, { queue: true });
+      await this.say(items[i], { after: true });
       if (my !== this.gen) return;
-      await new Promise(r => setTimeout(r, gap));
+      if (i < items.length - 1) await new Promise(r => setTimeout(r, gap));
     }
   }
 
-  private async playFile(p: Promise<AudioBuffer>, my: number) {
+  /** 한 문장 재생(녹음 → 없으면 iPad 음성). 끝나면 풀린다. */
+  private play(text: string, key: string, my: number, o: SayOpts): Promise<void> {
+    if (my !== this.gen) return Promise.resolve();
+    const done = (async () => {
+      const buf = this.useFiles ? this.buffer(key) : null;
+      if (buf) {
+        // 묶음이 아직 안 왔으면 조금만 기다리고, 그래도 없으면 이 문장은 iPad 음성으로(늦게 와서 엉뚱한 때 나오지 않게)
+        const inMemory = this.packDone.has(this.index[key][0]);
+        const b = await (inMemory ? buf : Promise.race([buf, wait(PACK_WAIT_MS)])).catch(() => null);
+        if (my !== this.gen) return;
+        if (b) { await this.playBuffer(b, my); return; }
+      }
+      await this.tts(text, my, o);
+    })().finally(() => { if (my === this.gen) { this.setSpeaking(false); if (this.current?.done === done) this.current = null; } });
+    this.current = { key, at: performance.now(), done };
+    return done;
+  }
+
+  private async playBuffer(buf: AudioBuffer, my: number) {
     const a = audio();
     if (!a) throw new Error('no audio');
-    const buf = await p;
+    // iOS는 다른 소리(iPad 음성, 전화, 백그라운드) 뒤에 오디오가 멈춰 있을 수 있다: 깨운 뒤 재생
+    if (a.ctx.state !== 'running') { try { await Promise.race([a.ctx.resume(), wait(400)]); } catch { /* 무시 */ } }
     if (my !== this.gen) return;
     await new Promise<void>(res => {
-      const s = a.ctx.createBufferSource();
-      s.buffer = buf!;
-      s.connect(a.out);
-      s.onended = () => res();
-      this.src = s; this.lastSource = 'file';
+      const s = a.ctx.createBufferSource(), g = a.ctx.createGain();
+      s.buffer = buf;
+      const t = a.ctx.currentTime;
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(1, t + 0.012);
+      s.connect(g); g.connect(a.out);
+      let ended = false;
+      const fin = () => { if (!ended) { ended = true; clearTimeout(guard); res(); } };
+      s.onended = fin;
+      // onended가 오지 않는 경우(오디오가 멈춰 있음)에도 다음 말로 넘어가게
+      const guard = setTimeout(fin, buf.duration * 1000 + 800);
+      this.src = s; this.srcGain = g; this.lastSource = 'file';
       this.setSpeaking(true);
-      s.start();
+      s.start(t);
     });
   }
 

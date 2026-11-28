@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync, unlin
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { WORD_DATA } from '../src/content/wordData';
-import { allLines } from '../src/audio/lines';
+import { allLines, norm } from '../src/audio/lines';
 
 const SRC = 'audio', OUT = 'public/audio';
 mkdirSync(OUT, { recursive: true });
@@ -19,15 +19,20 @@ if (!existsSync(join(SRC, 'manifest.json'))) {
 }
 const manifest: Record<string, string> = JSON.parse(readFileSync(join(SRC, 'manifest.json'), 'utf8'));
 // 종류 → 묶음(나머지·옛 문장은 안내 묶음)
-const GROUP: Record<string, string> = { 낱말: 'words', 뜻: 'talk', 수수께끼: 'talk', 음절: 'syllables', 문장: 'sentences', 덩어리: 'sentences' };
-const FILES = ['guide', 'words', 'talk', 'syllables', 'sentences'];
-const kindOf = new Map(allLines(WORD_DATA).map(l => [l.text, l.kind]));
+// 5.1차: 낱말이 들어간 대사는 놀이별 묶음(그 놀이를 할 때만 필요)
+const GROUP: Record<string, string> = { 낱말: 'words', 뜻: 'talk', 수수께끼: 'talk', 음절: 'syllables', 문장: 'sentences', 덩어리: 'sentences',
+  '퍼즐 대사': 'puzzle', '짝 대사': 'match', '색칠 대사': 'color', '끝말 대사': 'chain' };
+const FILES = ['guide', 'words', 'talk', 'syllables', 'sentences', 'puzzle', 'match', 'color', 'chain'];
+const kindOf = new Map(allLines(WORD_DATA).map(l => [norm(l.text), l.kind]));
+let dropped = 0;
 const clips: Record<string, [number, number, number]> = {};
 const parts: Buffer[][] = FILES.map(() => []);
 const offs = FILES.map(() => 0);
 const seen = new Map<string, [number, number, number]>();
 for (const [text, file] of Object.entries(manifest)) {
-  const f = FILES.indexOf(GROUP[kindOf.get(text) ?? ''] ?? 'guide');
+  // 지금 앱이 쓰지 않는 옛 대사(다듬기 전 문장 등)는 묶음에 넣지 않는다
+  if (!kindOf.has(norm(text))) { dropped++; continue; }
+  const f = FILES.indexOf(GROUP[kindOf.get(norm(text)) ?? ''] ?? 'guide');
   const key = `${f}:${file}`;
   if (!seen.has(key)) {
     const b = readFileSync(join(SRC, file));
@@ -43,4 +48,4 @@ const version = createHash('sha1').update(Buffer.concat(bufs)).digest('hex').sli
 writeFileSync(join(OUT, 'pack.json'), JSON.stringify({ version, files: names, sizes: bufs.map(b => b.length), clips }));
 if (existsSync(join(OUT, 'pack.mp3'))) unlinkSync(join(OUT, 'pack.mp3'));   // 4.5차까지의 한 덩어리 묶음
 if (existsSync(join(SRC, 'voice.json'))) copyFileSync(join(SRC, 'voice.json'), join(OUT, 'voice.json'));
-console.log(`음성 묶음: ${Object.keys(clips).length}문장 → ` + names.map((n, i) => `${n} ${(offs[i] / 1024 / 1024).toFixed(2)}MB`).join(', '));
+console.log(`음성 묶음: ${Object.keys(clips).length}문장(쓰지 않는 옛 녹음 ${dropped}개 제외) → ` + names.map((n, i) => `${n} ${(offs[i] / 1024 / 1024).toFixed(2)}MB`).join(', '));

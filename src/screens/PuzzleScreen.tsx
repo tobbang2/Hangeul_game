@@ -78,7 +78,7 @@ export function PuzzleScreen({ step, fastHints, paused, onResult, onHome, mem }:
     Sfx.hint();
     if (level === 1) {
       flashMood('think', 2600);
-      void Voice.seq(L.puzzleWhere(r.word.text), 120);
+      void Voice.seq(L.puzzleIntro(r.word.text), 120);
     } else if (level === 2) {
       flashMood('think', 4000);
       for (const s of r.slots) {
@@ -155,8 +155,8 @@ export function PuzzleScreen({ step, fastHints, paused, onResult, onHome, mem }:
     stats.current = { start: performance.now(), wrong: 0, listens: 0, firstPick: undefined, wrongRow: 0 };
     setPlaced({}); setPos({}); setHot(null); setDragId(null); setSettled(new Set()); setShake(null); setWave(false); setReward(false); holdMood('idle');
     setRound(r);
-    Voice.preload([...L.puzzleIntro(word.text), ...L.puzzleWhere(word.text), word.meaning, L.hereThis, L.together, L.otherPlace, ...L.cheers, ...r.tiles.map(t => t.syllable)]);
-    void Voice.seq(L.puzzleIntro(word.text), 120).then(() => { if (!doneRef.current) hints.start(); });
+    Voice.preload([...L.puzzleIntro(word.text), word.meaning, L.hereThis, L.together, L.otherPlace, ...L.cheers, ...r.tiles.map(t => t.syllable)]);
+    void Voice.seq(L.puzzleIntro(word.text), 120, { after: true }).then(() => { if (!doneRef.current) hints.start(); });
   }, [step, deck, hints, holdMood]);
 
   useEffect(() => { const t = setTimeout(newRound, 700); /* 방 이름을 말한 뒤 첫 판 */ return () => clearTimeout(t); // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -266,7 +266,7 @@ export function PuzzleScreen({ step, fastHints, paused, onResult, onHome, mem }:
       Sfx.softNo();
       setShake(cand[0].i); setTimeout(() => setShake(null), 450);
       flashMood('surprise', 900);
-      if (stats.current.wrongRow >= 2) { stats.current.wrongRow = 0; setTimeout(() => void Voice.say(L.otherPlace), 350); }
+      if (stats.current.wrongRow >= 2) { stats.current.wrongRow = 0; void Voice.say(L.otherPlace, { after: true }); }
       el.classList.add('back'); el.style.transform = '';
       return;
     }
@@ -287,7 +287,7 @@ export function PuzzleScreen({ step, fastHints, paused, onResult, onHome, mem }:
   const hearWord = () => {
     if (!round) return;
     stats.current.listens++; hints.touch();
-    Sfx.pop(); void Voice.say(round.word.text);
+    void Voice.say(round.word.text);
   };
   const tapDog = () => {
     if (!round) return;

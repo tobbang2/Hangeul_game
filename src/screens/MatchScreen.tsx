@@ -130,7 +130,7 @@ export function MatchScreen({ step, fastHints, paused, onResult, onHome, mem }: 
     setRound(r);
     const intro = r.mode === 'riddle' ? L.matchIntroRiddle : L.matchIntro;
     Voice.preload([intro, L.matchTapWords, L.together, L.matchRetry, ...L.cheers, ...r.words.flatMap(w => [...L.matchFind(w.text), L.riddle(w)]), L.riddleOpen]);
-    void Voice.say(intro).then(() => { if (!finished.current) hints.start(); });
+    void Voice.say(intro, { after: true }).then(() => { if (!finished.current) hints.start(); });
   }, [step, deck, hints, hold]);
   useEffect(() => { const t = setTimeout(newRound, 700); return () => clearTimeout(t); // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -170,7 +170,7 @@ export function MatchScreen({ step, fastHints, paused, onResult, onHome, mem }: 
       doneRef.current = nd; setDone(nd);
       setLines(ls => [...ls, lineFor(leftId, 'ok', `${leftId}-ok`)]);
       stats.current.wrongRow = 0;
-      Sfx.dingdong(); void Voice.say(r.words.find(w => w.id === leftId)!.text);
+      Sfx.ok(); void Voice.say(r.words.find(w => w.id === leftId)!.text);
       hints.progress();
       if (nd.size === r.words.length) finish(r);
       else flash('happy', 1200);
@@ -182,7 +182,7 @@ export function MatchScreen({ step, fastHints, paused, onResult, onHome, mem }: 
       setWrong([k('L', leftId), k('R', rightId)]); setTimeout(() => setWrong([]), 480);
       Sfx.softNo(); flash('surprise', 900);
       hints.touch();
-      if (stats.current.wrongRow >= 2) { stats.current.wrongRow = 0; setTimeout(() => void Voice.say(L.matchRetry), 400); }
+      if (stats.current.wrongRow >= 2) { stats.current.wrongRow = 0; void Voice.say(L.matchRetry, { after: true }); }
     }
   }
 

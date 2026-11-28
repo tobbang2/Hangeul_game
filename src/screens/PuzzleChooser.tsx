@@ -6,7 +6,7 @@ import { L } from '../audio/lines';
 import './sentence.css';
 
 export function PuzzleChooser({ onPick, onHome }: { onPick: (m: 'word' | 'sentence') => void; onHome: () => void }) {
-  useEffect(() => { const t = setTimeout(() => void Voice.say(L.puzzleChoose), 350); return () => clearTimeout(t); }, []);
+  useEffect(() => { const t = setTimeout(() => void Voice.say(L.puzzleChoose, { after: true }), 350); return () => clearTimeout(t); }, []);
   const pick = (m: 'word' | 'sentence') => {
     Sfx.pop();
     void Voice.say(m === 'word' ? L.chooseWord : L.chooseSentence);

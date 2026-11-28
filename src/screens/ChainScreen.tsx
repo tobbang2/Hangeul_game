@@ -71,7 +71,7 @@ export function ChainScreen({ step, fastHints, paused, onResult, onHome, mem }: 
   /** 이 단계 안내: "사과! 끝소리는… 과! 이 소리로 시작하는 말을 찾아볼까?" */
   const prompt = (r: ChainRound<WordEntry>, i: number, withWord = true) => {
     const st = r.stages[i];
-    return withWord ? [...L.chainTail(r.words[i].text, st.target), L.chainFind] : [st.target, L.chainFind];
+    return withWord ? [L.chainLead(r.words[i].text, st.target), L.chainFind(st.target)] : [L.chainFind(st.target)];
   };
 
   /* ---------- 판 시작 ---------- */
@@ -83,11 +83,11 @@ export function ChainScreen({ step, fastHints, paused, onResult, onHome, mem }: 
     stats.current = { start: performance.now(), wrong: 0, wrongRow: 0, listens: 0, firstPick: undefined, stageWrong: 0, clean: 0, byHint: false };
     roundRef.current = r; idxRef.current = 0;
     setRound(r); setIdx(0); setLanded(null); setSel(null); setGuide(null); setPulse(null); setReward(false);
-    Voice.preload([L.chainIntro, L.chainFind, ...L.chainTail('', '').slice(1, 2), L.chainStartsWith('', '')[2], L.chainDone, L.together,
-      ...r.words.map(w => w.text), ...r.stages.flatMap(x => [x.target, ...x.options.map(o => o.text), ...x.options.map(spokenFirst)])]);
+    Voice.preload([L.chainIntro, L.chainDone, L.together, ...r.words.map(w => w.text),
+      ...r.stages.flatMap((x, i) => [L.chainLead(r.words[i].text, x.target), L.chainFind(x.target), ...x.options.map(o => o.text), ...x.options.map(o => L.chainStartsWith(o.text, spokenFirst(o)))])]);
     const intro = [...(firstRound.current ? [L.chainIntro] : []), ...prompt(r, 0)];
     firstRound.current = false;
-    setTimeout(() => { if (roundRef.current === r) void Voice.seq(intro, 260).then(() => { if (roundRef.current === r && !doneRef.current) hints.start(); }); }, 450);
+    setTimeout(() => { if (roundRef.current === r) void Voice.seq(intro, 260, { after: true }).then(() => { if (roundRef.current === r && !doneRef.current) hints.start(); }); }, 450);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [graph, pool, step]);
   useEffect(() => { const t = setTimeout(newRound, 0); return () => clearTimeout(t); }, [newRound]);
@@ -150,7 +150,7 @@ export function ChainScreen({ step, fastHints, paused, onResult, onHome, mem }: 
       if (stats.current.stageWrong === 0 && !byHint) stats.current.clean++;
       stats.current.stageWrong = 0; stats.current.wrongRow = 0;
       busy.current = true; setLanded(id); setSel(null); setGuide(null);
-      Sfx.dingdong(); flashMood('happy', 1400); hints.progress();
+      Sfx.ok(); flashMood('happy', 1400); hints.progress();
       const last = i === r.stages.length - 1;
       void Voice.say(w.text).then(() => {
         if (roundRef.current !== r) return;
@@ -171,7 +171,7 @@ export function ChainScreen({ step, fastHints, paused, onResult, onHome, mem }: 
     setShake(id); setTimeout(() => setShake(null), 450); setSel(null);
     // "치과, 치, 소리로 시작하네!" 다음에 두 번 연달아 틀리면 찾을 소리를 다시 들려준다
     const say = L.chainStartsWith(w.text, spokenFirst(w));
-    void Voice.seq(stats.current.wrongRow >= 2 ? [...say, ...prompt(r, i, false)] : say, 200);
+    void Voice.seq(stats.current.wrongRow >= 2 ? [say, ...prompt(r, i, false)] : [say], 200);
     if (stats.current.wrongRow >= 2) stats.current.wrongRow = 0;
   };
 
@@ -198,7 +198,7 @@ export function ChainScreen({ step, fastHints, paused, onResult, onHome, mem }: 
     if (!a) return;
     if (!a.moved) {
       // 누르기: 소리 듣고 고르기
-      stats.current.listens++; Sfx.pop(); void Voice.say(w.text);
+      stats.current.listens++; void Voice.say(w.text);
       setSel(prev => (prev === w.id ? null : w.id));
       return;
     }
@@ -212,10 +212,11 @@ export function ChainScreen({ step, fastHints, paused, onResult, onHome, mem }: 
   };
   const tapCurrent = () => {
     const r = roundRef.current; if (!r || busy.current) return;
-    stats.current.listens++; hints.touch(); Sfx.pop();
-    void Voice.seq(L.chainTail(r.words[idxRef.current].text, r.stages[idxRef.current]?.target ?? ''), 200);
+    stats.current.listens++; hints.touch();
+    const st = r.stages[idxRef.current];
+    void Voice.say(st ? L.chainLead(r.words[idxRef.current].text, st.target) : r.words[idxRef.current].text);
   };
-  const tapTrail = (w: WordEntry) => { Sfx.pop(); hints.touch(); void Voice.say(w.text); };
+  const tapTrail = (w: WordEntry) => { hints.touch(); void Voice.say(w.text); };
   const tapDog = () => {
     const r = roundRef.current; if (!r) return;
     Sfx.woof(); flashMood('happy', 1200); stats.current.listens++; hints.touch();

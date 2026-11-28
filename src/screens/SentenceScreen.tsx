@@ -63,7 +63,7 @@ export function SentenceScreen({ step, fastHints, paused, onResult, onHome, mem 
     Voice.preload([sentence.text, ...r.tray.map(b => b.text), L.sentIntro, L.sentOdd, L.sentListen]);
     const intro = firstRound.current ? [L.sentIntro, sentence.text] : [sentence.text];
     firstRound.current = false;
-    setTimeout(() => { if (roundRef.current === r) void Voice.seq(intro, 300).then(() => { if (roundRef.current === r && !doneRef.current) hints.start(); }); }, 450);
+    setTimeout(() => { if (roundRef.current === r) void Voice.seq(intro, 300, { after: true }).then(() => { if (roundRef.current === r && !doneRef.current) hints.start(); }); }, 450);
   // hints는 아래에서 만든다(같은 렌더)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [deck, step]);
@@ -140,8 +140,8 @@ export function SentenceScreen({ step, fastHints, paused, onResult, onHome, mem 
     stats.current.wrong++; stats.current.wrongRow++;
     Sfx.softNo(); flashMood('surprise', 900);
     setShake(key); setTimeout(() => setShake(null), 450);
-    if (b.distractor && !stats.current.oddSaid) { stats.current.oddSaid = true; setTimeout(() => void Voice.say(L.sentOdd), 300); }
-    else if (stats.current.wrongRow >= 2) { stats.current.wrongRow = 0; setTimeout(() => void Voice.seq([L.sentListen, r.sentence.text], 300), 300); }
+    if (b.distractor && !stats.current.oddSaid) { stats.current.oddSaid = true; void Voice.say(L.sentOdd, { after: true }); }
+    else if (stats.current.wrongRow >= 2) { stats.current.wrongRow = 0; void Voice.seq([L.sentListen, r.sentence.text], 300, { after: true }); }
     return false;
   };
 
@@ -167,7 +167,7 @@ export function SentenceScreen({ step, fastHints, paused, onResult, onHome, mem 
     if (!a) return;
     if (!a.moved) {
       // 누르기: 소리 듣고 고르기
-      stats.current.listens++; Sfx.pop(); void Voice.say(b.text);
+      stats.current.listens++; void Voice.say(b.text);
       setSel(prev => (prev === b.key ? null : b.key));
       return;
     }
@@ -183,7 +183,7 @@ export function SentenceScreen({ step, fastHints, paused, onResult, onHome, mem 
   };
   const hearSentence = () => {
     if (!round) return;
-    stats.current.listens++; hints.touch(); Sfx.pop(); void Voice.say(round.sentence.text);
+    stats.current.listens++; hints.touch(); void Voice.say(round.sentence.text);
   };
   const tapDog = () => {
     if (!round) return;

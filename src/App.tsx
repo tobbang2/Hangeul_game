@@ -87,7 +87,7 @@ export default function App() {
   const goHome = () => {
     setResume(null); setPuzzleSub(null); setScreen('home');
     if (reminderDue) { session.current.reminded = true; setTimeout(() => void Voice.say(L.restAsk), 350); }
-    else setTimeout(() => void Voice.say(L.homeBack), 250);
+    else setTimeout(() => void Voice.say(L.homeBack, { after: true }), 250);
   };
   const game = { fastHints: data.settings.fastHints, paused: parent, onResult, onHome: goHome };
 
