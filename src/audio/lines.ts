@@ -140,3 +140,16 @@ export function allLines(words: WordData[]): { kind: string; text: string }[] {
 }
 
 export const norm = (t: string) => t.replace(/\s+/g, ' ').trim();
+
+/** 녹음 묶음(말투·엔진을 함께 정하는 단위): 종류 16가지 → 5묶음. 녹음 도우미·견본 비교가 같이 쓴다. */
+export const PROFILES = ['글자', '낱말', '문장 퍼즐', '설명', '대사'] as const;
+export type Profile = typeof PROFILES[number];
+export function profileOf(l: { kind: string; text: string }): Profile {
+  if (l.kind === '음절') return '글자';
+  if (l.kind === '낱말') return '낱말';
+  // 색칠 종류 안의 색 이름·도구 이름·아이 이름은 낱말처럼 읽는다
+  if (l.kind === '색칠' && (L.colors.includes(l.text) || L.toolNames.includes(l.text) || l.text === NAME)) return '낱말';
+  if (l.kind === '문장' || l.kind === '덩어리') return '문장 퍼즐';
+  if (l.kind === '뜻' || l.kind === '수수께끼') return '설명';
+  return '대사';
+}

@@ -14,6 +14,7 @@
     "audio:voices": "tsx scripts/gen-audio.ts --voices",
     "audio:sample": "tsx scripts/gen-audio.ts --sample",
     "voice-helper": "tsx scripts/build-voice-helper.ts",
+    "voice-demo": "tsx scripts/build-voice-demo.ts",
     "audio:pack": "tsx scripts/pack-audio.ts",
     "audio:check": "tsx scripts/check-audio.ts",
     "validate": "tsx scripts/validate-content.ts"
