@@ -1,5 +1,6 @@
 /* 연아의 한글 놀이집 서비스 워커(5차). 빌드 때 scripts/vite-pwa.ts가 아래 VERSION·FILES 자리를 채운다.
- * - 설치: 앱 파일·글꼴·음성 묶음 전부를 기기에 저장(약 26MB) → 이후 인터넷 없이 동작
+ * - 설치: 앱 파일·글꼴을 기기에 저장. 녹음 묶음(약 26MB)은 앱이 시작 화면에서 진행 상황을 보여 주며
+ *   'hangul-voice-<녹음 버전>' 캐시에 따로 받는다(5.1차). 그 캐시는 여기서 지우지 않는다.
  * - 새 버전: 뒤에서 내려받아 "대기"만 한다. 놀이 중에는 절대 바꾸지 않고,
  *   앱이 시작 화면에 있을 때 또는 보호자 화면의 "지금 적용"에서 SKIP_WAITING을 보내야 바뀐다.
  * - 놀이 데이터(IndexedDB)는 건드리지 않는다. 캐시는 앱 파일만 담는다.
@@ -51,6 +52,9 @@ self.addEventListener('fetch', e => {
     // ignoreVary: 서버가 'Vary: Origin'을 붙이면 모듈 스크립트(요청에 Origin 있음)가 저장한 것과 안 맞아 오프라인에서 못 찾는다(5차 시험에서 확인)
     const hit = await c.match(req, { ignoreSearch: true, ignoreVary: true });
     if (hit) return hit;
+    // 녹음 묶음 등 앱이 따로 저장한 파일(다른 캐시)
+    const other = await caches.match(req, { ignoreSearch: true, ignoreVary: true });
+    if (other) return other;
     try { return await fetch(req); } catch { return new Response('', { status: 504 }); }
   })());
 });

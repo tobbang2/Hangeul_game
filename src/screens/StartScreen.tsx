@@ -1,4 +1,5 @@
 import { Dog } from '../character/Dog';
+import { VoicePackStatus } from '../ui/VoicePackStatus';
 import './start.css';
 
 const TITLE = '연아의 한글 놀이집';
@@ -20,6 +21,7 @@ export function StartScreen({ onStart }: { onStart: () => void }) {
           놀이 시작
         </button>
         <p className="start-note">소리를 켜 주세요</p>
+        <VoicePackStatus />
       </div>
     </section>
   );

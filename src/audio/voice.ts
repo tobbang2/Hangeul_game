@@ -5,6 +5,19 @@ import { norm } from './lines';
 
 type Listener = (speaking: boolean) => void;
 
+/** 녹음 묶음 받기 상태(5.1차: 시작 화면에 보여 준다) */
+export interface PackState {
+  status: 'none' | 'checking' | 'missing' | 'downloading' | 'ready' | 'error';
+  loaded: number;    // 받은 바이트(저장돼 있던 것 포함)
+  total: number;     // 전체 바이트
+  clips: number;     // 녹음 문장 수
+  version: string;
+}
+const VOICE_CACHE = 'hangul-voice-';
+/** 묶음이 아직 없을 때 이만큼 기다려도 안 오면 그 문장만 iPad 음성으로(아이가 기다리지 않게) */
+const PACK_WAIT_MS = 1200;
+const wait = (ms: number) => new Promise<null>(r => setTimeout(() => r(null), ms));
+
 interface SayOpts { queue?: boolean; rate?: number }
 
 const KOREAN_SCORE = (v: SpeechSynthesisVoice) => {
@@ -31,8 +44,15 @@ class VoiceSystem {
   voice: SpeechSynthesisVoice | null = null;
   private synth: SpeechSynthesis | null = typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null;
   private files: string[] = [];
+  private sizes: number[] = [];
   private index: Record<string, [number, number, number]> = {};   // 문장 → [묶음 번호, 시작, 길이]
   private packs = new Map<number, Promise<ArrayBuffer>>();
+  private packDone = new Set<number>();          // 메모리에 다 올라온 묶음
+  private got = new Map<number, number>();       // 묶음별 받은 바이트(진행 표시)
+  private version = '';
+  private packListeners = new Set<(s: PackState) => void>();
+  packState: PackState = { status: 'checking', loaded: 0, total: 0, clips: 0, version: '' };
+  private manifest: Promise<void> = Promise.resolve();
   /** 해석한 소리(최근 것만 기억: iPad 메모리 보호. 전부 해석하면 1GB가 넘는다) */
   private buffers = new Map<string, Promise<AudioBuffer>>();
   static MAX_BUFFERS = 150;
@@ -40,6 +60,8 @@ class VoiceSystem {
   private src: AudioBufferSourceNode | null = null;
   private listeners = new Set<Listener>();
   private speaking = false;
+  /** 마지막으로 낸 소리의 출처(시험·보호자 확인용) */
+  lastSource: 'file' | 'tts' | null = null;
 
   private inited = false;
   init() {
@@ -52,7 +74,97 @@ class VoiceSystem {
       const poll = () => { if (this.pickVoice() || ++tries > 20) return; setTimeout(poll, 250); };
       poll();
     }
-    fetch('./audio/pack.json').then(r => (r.ok ? r.json() : {})).then((m: { files?: string[]; clips?: Record<string, [number, number, number]> }) => { this.files = m?.files ?? []; this.index = m?.clips ?? {}; }).catch(() => {});
+    this.manifest = fetch('./audio/pack.json').then(r => (r.ok ? r.json() : {}))
+      .then((m: { version?: string; files?: string[]; sizes?: number[]; clips?: Record<string, [number, number, number]> }) => {
+        this.files = m?.files ?? []; this.index = m?.clips ?? {}; this.sizes = m?.sizes ?? []; this.version = m?.version ?? 'v0';
+      })
+      .catch(() => {})
+      .then(() => this.checkPacks());
+  }
+
+  /* ---------- 녹음 묶음 받기(5.1차) ---------- */
+  onPacks(fn: (s: PackState) => void) { this.packListeners.add(fn); fn(this.packState); return () => { this.packListeners.delete(fn); }; }
+  private setPacks(p: Partial<PackState>) {
+    this.packState = { ...this.packState, ...p };
+    this.packListeners.forEach(f => f(this.packState));
+  }
+  private progress() {
+    const total = this.sizes.reduce((a, b) => a + b, 0);
+    const loaded = this.files.reduce((a, _, i) => a + (this.packDone.has(i) ? this.sizes[i] ?? 0 : Math.min(this.got.get(i) ?? 0, this.sizes[i] ?? 0)), 0);
+    this.setPacks({ loaded, total, clips: Object.keys(this.index).length, version: this.version });
+  }
+  private cacheName() { return VOICE_CACHE + this.version; }
+  private async cache(): Promise<Cache | null> {
+    try { return typeof caches === 'undefined' ? null : await caches.open(this.cacheName()); } catch { return null; }
+  }
+  /** 기기에 이미 받아 둔 묶음이 다 있는가 */
+  async checkPacks() {
+    if (!this.files.length) { this.setPacks({ status: 'none' }); return; }
+    this.setPacks({ status: 'checking' });
+    const c = await this.cache();
+    let all = !!c;
+    if (c) for (let i = 0; i < this.files.length; i++) {
+      if (this.packDone.has(i)) continue;
+      if (await c.match(`./audio/${this.files[i]}`)) this.got.set(i, this.sizes[i] ?? 0); else all = false;
+    }
+    this.progress();
+    if (all) { this.setPacks({ status: 'ready' }); return; }
+    if (this.packState.status === 'downloading') return;
+    this.setPacks({ status: 'missing' });
+    // 아직 안 받은 녹음이 있으면 곧바로 받기 시작(시작 화면에 진행이 보인다)
+    if (this.autoDownload) void this.downloadPacks();
+  }
+  /** 시험·특수 환경에서 자동 받기를 끌 수 있게 */
+  autoDownload = true;
+  /** 녹음 묶음을 모두 받아 기기에 저장하고 바로 쓸 수 있게 올린다(작은 것부터). */
+  async downloadPacks(force = false) {
+    await this.manifest;
+    if (!this.files.length || this.packState.status === 'downloading') return;
+    if (force) {
+      try { for (const k of await caches.keys()) if (k.startsWith(VOICE_CACHE)) await caches.delete(k); } catch { /* 무시 */ }
+      this.packs.clear(); this.packDone.clear(); this.got.clear(); this.buffers.clear();
+    }
+    this.setPacks({ status: 'downloading' });
+    this.progress();
+    const order = this.files.map((_, i) => i).sort((a, b) => (this.sizes[a] ?? 0) - (this.sizes[b] ?? 0));
+    try {
+      for (const i of order) await this.pack(i);
+      // 옛 녹음 버전의 캐시 정리
+      try { for (const k of await caches.keys()) if (k.startsWith(VOICE_CACHE) && k !== this.cacheName()) await caches.delete(k); } catch { /* 무시 */ }
+      this.progress();
+      this.setPacks({ status: 'ready' });
+    } catch {
+      this.progress();
+      this.setPacks({ status: 'error' });
+    }
+  }
+  /** 묶음 하나: 메모리 → 기기 저장소 → 인터넷 순. 인터넷에서 받으면 진행을 알리고 저장해 둔다. */
+  private pack(i: number): Promise<ArrayBuffer> {
+    let p = this.packs.get(i);
+    if (p) return p;
+    p = (async () => {
+      const url = `./audio/${this.files[i]}`;
+      const c = await this.cache();
+      const hit = await c?.match(url);
+      if (hit) return hit.arrayBuffer();
+      const r = await fetch(url, { cache: 'no-cache' });
+      if (!r.ok || !r.body) throw new Error('pack');
+      const reader = r.body.getReader(), chunks: Uint8Array[] = [];
+      let n = 0, last = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value); n += value.length; this.got.set(i, n);
+        if (n - last > 256 * 1024) { last = n; this.progress(); }
+      }
+      const out = new Uint8Array(n);
+      let o = 0; for (const ch of chunks) { out.set(ch, o); o += ch.length; }
+      try { await c?.put(url, new Response(out, { headers: { 'Content-Type': 'audio/mpeg' } })); } catch { /* 저장 공간 부족: 이번에는 메모리로만 */ }
+      return out.buffer;
+    })();
+    p.then(() => { this.packDone.add(i); this.got.set(i, this.sizes[i] ?? 0); this.progress(); }, () => { this.packs.delete(i); });
+    this.packs.set(i, p);
+    return p;
   }
 
   koreanVoices(): SpeechSynthesisVoice[] {
@@ -76,13 +188,7 @@ class VoiceSystem {
     let p = this.buffers.get(key);
     if (p) { this.buffers.delete(key); this.buffers.set(key, p); return p; }   // 최근에 쓴 것으로 옮김
     const [f, off, len] = at;
-    let pack = this.packs.get(f);
-    if (!pack) {
-      pack = fetch(`./audio/${this.files[f]}`).then(r => { if (!r.ok) throw new Error('pack'); return r.arrayBuffer(); });
-      pack.catch(() => this.packs.delete(f));
-      this.packs.set(f, pack);
-    }
-    p = pack.then(buf => a.ctx.decodeAudioData(buf.slice(off, off + len)));
+    p = this.pack(f).then(buf => a.ctx.decodeAudioData(buf.slice(off, off + len)));
     p.catch(() => this.buffers.delete(key));
     this.buffers.set(key, p);
     while (this.buffers.size > VoiceSystem.MAX_BUFFERS) this.buffers.delete(this.buffers.keys().next().value!);
@@ -111,8 +217,13 @@ class VoiceSystem {
     if (!o.queue) this.stop();
     const my = this.gen;
     if (!this.enabled || !text) return Promise.resolve();
-    const buf = this.useFiles ? this.buffer(norm(text)) : null;
-    return (buf ? this.playFile(buf, my).catch(() => this.tts(text, my, o)) : this.tts(text, my, o))
+    const key = norm(text);
+    const buf = this.useFiles ? this.buffer(key) : null;
+    if (!buf) return this.tts(text, my, o).finally(() => { if (my === this.gen) this.setSpeaking(false); });
+    // 묶음이 아직 안 왔으면 조금만 기다리고, 그래도 없으면 이 문장은 iPad 음성으로(늦게 와서 엉뚱한 때 나오지 않게)
+    const inMemory = this.packDone.has(this.index[key][0]);
+    const got = inMemory ? buf : Promise.race([buf, wait(PACK_WAIT_MS)]);
+    return got.then(b => (b ? this.playFile(Promise.resolve(b), my) : this.tts(text, my, o)), () => this.tts(text, my, o))
       .finally(() => { if (my === this.gen) this.setSpeaking(false); });
   }
 
@@ -138,7 +249,7 @@ class VoiceSystem {
       s.buffer = buf!;
       s.connect(a.out);
       s.onended = () => res();
-      this.src = s;
+      this.src = s; this.lastSource = 'file';
       this.setSpeaking(true);
       s.start();
     });
@@ -160,6 +271,7 @@ class VoiceSystem {
           if (this.voice) u.voice = this.voice;
           u.rate = o.rate ?? this.rate; u.pitch = this.pitch; u.volume = 1;
           u.onstart = () => { if (my === this.gen) this.setSpeaking(true); };
+          this.lastSource = 'tts';
           u.onend = fin; u.onerror = fin;
           synth.speak(u);
           if (synth.paused) synth.resume();
@@ -172,3 +284,5 @@ class VoiceSystem {
 }
 
 export const Voice = new VoiceSystem();
+// 브라우저 시험에서 상태를 읽을 수 있게(앱 동작에는 영향 없음)
+if (typeof window !== 'undefined') (window as unknown as { __voice?: VoiceSystem }).__voice = Voice;

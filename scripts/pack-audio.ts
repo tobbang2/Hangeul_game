@@ -1,10 +1,12 @@
 // 녹음 원본(audio/*.mp3 + manifest.json)을 앱용 묶음 파일 몇 개로 합친다(5차: 종류별로 나눔).
 //   public/audio/pack-<이름>.mp3 : mp3를 이어 붙인 것
-//   public/audio/pack.json        : { files: [파일 이름…], clips: { 문장: [파일 번호, 시작 위치, 길이] } }
+//   public/audio/pack.json        : { version, files: [파일 이름…], sizes: [바이트…], clips: { 문장: [파일 번호, 시작 위치, 길이] } }
+//   version은 묶음 내용의 해시: 녹음이 바뀌면 앱이 녹음을 새로 받는다(시작 화면에 진행 표시).
 // 묶음을 나누는 까닭: 처음 소리를 내려고 24MB를 다 받지 않게(안내 묶음은 작아서 곧바로 준비된다).
 // 파일 수천 개 대신 몇 개만 받으면 되고, 오프라인 저장(PWA)도 단순하다.
 import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
+import { createHash } from 'node:crypto';
 import { WORD_DATA } from '../src/content/wordData';
 import { allLines } from '../src/audio/lines';
 
@@ -36,7 +38,9 @@ for (const [text, file] of Object.entries(manifest)) {
 }
 const names = FILES.map(n => `pack-${n}.mp3`);
 FILES.forEach((_, i) => writeFileSync(join(OUT, names[i]), Buffer.concat(parts[i])));
-writeFileSync(join(OUT, 'pack.json'), JSON.stringify({ files: names, clips }));
+const bufs = parts.map(p => Buffer.concat(p));
+const version = createHash('sha1').update(Buffer.concat(bufs)).digest('hex').slice(0, 10);
+writeFileSync(join(OUT, 'pack.json'), JSON.stringify({ version, files: names, sizes: bufs.map(b => b.length), clips }));
 if (existsSync(join(OUT, 'pack.mp3'))) unlinkSync(join(OUT, 'pack.mp3'));   // 4.5차까지의 한 덩어리 묶음
 if (existsSync(join(SRC, 'voice.json'))) copyFileSync(join(SRC, 'voice.json'), join(OUT, 'voice.json'));
 console.log(`음성 묶음: ${Object.keys(clips).length}문장 → ` + names.map((n, i) => `${n} ${(offs[i] / 1024 / 1024).toFixed(2)}MB`).join(', '));

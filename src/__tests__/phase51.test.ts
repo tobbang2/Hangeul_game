@@ -117,3 +117,17 @@ describe('음성 목록·보호자 화면', () => {
     expect(roundsThisWeek(d, now).chain).toBe(1);
   });
 });
+
+describe('녹음 묶음 따로 받기(5.1차)', () => {
+  it('서비스 워커 미리 받기 목록에서 녹음 묶음만 뺀다', async () => {
+    const { precacheList } = await import('../../scripts/vite-pwa');
+    expect(precacheList(['index.html', 'sw.js', 'audio/pack.json', 'audio/pack-talk.mp3', 'audio/pack-guide.mp3', 'audio/voice.json', 'assets/a.js']))
+      .toEqual(['index.html', 'audio/pack.json', 'audio/voice.json', 'assets/a.js']);
+  });
+  it('서비스 워커는 녹음 캐시(hangul-voice-)를 지우지 않고, 다른 캐시에서도 찾아 준다', async () => {
+    const sw = (await import('../../scripts/sw-template.js?raw')).default as string;
+    expect(sw).toContain("k.startsWith('hangul-play-')");
+    expect(sw).not.toContain("startsWith('hangul-voice-')");
+    expect(sw).toContain('caches.match(req');
+  });
+});
