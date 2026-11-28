@@ -3,10 +3,12 @@
 import type { WordData } from '../content/wordData';
 import { syllables, similarSyllables, hasBatchim } from '../content/hangul';
 import { KS2350 } from '../content/ks2350';
+import { SENTENCES, ROLE_Q } from '../content/sentences';
 import { BASIC } from '../engines/puzzle/round';
 import { COLOR_NAMES, TOOL_NAMES } from '../content/colors';
 
-export const NAME = '연아';
+import { NAME } from '../content/name';
+export { NAME };
 
 /** 받침에 따라 은/는 */
 export const topic = (w: string) => (hasBatchim(Array.from(w).pop() ?? '') ? '은' : '는');
@@ -26,6 +28,15 @@ export const L = {
   puzzleIntro: (w: string) => [w, '글자 자석을 붙여 볼까?'],
   puzzleWhere: (w: string) => [w, '어디에 붙일까?'],
   hereThis: '여기에 붙여 볼까?',
+  // 문장 퍼즐(4.5차)
+  puzzleChoose: '낱말 퍼즐 할까, 문장 퍼즐 할까?',
+  chooseWord: '낱말 퍼즐!',
+  chooseSentence: '문장 퍼즐!',
+  sentIntro: '잘 듣고, 말한 순서대로 붙여 볼까?',
+  sentListen: '다시 들어 볼까?',
+  sentOdd: '이 덩어리는 이 문장에 안 어울려!',
+  sentAnyOrder: '이렇게도 말할 수 있어!',
+  sentStart: '처음엔 누가 나올까?',
   together: '같이 해 볼까?',
   otherPlace: '음, 다른 자리일까?',
 
@@ -87,6 +98,10 @@ export function allLines(words: WordData[]): { kind: string; text: string }[] {
     add('수수께끼', L.riddle(w));
   }
   puzzleSyllables(words).forEach(s => add('음절', s));
+  // 문장 퍼즐: 문장은 통째로 녹음(자연스러운 억양), 블록은 눌렀을 때 들려줄 덩어리 소리
+  [L.puzzleChoose, L.chooseWord, L.chooseSentence, L.sentIntro, L.sentListen, L.sentOdd, L.sentAnyOrder, L.sentStart, ...Object.values(ROLE_Q)].forEach(t => add('문장 안내', t));
+  SENTENCES.forEach(x => add('문장', x.text));
+  SENTENCES.flatMap(x => x.blocks).forEach(b => add('덩어리', b.text));
   const seen = new Set<string>();
   return list.filter(x => { const k = norm(x.text); if (seen.has(k)) return false; seen.add(k); return true; });
 }

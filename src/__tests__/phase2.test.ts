@@ -50,7 +50,7 @@ describe('저장 마이그레이션 v1 → v3', () => {
     const v2 = migrate(v1, () => 2);
     expect(v2.schema).toBe(3);
     expect(v2.settings.voiceRate).toBe(0.8);
-    expect(v2.settings.difficulty).toEqual({ puzzle: 2, match: 'auto' });
+    expect(v2.settings.difficulty).toEqual({ puzzle: 2, match: 'auto', sentence: 'auto' });
     expect(v2.games.puzzle.step).toBe(2);
     expect(v2.games.puzzle.history[0]).toMatchObject({ game: 'puzzle', items: ['girin'], size: 2 });
     expect(v2.games.match.step).toBe(1);

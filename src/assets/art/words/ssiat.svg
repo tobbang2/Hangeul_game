@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <defs></defs>
+  <g id="ground"></g>
+  <g id="body" stroke="#3B2A4F" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"><path d="M30 210 C 50 180 90 172 120 172 C 150 172 190 180 210 210 Z" fill="#C68A5A" /><ellipse cx="70" cy="110" rx="16" ry="24" fill="#E8B887" transform="rotate(-20 70 110)"/><ellipse cx="120" cy="90" rx="16" ry="24" fill="#E8B887" transform="rotate(10 120 90)"/><ellipse cx="168" cy="116" rx="16" ry="24" fill="#E8B887" transform="rotate(30 168 116)"/><path d="M120 66 v -16 M108 56 l -6 -8 M132 56 l 6 -8" fill="none" stroke-width="4" opacity=".4"/></g>
+  <g id="shade"><ellipse cx="64" cy="100" rx="4" ry="8" fill="#fff" opacity=".6"/><ellipse cx="114" cy="80" rx="4" ry="8" fill="#fff" opacity=".6"/><ellipse cx="162" cy="106" rx="4" ry="8" fill="#fff" opacity=".6"/></g>
+  <g id="detail" stroke="#3B2A4F" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M66 96 Q 70 110 66 124" fill="none" stroke-width="3" opacity=".4"/><path d="M116 76 Q 120 90 116 104" fill="none" stroke-width="3" opacity=".4"/><path d="M164 102 Q 168 116 164 130" fill="none" stroke-width="3" opacity=".4"/></g>
+</svg>

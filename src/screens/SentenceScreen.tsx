@@ -1,0 +1,255 @@
+// 문장 퍼즐(4.5차): 문장을 듣고 덩어리(조사가 붙은 낱말 블록)를 말한 순서대로 빈칸에 붙인다.
+// 블록에는 그림과 글자가 함께 있어 아직 글자를 못 읽어도 할 수 있고, 위 단계에서는 그림을 빼서 글자에 기대게 한다.
+// 조작: 블록을 끌어 빈칸에 놓거나, 블록을 눌러(소리 듣기 + 고르기) 빈칸을 누른다.
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { GameBar } from '../ui/GameBar';
+import { Reward } from '../reward/Reward';
+import { Voice } from '../audio/voice';
+import { Sfx } from '../audio/sfx';
+import { L } from '../audio/lines';
+import { useDogMood } from '../character/useDogMood';
+import { HintScheduler, DEFAULT_HINTS, FAST_HINTS } from '../engines/hints';
+import { createPicker, type Memory } from '../engines/schedule';
+import { SENT_STEPS } from '../engines/sentence/difficulty';
+import { createSentenceRound, sentencePool, canPlace, isCanonical, nextMove, type SentenceRound, type TrayBlock } from '../engines/sentence/round';
+import { ROLE_Q, type Sentence, wordById } from '../content/sentences';
+import { WORDS, artOf, type WordEntry } from '../content/words';
+import type { RoundResult } from '../engines/adaptive';
+import './sentence.css';
+
+interface Props { step: number; fastHints: boolean; paused: boolean; onResult: (r: RoundResult) => void; onHome: () => void; mem: Memory }
+
+const ROLE_COLOR: Record<string, string> = { S: '#D0EBFF', O: '#FFE8CC', P: '#D3F9D8', A: '#D3F9D8', T: '#E5DBFF', V: '#FFDEEB' };
+const BLOCK_COLORS = ['#FFF3BF', '#E7F5FF', '#FFE3EC', '#EBFBEE', '#F3F0FF', '#FFF4E6'];
+const Speaker = () => (
+  <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 12 H10 L17 6 V26 L10 20 H5 Z" fill="currentColor" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" /><path d="M21 11 Q25 16 21 21 M24.5 8 Q31 16 24.5 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" /></svg>
+);
+
+export function SentenceScreen({ step, fastHints, paused, onResult, onHome, mem }: Props) {
+  const memRef = useRef(mem);
+  useEffect(() => { memRef.current = mem; }, [mem]);
+  const deck = useMemo(() => createPicker<Sentence>(() => memRef.current), []);
+  const [round, setRound] = useState<SentenceRound | null>(null);
+  const [placed, setPlaced] = useState<(string | undefined)[]>([]);
+  const [sel, setSel] = useState<string | null>(null);
+  const [drag, setDrag] = useState<{ key: string; dx: number; dy: number } | null>(null);
+  const [hot, setHot] = useState<number | null>(null);
+  const [shake, setShake] = useState<string | null>(null);
+  const [pulse, setPulse] = useState<number | null>(null);
+  const [guide, setGuide] = useState<{ slot: number; key: string } | null>(null);
+  const [wave, setWave] = useState(false);
+  const [reward, setReward] = useState<string[] | null>(null);
+  const roundRef = useRef<SentenceRound | null>(null);
+  const placedRef = useRef<(string | undefined)[]>([]);
+  useEffect(() => { roundRef.current = round; placedRef.current = placed; }, [round, placed]);
+  const slotEls = useRef<(HTMLDivElement | null)[]>([]);
+  const active = useRef<{ key: string; x0: number; y0: number; moved: boolean; rects: DOMRect[] } | null>(null);
+  const stats = useRef({ start: 0, wrong: 0, listens: 0, firstPick: undefined as boolean | undefined, wrongRow: 0, oddSaid: false });
+  const doneRef = useRef(false), firstRound = useRef(true), hintToken = useRef(0);
+  const { mood, flash: flashMood } = useDogMood();
+  const s = SENT_STEPS[Math.min(step, SENT_STEPS.length - 1)];
+
+  const hints = useMemo(() => new HintScheduler(DEFAULT_HINTS, () => {}), []);
+
+  /* ---------- 판 시작 ---------- */
+  const newRound = useCallback(() => {
+    const st = SENT_STEPS[Math.min(step, SENT_STEPS.length - 1)];
+    const sentence = deck.take(sentencePool(st));
+    const r = createSentenceRound(sentence, st);
+    doneRef.current = false; hintToken.current++;
+    stats.current = { start: performance.now(), wrong: 0, listens: 1, firstPick: undefined, wrongRow: 0, oddSaid: false };
+    roundRef.current = r; placedRef.current = Array(sentence.size).fill(undefined);
+    setRound(r); setPlaced(Array(sentence.size).fill(undefined)); setSel(null); setGuide(null); setPulse(null); setWave(false); setReward(null);
+    Voice.preload([sentence.text, ...r.tray.map(b => b.text), L.sentIntro, L.sentOdd, L.sentListen]);
+    const intro = firstRound.current ? [L.sentIntro, sentence.text] : [sentence.text];
+    firstRound.current = false;
+    setTimeout(() => { if (roundRef.current === r) void Voice.seq(intro, 300).then(() => { if (roundRef.current === r && !doneRef.current) hints.start(); }); }, 450);
+  // hints는 아래에서 만든다(같은 렌더)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [deck, step]);
+  useEffect(() => { const t = setTimeout(newRound, 0); return () => clearTimeout(t); }, [newRound]);
+
+  /* ---------- 힌트 ---------- */
+  const runHint = useCallback(async (level: number) => {
+    const r = roundRef.current; if (!r || doneRef.current) return;
+    const my = ++hintToken.current;
+    Sfx.hint();
+    if (level === 1) { flashMood('think', 2600); void Voice.say(r.sentence.text); }
+    else if (level === 2) {
+      // 덩어리마다 끊어서 천천히, 빈칸을 차례로 반짝
+      flashMood('think', 5000);
+      for (let i = 0; i < r.orders[0].length; i++) {
+        if (my !== hintToken.current) break;
+        setPulse(i);
+        const b = r.tray.find(t => t.key === r.orders[0][i])!;
+        await Voice.say(b.text, { queue: i > 0, rate: 0.8 });
+        await new Promise(res => setTimeout(res, 280));
+      }
+      if (my === hintToken.current) setPulse(null);
+    } else if (level === 3) {
+      const m = nextMove(r, placedRef.current); if (!m) return;
+      const b = r.tray.find(t => t.key === m.key)!;
+      setGuide(m); flashMood('wave', 3000);
+      void Voice.seq(r.step.freeOrder ? [b.text, L.hereThis] : [ROLE_Q[b.role], b.text], 200);
+    } else if (level === 4) {
+      const m = nextMove(r, placedRef.current); if (!m) return;
+      flashMood('happy', 2000);
+      await Voice.say(L.together);
+      if (my !== hintToken.current || doneRef.current) return;
+      put(m.key, m.slot, true);
+    }
+  // put은 아래(같은 렌더)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [flashMood]);
+  useEffect(() => { hints.onHint = l => { void runHint(l); }; }, [hints, runHint]);
+  useEffect(() => { hints.setTimes(fastHints ? FAST_HINTS : DEFAULT_HINTS); }, [fastHints, hints]);
+  useEffect(() => { if (paused || reward) hints.pause(); else if (round && !doneRef.current) hints.resume(); }, [paused, reward, round, hints]);
+  useEffect(() => () => hints.stop(), [hints]);
+
+  /* ---------- 놓기 ---------- */
+  const finish = (r: SentenceRound, final: string[]) => {
+    doneRef.current = true; hints.stop(); setWave(true); setGuide(null); setSel(null);
+    Sfx.dingdong(); flashMood('cheer', 3000);
+    const canon = isCanonical(r, final);
+    const spoken = final.map(k => r.tray.find(b => b.key === k)!.text).join(' ') + '.';
+    onResult({
+      game: 'sentence', items: [r.sentence.id], size: r.sentence.size, step: r.step.step,
+      timeMs: performance.now() - stats.current.start, wrongDrops: stats.current.wrong, hintLevel: hints.maxLevel,
+      listens: stats.current.listens, firstPickCorrect: stats.current.firstPick ?? true, at: Date.now(),
+    });
+    setTimeout(() => setReward(canon ? [r.sentence.text] : [spoken, L.sentAnyOrder, r.sentence.text]), 900);
+  };
+
+  const put = (key: string, slot: number, byHint = false) => {
+    const r = roundRef.current; if (!r || doneRef.current) return false;
+    const cur = placedRef.current;
+    if (cur[slot] !== undefined) return false;
+    const b = r.tray.find(t => t.key === key)!;
+    const first = stats.current.firstPick === undefined;
+    if (canPlace(r, cur, slot, key)) {
+      if (first && !byHint) stats.current.firstPick = true;
+      const next = [...cur]; next[slot] = key;
+      placedRef.current = next; setPlaced(next);
+      Sfx.snap(); stats.current.wrongRow = 0; setGuide(null); setSel(null);
+      hintToken.current++; setPulse(null); hints.progress();
+      void Voice.say(b.text);
+      if (next.every(k => k !== undefined)) finish(r, next as string[]);
+      return true;
+    }
+    if (first) stats.current.firstPick = false;
+    stats.current.wrong++; stats.current.wrongRow++;
+    Sfx.softNo(); flashMood('surprise', 900);
+    setShake(key); setTimeout(() => setShake(null), 450);
+    if (b.distractor && !stats.current.oddSaid) { stats.current.oddSaid = true; setTimeout(() => void Voice.say(L.sentOdd), 300); }
+    else if (stats.current.wrongRow >= 2) { stats.current.wrongRow = 0; setTimeout(() => void Voice.seq([L.sentListen, r.sentence.text], 300), 300); }
+    return false;
+  };
+
+  /* ---------- 끌기·누르기 ---------- */
+  const slotAt = (x: number, y: number, rects: DOMRect[]) => rects.findIndex(rc => rc && x > rc.left - 20 && x < rc.right + 20 && y > rc.top - 30 && y < rc.bottom + 30);
+  const onDown = (e: React.PointerEvent, b: TrayBlock) => {
+    if (doneRef.current) return;
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    active.current = { key: b.key, x0: e.clientX, y0: e.clientY, moved: false, rects: slotEls.current.map(el => el?.getBoundingClientRect() as DOMRect) };
+    hints.touch();
+  };
+  const onMove = (e: React.PointerEvent) => {
+    const a = active.current; if (!a) return;
+    const dx = e.clientX - a.x0, dy = e.clientY - a.y0;
+    if (!a.moved && Math.hypot(dx, dy) < 10) return;
+    a.moved = true; setDrag({ key: a.key, dx, dy });
+    const i = slotAt(e.clientX, e.clientY, a.rects);
+    setHot(i >= 0 && placedRef.current[i] === undefined ? i : null);
+  };
+  const onUp = (e: React.PointerEvent, b: TrayBlock) => {
+    const a = active.current; active.current = null;
+    setDrag(null); setHot(null);
+    if (!a) return;
+    if (!a.moved) {
+      // 누르기: 소리 듣고 고르기
+      stats.current.listens++; Sfx.pop(); void Voice.say(b.text);
+      setSel(prev => (prev === b.key ? null : b.key));
+      return;
+    }
+    const i = slotAt(e.clientX, e.clientY, a.rects);
+    if (i >= 0) put(b.key, i);
+  };
+  const tapSlot = (i: number) => {
+    hints.touch();
+    const k = placedRef.current[i];
+    if (k) { const b = roundRef.current!.tray.find(t => t.key === k)!; stats.current.listens++; void Voice.say(b.text); return; }
+    if (sel) put(sel, i);
+    else if (!s.freeOrder && roundRef.current) { const role = roundRef.current.tray.find(t => t.key === roundRef.current!.orders[0][i])!.role; void Voice.say(ROLE_Q[role]); }
+  };
+  const hearSentence = () => {
+    if (!round) return;
+    stats.current.listens++; hints.touch(); Sfx.pop(); void Voice.say(round.sentence.text);
+  };
+  const tapDog = () => {
+    if (!round) return;
+    Sfx.woof(); flashMood('happy', 1200); stats.current.listens++; hints.touch();
+    if (!doneRef.current) void Voice.say(round.sentence.text);
+  };
+
+  if (!round) return <section className="screen play sentence" />;
+  const used = new Set(placed.filter(Boolean));
+  const canonRoles = round.orders[0].map(k => round.tray.find(b => b.key === k)!.role);
+  const n = round.sentence.size, total = round.tray.length;
+  const cols = Math.max(n, total);
+
+  const blockView = (b: TrayBlock, inSlot: boolean) => {
+    const w = wordById(b.wordId);
+    const art = artOf(b.wordId);
+    const color = s.colorHint ? ROLE_COLOR[b.role] : BLOCK_COLORS[round.tray.indexOf(b) % BLOCK_COLORS.length];
+    const d = drag?.key === b.key ? drag : null;
+    return (
+      <div key={b.key}
+        className={`sblock${inSlot ? ' placed' : ''}${s.pictures ? '' : ' textonly'}${d ? ' drag' : ''}${sel === b.key ? ' sel' : ''}${shake === b.key ? ' shake' : ''}${guide?.key === b.key && !inSlot ? ' nudge' : ''}`}
+        style={{ '--c': color, transform: d ? `translate(${d.dx}px, ${d.dy}px)` : undefined } as React.CSSProperties}
+        onPointerDown={inSlot ? undefined : e => onDown(e, b)}
+        onPointerMove={inSlot ? undefined : onMove}
+        onPointerUp={inSlot ? undefined : e => onUp(e, b)}
+        onPointerCancel={inSlot ? undefined : () => { active.current = null; setDrag(null); setHot(null); }}
+        aria-label={b.text}>
+        {s.pictures && art && <img src={art} alt="" draggable={false} />}
+        {!s.pictures && <span className="sb-speak"><Speaker /></span>}
+        <span className="sb-text">{b.text}</span>
+        {w && !art && <span className="sb-text small">{w.text}</span>}
+      </div>
+    );
+  };
+
+  return (
+    <section className="screen play sentence">
+      <GameBar mood={mood} onDogTap={tapDog} onHome={() => { Sfx.pop(); hints.stop(); Voice.stop(); onHome(); }} onSkip={() => { Sfx.pop(); hints.stop(); newRound(); }} />
+      <div className="sstage" style={{ '--cols': cols } as React.CSSProperties}>
+        <button type="button" className="scard toy" onClick={hearSentence} aria-label="문장 듣기">
+          {s.pictures && <span className="scard-pics">{round.orders[0].map(k => {
+            const b = round.tray.find(t => t.key === k)!;
+            return <img key={k} src={artOf(b.wordId)} alt="" draggable={false} />;
+          })}</span>}
+          <span className="scard-speak"><Speaker /></span>
+        </button>
+        <div className={`sslots${wave ? ' wave' : ''}`}>
+          {Array.from({ length: n }, (_, i) => {
+            const k = placed[i];
+            const role = canonRoles[i];
+            return (
+              <div key={i} ref={el => { slotEls.current[i] = el; }} onClick={() => tapSlot(i)}
+                className={`sslot${hot === i ? ' hot' : ''}${pulse === i ? ' pulse' : ''}${guide?.slot === i ? ' guide' : ''}${k ? ' filled' : ''}`}
+                style={s.colorHint ? { '--rc': ROLE_COLOR[role] } as React.CSSProperties : undefined}>
+                {!k && !s.freeOrder && <span className="sq">{ROLE_Q[role]}</span>}
+                {k && blockView(round.tray.find(b => b.key === k)!, true)}
+              </div>
+            );
+          })}
+        </div>
+        <div className="stray">
+          {round.tray.filter(b => !used.has(b.key)).map(b => blockView(b, false))}
+        </div>
+      </div>
+      {reward && <Reward words={round.sentence.blocks.map(b => ({ ...(WORDS.find(w => w.id === b.wordId) ?? wordById(b.wordId)!), id: b.wordId + b.role, text: b.text, art: artOf(b.wordId) }) as WordEntry)}
+        say={reward} onNext={() => newRound()} onHome={() => { Voice.stop(); onHome(); }} />}
+    </section>
+  );
+}

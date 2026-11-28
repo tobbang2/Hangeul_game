@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <defs><clipPath id="clip"><path d="M62 120 L 178 120 L 160 214 L 80 214 Z"  /></clipPath></defs>
+  <g id="ground"><ellipse cx="120" cy="222" rx="66" ry="7" fill="#3B2A4F" opacity="0.12"/></g>
+  <g id="body" stroke="#3B2A4F" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"><g class="tube"><path d="M120 120 V 60" fill="none" stroke="#3B2A4F" stroke-width="18"/><path d="M120 120 V 60" fill="none" stroke="#40C057" stroke-width="6"/></g><path d="M120 92 C 92 90 80 70 84 56 C 104 58 118 72 120 92 Z" fill="#69DB7C" /><path d="M120 80 C 148 78 160 58 156 44 C 136 46 122 60 120 80 Z" fill="#69DB7C" /><path d="M120.0 26.0 Q 131.0 22.9 133.9 34.0 Q 142.0 42.0 133.9 50.0 Q 131.0 61.1 120.0 58.0 Q 109.0 61.1 106.1 50.0 Q 98.0 42.0 106.1 34.0 Q 109.0 22.9 120.0 26.0 Z" fill="#FF8FB8" /><path d="M62 120 L 178 120 L 160 214 L 80 214 Z" fill="#E8875A" /><rect x="54" y="110" width="132" height="22" rx="6" fill="#F4A27A" /></g>
+  <g id="shade"><g clip-path="url(#clip)"><circle cx="200" cy="200" r="90" fill="#3B2A4F" opacity="0.12"/></g></g>
+  <g id="detail" stroke="#3B2A4F" stroke-linecap="round" stroke-linejoin="round" fill="none"><circle cx="120" cy="42" r="5" fill="#FFE066" stroke="none"/></g>
+</svg>

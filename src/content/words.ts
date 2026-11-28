@@ -10,5 +10,7 @@ const ART: Record<string, string> = Object.fromEntries(
 export interface WordEntry extends WordData { art: string }
 export const WORDS: WordEntry[] = WORD_DATA.map(w => ({ ...w, art: ART[w.id] ?? '' }));
 export const artIds = () => Object.keys(ART);
+/** id로 그림 찾기(문장 주인공 yeona처럼 낱말 목록 밖의 그림도) */
+export const artOf = (id: string) => ART[id] ?? '';
 export { wordInfo } from './wordData';
 export type { Category, AssetStatus } from './wordData';

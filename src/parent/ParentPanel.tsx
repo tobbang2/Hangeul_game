@@ -1,8 +1,10 @@
 // 보호자 패널(시험판): 게임별 난이도·기록, 음성, 힌트 속도. 아이에게는 보이지 않는다.
 import { useState } from 'react';
-import type { SaveData, Settings, DifficultyMode, GameId } from '../storage/store';
+import type { SaveData, Settings, DifficultyMode, GameId, PuzzleMode } from '../storage/store';
 import { STEPS } from '../engines/puzzle/difficulty';
 import { MATCH_STEPS } from '../engines/match/difficulty';
+import { SENT_STEPS } from '../engines/sentence/difficulty';
+import { SENTENCES } from '../content/sentences';
 import { WORDS } from '../content/words';
 import { Voice } from '../audio/voice';
 import { L, puzzleWords } from '../audio/lines';
@@ -10,10 +12,10 @@ import { ArtPanel } from './ArtPanel';
 import { boxCounts, SCHEDULE } from '../engines/schedule';
 import './parent.css';
 
-const LABELS: Record<GameId, string[]> = { puzzle: STEPS.map(s => s.label), match: MATCH_STEPS.map(s => s.label) };
-const GAME_NAME: Record<GameId, string> = { puzzle: '자석 퍼즐', match: '짝 맞추기' };
+const LABELS: Record<GameId, string[]> = { puzzle: STEPS.map(s => s.label), match: MATCH_STEPS.map(s => s.label), sentence: SENT_STEPS.map(s => s.label) };
+const GAME_NAME: Record<GameId, string> = { puzzle: '낱말 퍼즐', match: '짝 맞추기', sentence: '문장 퍼즐' };
 const RULE_NOTE = '자동: 3판 연속 순조로우면 한 칸 올리고, 최근 3판 중 2판을 어려워하면 한 칸 내립니다. 올린 직후 첫 판에서 크게 어려워하면 바로 되돌립니다. 바뀐 난이도는 다음 판부터 적용됩니다.';
-const nameOf = (id: string) => WORDS.find(w => w.id === id)?.text ?? id;
+const nameOf = (id: string) => WORDS.find(w => w.id === id)?.text ?? SENTENCES.find(x => x.id === id)?.text ?? id;
 const sec = (ms: number) => `${Math.round(ms / 1000)}초`;
 const HINT_NAMES = ['없음', '다시 듣기', '하나씩 듣기', '알려 주기', '함께 하기'];
 
@@ -68,15 +70,16 @@ const BOX_NAMES = ['아직 안 나옴', '배우는 중', '익숙해지는 중', 
 /** 낱말 익힘 현황(간격 반복 상자). 상자 2~4는 "익숙해지는 중"으로 묶어 보여 준다. */
 function WordSection({ g, data }: { g: GameId; data: SaveData }) {
   const mem = data.words[g];
-  const total = g === 'puzzle' ? puzzleWords(WORDS).length : WORDS.filter(w => w.games.match).length;
+  const total = g === 'puzzle' ? puzzleWords(WORDS).length : g === 'sentence' ? SENTENCES.length : WORDS.filter(w => w.games.match).length;
+  const unit = g === 'sentence' ? '문장' : '낱말';
   const c = boxCounts(mem, total);
   const rows = [[BOX_NAMES[0], c[0]], [BOX_NAMES[1], c[1]], [BOX_NAMES[2], c[2] + c[3] + c[4]], [BOX_NAMES[5], c[5]]] as const;
   const learning = Object.entries(mem).filter(([, m]) => m.box === 1).sort((a, b) => b[1].last - a[1].last).slice(0, 12).map(([id]) => nameOf(id));
   return (
     <>
-      <h4>낱말 익힘</h4>
+      <h4>{unit} 익힘</h4>
       <div className="p-boxes">{rows.map(([n, v]) => <div key={n}><b>{v}</b><span>{n}</span></div>)}</div>
-      {learning.length > 0 && <p className="p-note">다시 연습하는 낱말: {learning.join(', ')}</p>}
+      {learning.length > 0 && <p className="p-note">다시 연습하는 {unit}: {learning.join(', ')}</p>}
       <p className="p-note">순조롭게 풀면 다음 출제 간격이 10분 → 1일 → 3일 → 7일 → 21일로 늘고, 어려워하면 10분 뒤 다시 나와요. 새 낱말은 약 {Math.round(SCHEDULE.newRatio * 100)}% 비율로 섞고, 배우는 중인 낱말이 {SCHEDULE.maxLearning}개를 넘으면 잠시 멈춰요.</p>
     </>
   );
@@ -93,15 +96,24 @@ export function ParentPanel({ data, onSettings, onReset, onClose, sylOf, onImpor
     <div className="panel-wrap" role="dialog" aria-label="보호자 설정">
       <div className="panel scrollable">
         <header className="panel-head">
-          <h2>보호자 설정 <small>4차 시험판</small></h2>
+          <h2>보호자 설정 <small>4.5차 시험판</small></h2>
           <button type="button" className="p-btn primary" onClick={onClose}>닫기</button>
         </header>
 
         <div className="seg tabs">
-          {(['puzzle', 'match'] as GameId[]).map(g => <button type="button" key={g} className={tab === g ? 'on' : ''} onClick={() => setTab(g)}>{GAME_NAME[g]}</button>)}
+          {(['puzzle', 'sentence', 'match'] as GameId[]).map(g => <button type="button" key={g} className={tab === g ? 'on' : ''} onClick={() => setTab(g)}>{GAME_NAME[g]}</button>)}
           <button type="button" className={tab === 'art' ? 'on' : ''} onClick={() => setTab('art')}>작품·저장·백업</button>
         </div>
         {tab === 'art' ? <ArtPanel data={data} sylOf={sylOf} onImported={onImported} /> : <GameSection g={tab} data={data} onSettings={onSettings} />}
+
+        <section>
+          <h3>자석 퍼즐 입구</h3>
+          <div className="seg">
+            {([['choose', '아이가 고르기'], ['word', '낱말 퍼즐만'], ['sentence', '문장 퍼즐만']] as [PuzzleMode, string][]).map(([m, n]) =>
+              <button type="button" key={m} className={s.puzzleMode === m ? 'on' : ''} onClick={() => onSettings({ puzzleMode: m })}>{n}</button>)}
+          </div>
+          <p className="p-note">'아이가 고르기'면 자석 퍼즐 방에 들어갈 때 낱말·문장 카드 두 장이 나옵니다. 게임 중 화면에는 아무것도 더하지 않습니다.</p>
+        </section>
 
         <section>
           <h3>음성</h3>

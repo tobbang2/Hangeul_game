@@ -7,6 +7,9 @@ import { soundChanges } from './hangul';
 import { KS2350 } from './ks2350';
 import { STEPS } from '../engines/puzzle/difficulty';
 import { MATCH_STEPS } from '../engines/match/difficulty';
+import { SENT_STEPS } from '../engines/sentence/difficulty';
+import { sentencePool } from '../engines/sentence/round';
+import { SENTENCES, checkSentence } from './sentences';
 
 export const MIN_POOL = 30;
 export const MAX_SVG_BYTES = 6000;
@@ -45,11 +48,21 @@ export function validateContent(words: WordData[], svgs: Record<string, string>)
     for (const g of ['body', 'detail']) if (!svg.includes(`id="${g}"`)) errors.push(`그림에 #${g} 그룹 없음: ${at}`);
     if (svg.length > MAX_SVG_BYTES) warnings.push(`그림이 큼(${svg.length}B): ${at}`);
   }
-  for (const id of Object.keys(svgs)) if (!ids.has(id)) warnings.push(`쓰이지 않는 그림: ${id}.svg`);
+  // 문장 퍼즐: 뜻 검사(동사의 틀), 중복, 블록 그림
+  const sids = new Set<string>();
+  for (const s of SENTENCES) {
+    if (sids.has(s.id)) errors.push(`문장 중복: ${s.text}`);
+    sids.add(s.id);
+    checkSentence(s).forEach(e => errors.push(`문장 '${s.text}': ${e}`));
+    s.blocks.forEach(b => { if (!svgs[b.wordId]) errors.push(`문장 블록 그림 없음: ${b.wordId}`); });
+  }
+  const used = new Set([...ids, ...SENTENCES.flatMap(s => s.blocks.map(b => b.wordId))]);
+  for (const id of Object.keys(svgs)) if (!used.has(id)) warnings.push(`쓰이지 않는 그림: ${id}.svg`);
 
   const pools: PoolRow[] = [
     ...STEPS.map((p, i) => ({ game: '퍼즐', step: p.label, size: puzzlePool(words, i).length })),
     ...MATCH_STEPS.map((s, i) => ({ game: '짝 맞추기', step: s.label, size: matchPool(words, i).length })),
+    ...SENT_STEPS.map(st => ({ game: '문장 퍼즐', step: st.label, size: sentencePool(st).length })),
     { game: '색칠', step: '전체', size: words.filter(w => w.games.coloring).length },
   ];
   pools.forEach(r => { if (r.size < MIN_POOL) errors.push(`출제 풀이 ${MIN_POOL}개 미만: ${r.game} ${r.step} = ${r.size}`); });

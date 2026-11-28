@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <defs></defs>
+  <g id="ground"></g>
+  <g id="body" stroke="#3B2A4F" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"><path d="M10 214 C 80 196 160 196 230 214 Z" fill="#B2F2BB" /><rect x="50.4" y="120" width="19.2" height="48" rx="4" fill="#A86B43" /><path d="M60.0 55.2 Q 80.2 49.3 90.5 66.4 Q 108.8 75.2 103.2 93.6 Q 108.8 112.0 90.5 120.8 Q 80.2 137.9 60.0 132.0 Q 39.8 137.9 29.5 120.8 Q 11.2 112.0 16.8 93.6 Q 11.2 75.2 29.5 66.4 Q 39.8 49.3 60.0 55.2 Z" fill="#69DB7C" /><rect x="176" y="128" width="16" height="40" rx="4" fill="#A86B43" /><path d="M184.0 74.0 Q 200.8 69.0 209.5 83.4 Q 224.7 90.7 220.0 106.0 Q 224.7 121.3 209.5 128.6 Q 200.8 143.0 184.0 138.0 Q 167.2 143.0 158.5 128.6 Q 143.3 121.3 148.0 106.0 Q 143.3 90.7 158.5 83.4 Q 167.2 69.0 184.0 74.0 Z" fill="#8CE99A" /><rect x="94" y="160" width="70" height="12" rx="4" fill="#C68A5A" /><rect x="94" y="140" width="70" height="12" rx="4" fill="#C68A5A" /><path d="M100 172 V 196 M158 172 V 196" fill="none" stroke-width="7"/><path d="M120 214 C 124 200 140 196 150 214" fill="#F4D38A" stroke-width="5"/></g>
+  <g id="shade"></g>
+  <g id="detail" stroke="#3B2A4F" stroke-linecap="round" stroke-linejoin="round" fill="none"></g>
+</svg>

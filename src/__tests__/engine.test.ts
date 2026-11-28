@@ -6,7 +6,7 @@ import { updateAdaptive, type AdaptiveState, type RoundResult } from '../engines
 import { puzzleSmoothTime } from '../engines/puzzle/difficulty';
 import type { WordData } from '../content/wordData';
 
-const W = (text: string): WordData => ({ id: text, text, pos: 'noun', category: 'animal', meaning: '', tier: 'core', pronunciationMatches: true, assetStatus: 'draft', games: { coloring: true, puzzle: true, match: true } });
+const W = (text: string): WordData => ({ id: text, text, pos: 'noun', category: 'animal', meaning: '', tier: 'core', tags: [], pronunciationMatches: true, assetStatus: 'draft', games: { coloring: true, puzzle: true, match: true } });
 let seed = 7; const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 
 describe('한글 분해·조합', () => {

@@ -13,7 +13,7 @@
 
 ## 단계별 승인
 - 로드맵 단계마다 사용자의 iPad 확인과 승인을 받은 뒤 다음 단계로 간다.
-- 전체 6차(`docs/design/01-slice2.md`). 현재: **4차(낱말 205개 + 간격 반복 출제)** 검토 중(`docs/design/03-slice4.md`). 5차(PWA·보호자 화면 정식판)는 승인 후.
+- 전체 6차(`docs/design/01-slice2.md`). 현재: **4.5차(만 5~6세 언어 수준, 낱말 343개, 문장 퍼즐)** 검토 중(`docs/design/04-slice4-5.md`). 5차(PWA·보호자 화면 정식판)는 승인 후.
 
 ## 코드 규칙
 - 게임 규칙·출제·난이도·힌트는 `src/engines/`의 순수 TypeScript(React 비의존, 단위 테스트 대상).
@@ -22,7 +22,10 @@
 - 앱이 말하는 문장은 반드시 `src/audio/lines.ts`에 추가한다(화면 코드에 직접 쓰지 않음). 그래야 녹음 목록에 들어간다.
 - 저장 형식을 바꾸면 schema 버전을 올리고 `migrate()`에 변환을 추가한다(테스트 포함). IndexedDB 구조를 바꾸면 `idb.ts`의 DB_VERSION과 upgrade 단계를 추가한다. 백업 형식은 backup.ts의 FORMAT.
 - 문서·주석은 한국어, 식별자는 영어.
-- 낱말은 `src/content/wordList.ts` 표에 추가하고, 그림은 `src/assets/art/words/<id>.svg`(240×240, #body·#detail 그룹). 추가 후 `npm run validate`와 `npm test`를 통과해야 한다. 그림은 `art-src/` 도우미로 그리고 `art-src/sheet.sh`로 확인 시트를 만들어 직접 본다.
+- 언어 내용(뜻·수수께끼·문장)은 만 5~6세 수준, 글자 해독 과제는 게임 난이도가 따로 맞춘다.
+- 문장은 `src/content/sentenceList.ts`(고정 목록, 통째 녹음). 동사의 틀과 낱말 성질 검사를 통과해야 한다. 자유 조합 문장은 만들지 않는다(보호자 결정).
+- 가족 낱말은 대표 명사만, 아이 이름은 `src/content/name.ts` 한 곳.
+- 낱말은 `src/content/words/*.ts` 표에 추가하고, 그림은 `src/assets/art/words/<id>.svg`(240×240, #body·#detail 그룹). 추가 후 `npm run validate`와 `npm test`를 통과해야 한다. 그림은 `art-src/` 도우미로 그리고 `art-src/sheet.sh`로 확인 시트를 만들어 직접 본다.
 - 성능: A12X 기준. transform/opacity 위주, 큰 backdrop-filter 금지, 전체 화면 캔버스 애니메이션은 시간 제한.
 - 아이 화면은 글자를 읽지 않아도 쓸 수 있어야 한다(아이콘+음성). 화면의 모든 글자는 누르면 소리가 난다.
 - 오답은 부드럽게: 경고음·빨간 강조 없이 작은 소리와 강아지 격려.

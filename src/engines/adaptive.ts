@@ -2,9 +2,9 @@
 // 게임마다 "기대 시간"과 단계 수만 다르게 넘긴다.
 
 export interface RoundResult {
-  game: 'puzzle' | 'match';
-  items: string[];         // 이번 판의 낱말 id
-  size: number;            // 문제 크기(퍼즐: 음절 수, 짝 맞추기: 쌍 수)
+  game: 'puzzle' | 'match' | 'sentence';
+  items: string[];         // 이번 판의 낱말 id(문장 퍼즐: 문장 id)
+  size: number;            // 문제 크기(퍼즐: 음절 수, 짝 맞추기: 쌍 수, 문장: 블록 수)
   step: number;
   timeMs: number;
   wrongDrops: number;      // 잘못 놓음 / 잘못 이음

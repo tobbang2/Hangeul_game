@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <defs></defs>
+  <g id="ground"><ellipse cx="120" cy="222" rx="96" ry="7" fill="#3B2A4F" opacity="0.12"/></g>
+  <g id="body" stroke="#3B2A4F" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"><rect x="40" y="70" width="160" height="144" rx="8" fill="#FFFFFF" /><rect x="96" y="30" width="48" height="48" rx="10" fill="#FFFFFF" /><path d="M112 42 h 16 v 12 h 12 v 16 h -12 v 12 h -16 v -12 h -12 v -16 h 12 Z" fill="#FF6B6B" stroke-width="4"/><rect x="56" y="96" width="24" height="24" rx="4" fill="#D0EBFF" stroke-width="5"/><rect x="92" y="96" width="24" height="24" rx="4" fill="#D0EBFF" stroke-width="5"/><rect x="124" y="96" width="24" height="24" rx="4" fill="#D0EBFF" stroke-width="5"/><rect x="160" y="96" width="24" height="24" rx="4" fill="#D0EBFF" stroke-width="5"/><rect x="56" y="140" width="24" height="24" rx="4" fill="#D0EBFF" stroke-width="5"/><rect x="160" y="140" width="24" height="24" rx="4" fill="#D0EBFF" stroke-width="5"/><rect x="102" y="168" width="36" height="46" rx="6" fill="#74C0FC" stroke-width="6"/></g>
+  <g id="shade"></g>
+  <g id="detail" stroke="#3B2A4F" stroke-linecap="round" stroke-linejoin="round" fill="none"></g>
+</svg>

@@ -14,11 +14,12 @@ const raw = import.meta.glob<string>('../assets/art/words/*.svg', { eager: true,
 const svgs = Object.fromEntries(Object.entries(raw).map(([p, t]) => [p.split('/').pop()!.replace(/\.svg$/, ''), t]));
 
 describe('4차 낱말 데이터', () => {
-  it('약 200개, 생물·사물이 가장 많음', () => {
-    expect(WORD_DATA.length).toBeGreaterThanOrEqual(190);
+  it('약 350개(4.5차), 생물·사물이 가장 많고 동사도 충분', () => {
+    expect(WORD_DATA.length).toBeGreaterThanOrEqual(330);
     const living = WORD_DATA.filter(w => ['animal', 'sea', 'insect', 'plant'].includes(w.category)).length;
     const objects = WORD_DATA.filter(w => ['object', 'food', 'vehicle', 'toy'].includes(w.category)).length;
-    expect(living + objects).toBeGreaterThan(WORD_DATA.length * 0.8);
+    expect(living + objects).toBeGreaterThan(WORD_DATA.length * 0.6);
+    expect(WORD_DATA.filter(w => w.pos === 'verb').length).toBeGreaterThanOrEqual(35);
     expect(WORD_DATA.filter(w => w.scene === 'dog').length).toBeGreaterThanOrEqual(20);   // 행동·감정·성질
   });
   it('검증 통과(그림·ID·글꼴·발음·풀 크기)', () => {
@@ -41,7 +42,7 @@ describe('4차 낱말 데이터', () => {
   });
   it('동음이의어는 ID로 구분', () => {
     const bae = WORD_DATA.filter(w => w.text === '배');
-    expect(bae.map(w => w.id).sort()).toEqual(['bae-boat', 'bae-pear']);
+    expect(bae.map(w => w.id).sort()).toEqual(['bae-belly', 'bae-boat', 'bae-pear']);
     expect(sameText(bae[0], bae[1])).toBe(true);
   });
 });

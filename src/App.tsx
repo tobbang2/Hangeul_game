@@ -3,6 +3,8 @@ import { StartScreen } from './screens/StartScreen';
 import { HomeScreen, type Room } from './screens/HomeScreen';
 import { PuzzleScreen } from './screens/PuzzleScreen';
 import { MatchScreen } from './screens/MatchScreen';
+import { SentenceScreen } from './screens/SentenceScreen';
+import { PuzzleChooser } from './screens/PuzzleChooser';
 import { ColoringScreen } from './screens/ColoringScreen';
 import { GalleryScreen } from './screens/GalleryScreen';
 import { ParentPanel } from './parent/ParentPanel';
@@ -42,7 +44,8 @@ export default function App() {
     if (loaded.current) save(data);   // 불러오기 전 기본값으로 덮어쓰지 않게
   }, [data]);
 
-  const stepOf = (g: 'puzzle' | 'match') => { const m = data.settings.difficulty[g]; return m === 'auto' ? data.games[g].step : m; };
+  const [puzzleSub, setPuzzleSub] = useState<'word' | 'sentence' | null>(null);
+  const stepOf = (g: 'puzzle' | 'match' | 'sentence') => { const m = data.settings.difficulty[g]; return m === 'auto' ? data.games[g].step : m; };
   const onResult = (r: RoundResult) => setData(d => {
     const g = r.game, st = d.games[g];
     const next = d.settings.difficulty[g] === 'auto'
@@ -51,7 +54,7 @@ export default function App() {
     return { ...d, games: { ...d.games, [g]: next }, words: { ...d.words, [g]: recordRound(d.words[g], r) } };
   });
   const onSettings = (s: Partial<Settings>) => setData(d => ({ ...d, settings: { ...d.settings, ...s } }));
-  const goHome = () => { setResume(null); setScreen('home'); setTimeout(() => void Voice.say(L.homeBack), 250); };
+  const goHome = () => { setResume(null); setPuzzleSub(null); setScreen('home'); setTimeout(() => void Voice.say(L.homeBack), 250); };
   const game = { fastHints: data.settings.fastHints, paused: parent, onResult, onHome: goHome };
 
   return (
@@ -61,7 +64,14 @@ export default function App() {
         void Voice.seq([L.greet, L.homeAsk], 250);
       }} />}
       {screen === 'home' && <HomeScreen onEnter={r => setScreen(r)} onOpenParent={() => { Voice.stop(); setParent(true); }} />}
-      {screen === 'puzzle' && <PuzzleScreen step={stepOf('puzzle')} mem={data.words.puzzle} {...game} />}
+      {screen === 'puzzle' && (() => {
+        // 자석 퍼즐 입구: 보호자 설정이 '아이가 고르기'면 카드 두 장, 아니면 바로 정해진 퍼즐로
+        const mode = data.settings.puzzleMode === 'choose' ? puzzleSub : data.settings.puzzleMode;
+        if (!mode) return <PuzzleChooser onPick={setPuzzleSub} onHome={goHome} />;
+        return mode === 'sentence'
+          ? <SentenceScreen step={stepOf('sentence')} mem={data.words.sentence} {...game} />
+          : <PuzzleScreen step={stepOf('puzzle')} mem={data.words.puzzle} {...game} />;
+      })()}
       {screen === 'match' && <MatchScreen step={stepOf('match')} mem={data.words.match} {...game} />}
       {screen === 'color' && <ColoringScreen key={resume?.id ?? 'new'} resume={resume} onHome={goHome} />}
       {screen === 'gallery' && <GalleryScreen onHome={goHome} onColor={() => setScreen('color')}

@@ -4,10 +4,13 @@
 import { newAdaptive, isSmooth, isStruggle, type AdaptiveState, type RoundResult } from '../engines/adaptive';
 import { INITIAL_STEP as PUZZLE_START, STEPS, puzzleSmoothTime } from '../engines/puzzle/difficulty';
 import { MATCH_INITIAL_STEP, MATCH_STEPS, matchSmoothTime } from '../engines/match/difficulty';
+import { SENT_INITIAL_STEP, SENT_STEPS, sentenceSmoothTime } from '../engines/sentence/difficulty';
 import { kvGet, kvSet } from './idb';
 import { recordWord, outcomeOf, type Memory } from '../engines/schedule';
 
-export type GameId = 'puzzle' | 'match';
+export type GameId = 'puzzle' | 'match' | 'sentence';
+/** 자석 퍼즐 입구: 아이가 고르기 / 낱말만 / 문장만 */
+export type PuzzleMode = 'choose' | 'word' | 'sentence';
 export type DifficultyMode = 'auto' | number;
 
 export interface Settings {
@@ -17,6 +20,7 @@ export interface Settings {
   useAudioFiles: boolean;
   fastHints: boolean;
   difficulty: Record<GameId, DifficultyMode>;
+  puzzleMode: PuzzleMode;
 }
 
 /** schema 3(4차): 게임별 낱말 기억(간격 반복) 추가 */
@@ -26,6 +30,7 @@ type SaveV2 = Omit<SaveData, 'schema' | 'words'> & { schema: 2 };
 export const GAME_OPTS = {
   puzzle: { maxStep: STEPS.length - 1, smoothTime: puzzleSmoothTime },
   match: { maxStep: MATCH_STEPS.length - 1, smoothTime: matchSmoothTime },
+  sentence: { maxStep: SENT_STEPS.length - 1, smoothTime: sentenceSmoothTime },
 };
 
 /** 한 판 결과를 낱말 기억에 반영 */
@@ -38,9 +43,9 @@ const KEY = 'hangul-play/v1';   // 키는 그대로 두고 schema로 버전을 �
 
 export const defaultData = (): SaveData => ({
   schema: 3,
-  settings: { voice: true, voiceRate: 0.9, sfx: true, useAudioFiles: true, fastHints: false, difficulty: { puzzle: 'auto', match: 'auto' } },
-  games: { puzzle: newAdaptive(PUZZLE_START), match: newAdaptive(MATCH_INITIAL_STEP) },
-  words: { puzzle: {}, match: {} },
+  settings: { voice: true, voiceRate: 0.9, sfx: true, useAudioFiles: true, fastHints: false, difficulty: { puzzle: 'auto', match: 'auto', sentence: 'auto' }, puzzleMode: 'choose' },
+  games: { puzzle: newAdaptive(PUZZLE_START), match: newAdaptive(MATCH_INITIAL_STEP), sentence: newAdaptive(SENT_INITIAL_STEP) },
+  words: { puzzle: {}, match: {}, sentence: {} },
 });
 
 /* ---------- 마이그레이션 ---------- */
@@ -57,7 +62,7 @@ export function migrate(raw: unknown, sylOf: (id: string) => number): SaveData {
     const v = d as V1;
     d = {
       schema: 2,
-      settings: { ...def.settings, ...v.settings, difficulty: { puzzle: v.settings.difficulty ?? 'auto', match: 'auto' } },
+      settings: { ...def.settings, ...v.settings, difficulty: { ...def.settings.difficulty, puzzle: v.settings.difficulty ?? 'auto' } },
       games: {
         puzzle: { ...v.puzzle, history: v.puzzle.history.map(({ wordId, ...h }) => ({ ...h, game: 'puzzle', items: [wordId], size: sylOf(wordId) })) },
         match: def.games.match,
@@ -67,10 +72,10 @@ export function migrate(raw: unknown, sylOf: (id: string) => number): SaveData {
   if (d?.schema === 2) {
     // 2 → 3: 지난 기록을 다시 읽어 낱말 기억을 만든다(이미 익힌 낱말을 처음부터 다시 내지 않게)
     const v = d as SaveV2;
-    const games = { puzzle: { ...def.games.puzzle, ...v.games?.puzzle }, match: { ...def.games.match, ...v.games?.match } };
+    const games = { ...def.games, puzzle: { ...def.games.puzzle, ...v.games?.puzzle }, match: { ...def.games.match, ...v.games?.match } };
     d = {
       ...v, schema: 3, games,
-      words: { puzzle: games.puzzle.history.reduce(recordRound, {}), match: games.match.history.reduce(recordRound, {}) },
+      words: { puzzle: games.puzzle.history.reduce(recordRound, {}), match: games.match.history.reduce(recordRound, {}), sentence: {} },
     } as SaveData;
   }
   if (d?.schema === 3) {
@@ -78,8 +83,9 @@ export function migrate(raw: unknown, sylOf: (id: string) => number): SaveData {
     return {
       ...def, ...v,
       settings: { ...def.settings, ...v.settings, difficulty: { ...def.settings.difficulty, ...v.settings?.difficulty } },
-      games: { puzzle: { ...def.games.puzzle, ...v.games?.puzzle }, match: { ...def.games.match, ...v.games?.match } },
-      words: { puzzle: { ...v.words?.puzzle }, match: { ...v.words?.match } },
+      // 4.5차: 문장 퍼즐(sentence) 칸은 없으면 기본값으로 채운다(schema 3 그대로)
+      games: { puzzle: { ...def.games.puzzle, ...v.games?.puzzle }, match: { ...def.games.match, ...v.games?.match }, sentence: { ...def.games.sentence, ...v.games?.sentence } },
+      words: { puzzle: { ...v.words?.puzzle }, match: { ...v.words?.match }, sentence: { ...v.words?.sentence } },
     };
   }
   return def;

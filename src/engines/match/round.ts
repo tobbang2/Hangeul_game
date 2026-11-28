@@ -1,3 +1,4 @@
+import { AVOID_TOGETHER } from '../../content/wordList';
 // 짝 맞추기 한 판 만들기(순수 로직).
 import { soundsSimilar, syllables, decompose } from '../../content/hangul';
 import type { WordData } from '../../content/wordData';
@@ -25,9 +26,11 @@ export function distinct(a: WordData, b: WordData): boolean {
   return a.category !== b.category && first(a) !== first(b) && !soundsSimilar(first(a), first(b));
 }
 
-/** 한 판에 함께 낼 수 있는가: 같은 표기(배·배) 금지, 강아지 연기 그림은 한 판에 하나만(그림끼리 헷갈림 방지) */
+/** 한 판에 함께 낼 수 있는가: 같은 표기(배·배) 금지, 그림이 비슷한 짝(흉내말-주인공, 계절-상징물) 금지,
+    강아지 연기 그림(행동·감정·성질·몸)은 한 판에 하나만 */
+const AVOID = new Set(AVOID_TOGETHER.flatMap(([a, b]) => [`${a}|${b}`, `${b}|${a}`]));
 export const compatible = (out: WordData[], w: WordData) =>
-  !out.some(o => o.text === w.text) && !(w.scene === 'dog' && out.some(o => o.scene === 'dog'));
+  !out.some(o => o.text === w.text || AVOID.has(`${o.id}|${w.id}`)) && !(w.scene === 'dog' && out.some(o => o.scene === 'dog'));
 
 export function pickPairs<W extends WordData>(pool: W[], s: MatchStep, take: () => W, rng: Rng = Math.random): W[] {
   const out: W[] = [];

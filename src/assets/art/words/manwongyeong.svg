@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <defs><clipPath id="clip"><rect x="40" y="70" width="140" height="40" rx="14"  transform="rotate(-24 110 90)"/></clipPath></defs>
+  <g id="ground"><ellipse cx="120" cy="222" rx="66" ry="7" fill="#3B2A4F" opacity="0.12"/></g>
+  <g id="body" stroke="#3B2A4F" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"><path d="M112 112 L 70 214 M118 112 L 120 214 M124 112 L 170 214" fill="none" stroke-width="8"/><rect x="40" y="70" width="140" height="40" rx="14" fill="#5C7CFA" transform="rotate(-24 110 90)"/><rect x="160" y="30" width="44" height="52" rx="12" fill="#4C6EF5" transform="rotate(-24 182 56)"/><ellipse cx="194" cy="52" rx="12" ry="22" fill="#D0EBFF" stroke-width="5" transform="rotate(-24 194 52)"/><circle cx="118" cy="110" r="10" fill="#ADB5BD" stroke-width="4"/><path d="M30 40 l 4 10 l 10 2 l -8 6 l 2 10 l -8 -6 l -8 6 l 2 -10 l -8 -6 l 10 -2 Z" fill="#FFE066" stroke-width="3"/></g>
+  <g id="shade"><g clip-path="url(#clip)"><circle cx="200" cy="150" r="60" fill="#3B2A4F" opacity="0.12"/></g></g>
+  <g id="detail" stroke="#3B2A4F" stroke-linecap="round" stroke-linejoin="round" fill="none"></g>
+</svg>
