@@ -12,6 +12,7 @@ export interface RoundResult {
   listens: number;         // 소리를 들은 횟수
   firstPickCorrect: boolean; // 퍼즐: 처음 집은 조각이 바로 맞음 / 짝: 첫 연결이 맞음
   silentCorrect?: number;  // 짝 맞추기: 낱말 카드를 듣지 않고 맞게 이은 수(읽기 발현 관찰용)
+  silentItems?: string[];  // 그 낱말 id(낱말별 읽기 발현 추이용, 5차)
   at: number;
 }
 

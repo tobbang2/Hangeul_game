@@ -1,33 +1,417 @@
 {
   "voice": "ko-KR-Chirp3-HD-Gacrux",
+  "backupVoice": "ko-KR-Neural2-A",
   "rate": 0.9,
   "syllableRate": 0.85,
-  "lines": 274,
-  "createdAt": "2026-11-27T15:13:40.503Z",
+  "lines": 2525,
+  "createdAt": "2026-11-28T02:25:36.433Z",
   "flagged": [],
-  "excludedSilent": [
-    "고",
-    "그",
-    "난",
-    "너",
-    "니",
-    "라",
-    "물",
-    "바",
-    "박",
-    "방",
-    "버",
-    "보",
-    "부",
-    "빔",
-    "빙",
-    "뻘",
-    "삭",
-    "오",
-    "우",
-    "욱",
-    "퍄",
-    "하",
-    "히"
-  ]
+  "fixes": {
+    "배": {
+      "text": "배.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "물": {
+      "text": "물!",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "밥": {
+      "text": "밥.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "떡": {
+      "text": "떡.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "문": {
+      "text": "문.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "밤": {
+      "text": "밤.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "아": {
+      "text": "아",
+      "voice": "ko-KR-Neural2-A"
+    },
+    "자": {
+      "text": "자.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "호": {
+      "text": "호!",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "리": {
+      "text": "리.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "판": {
+      "text": "판.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "하": {
+      "text": "하",
+      "voice": "ko-KR-Neural2-A"
+    },
+    "낙": {
+      "text": "낙!",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "도": {
+      "text": "도.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "따": {
+      "text": "따!",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "새": {
+      "text": "새.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "래": {
+      "text": "래.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "팽": {
+      "text": "팽!",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "매": {
+      "text": "매.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "섯": {
+      "text": "섯.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "유": {
+      "text": "유.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "피": {
+      "text": "피.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "크": {
+      "text": "\"크\"",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "의": {
+      "text": "의.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "텔": {
+      "text": "텔.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "니": {
+      "text": "니.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "분": {
+      "text": "분.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "그": {
+      "text": "그",
+      "voice": "ko-KR-Neural2-A"
+    },
+    "켓": {
+      "text": "켓.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "봇": {
+      "text": "봇.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "퍼": {
+      "text": "퍼.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "석": {
+      "text": "석.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "빠": {
+      "text": "빠.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "일": {
+      "text": "일.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "던": {
+      "text": "던.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "헤": {
+      "text": "\"헤\"",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "키": {
+      "text": "키.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "날": {
+      "text": "날.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "슬": {
+      "text": "슬.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "히": {
+      "text": "히.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "티": {
+      "text": "티.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "또": {
+      "text": "또.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "낄": {
+      "text": "낄.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "낌": {
+      "text": "낌.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "햐": {
+      "text": "햐",
+      "voice": "ko-KR-Neural2-A"
+    },
+    "팍": {
+      "text": "팍.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "팜": {
+      "text": "팜.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "빤": {
+      "text": "빤.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "닥": {
+      "text": "닥.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "언": {
+      "text": "언.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "캐": {
+      "text": "캐.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "털": {
+      "text": "털.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "턱": {
+      "text": "턱.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "딴": {
+      "text": "딴.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "액": {
+      "text": "액.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "뭉": {
+      "text": "뭉!",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "똘": {
+      "text": "똘!",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "펄": {
+      "text": "펄.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "팰": {
+      "text": "팰.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "패": {
+      "text": "\"패\"",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "내": {
+      "text": "내!",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "멤": {
+      "text": "멤.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "퀴": {
+      "text": "퀴.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "씩": {
+      "text": "씩.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "씸": {
+      "text": "씸!",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "뻔": {
+      "text": "뻔.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "뽀": {
+      "text": "뽀.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "캄": {
+      "text": "캄.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "턍": {
+      "text": "턍.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "픽": {
+      "text": "픽.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "꼐": {
+      "text": "꼐.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "적": {
+      "text": "적.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "텍": {
+      "text": "텍.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "닐": {
+      "text": "닐.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "닝": {
+      "text": "닝!",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "특": {
+      "text": "특.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "처": {
+      "text": "처.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "깁": {
+      "text": "깁.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "큽": {
+      "text": "큽.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "헥": {
+      "text": "헥.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "혐": {
+      "text": "혐.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "혈": {
+      "text": "혈.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "폿": {
+      "text": "폿.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "븐": {
+      "text": "븐.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "놈": {
+      "text": "놈.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "왐": {
+      "text": "왐.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "넥": {
+      "text": "넥!",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "펌": {
+      "text": "펌.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "헐": {
+      "text": "헐.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "먼": {
+      "text": "먼.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "셔": {
+      "text": "셔.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "쳉": {
+      "text": "쳉.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "윽": {
+      "text": "윽!",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "음": {
+      "text": "음.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "껴": {
+      "text": "껴.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "응": {
+      "text": "응",
+      "voice": "ko-KR-Neural2-A"
+    },
+    "백": {
+      "text": "백.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "밸": {
+      "text": "밸.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "능": {
+      "text": "능.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "훠": {
+      "text": "훠.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    },
+    "냥": {
+      "text": "냥.",
+      "voice": "ko-KR-Chirp3-HD-Gacrux"
+    }
+  },
+  "quiet": [],
+  "excludedSilent": []
 }

@@ -43,7 +43,7 @@ export function MatchScreen({ step, fastHints, paused, onResult, onHome, mem }: 
   const doneRef = useRef<Set<string>>(new Set());
   const finished = useRef(false);
   const drag = useRef<null | { id: number; side: Side; wid: string; x0: number; y0: number; moved: boolean }>(null);
-  const stats = useRef({ start: 0, wrong: 0, wrongRow: 0, listens: 0, first: undefined as boolean | undefined, heard: new Set<string>(), silent: 0 });
+  const stats = useRef({ start: 0, wrong: 0, wrongRow: 0, listens: 0, first: undefined as boolean | undefined, heard: new Set<string>(), silent: 0, silentItems: [] as string[] });
   const hintToken = useRef(0);
   roundRef.current = round;
 
@@ -124,7 +124,7 @@ export function MatchScreen({ step, fastHints, paused, onResult, onHome, mem }: 
     const pool = WORDS.filter(w => w.games.match && (s.mode !== 'riddle' || (w.riddle?.length ?? 0) > 0));
     const r = createMatchRound(pool, s, () => deck.take(pool));
     finished.current = false; doneRef.current = new Set(); hintToken.current++;
-    stats.current = { start: performance.now(), wrong: 0, wrongRow: 0, listens: 0, first: undefined, heard: new Set(), silent: 0 };
+    stats.current = { start: performance.now(), wrong: 0, wrongRow: 0, listens: 0, first: undefined, heard: new Set(), silent: 0, silentItems: [] };
     drag.current = null;
     setDone(new Set()); setLines([]); setSel(null); setTarget(null); setWrong([]); setPulse([]); setReward(false); hold('idle');
     setRound(r);
@@ -152,7 +152,7 @@ export function MatchScreen({ step, fastHints, paused, onResult, onHome, mem }: 
     onResult({
       game: 'match', items: r.words.map(w => w.id), size: r.words.length, step: r.step,
       timeMs: Math.round(performance.now() - st.start), wrongDrops: st.wrong, hintLevel: hints.maxLevel,
-      listens: st.listens, firstPickCorrect: !!st.first, silentCorrect: st.silent, at: Date.now(),
+      listens: st.listens, firstPickCorrect: !!st.first, silentCorrect: st.silent, silentItems: st.silentItems, at: Date.now(),
     });
     hold('cheer');
     setTimeout(() => setReward(true), 1500);
@@ -165,7 +165,7 @@ export function MatchScreen({ step, fastHints, paused, onResult, onHome, mem }: 
     if (stats.current.first === undefined && !byHelper) stats.current.first = ok;
     setSel(null); setTarget(null); setPulse([]); hintToken.current++;
     if (ok) {
-      if (!byHelper && !stats.current.heard.has(rightId)) stats.current.silent++;
+      if (!byHelper && !stats.current.heard.has(rightId)) { stats.current.silent++; stats.current.silentItems.push(rightId); }
       const nd = new Set(doneRef.current).add(leftId);
       doneRef.current = nd; setDone(nd);
       setLines(ls => [...ls, lineFor(leftId, 'ok', `${leftId}-ok`)]);

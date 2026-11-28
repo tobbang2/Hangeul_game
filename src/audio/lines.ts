@@ -37,6 +37,9 @@ export const L = {
   sentOdd: '이 덩어리는 이 문장에 안 어울려!',
   sentAnyOrder: '이렇게도 말할 수 있어!',
   sentStart: '처음엔 누가 나올까?',
+  // 5차
+  restAsk: `${NAME}야, 오늘 정말 많이 놀았다! 눈도 잠깐 쉬어 볼까?`,
+  starJar: '별이 반짝반짝! 별 주머니가 가득 찼어!',
   together: '같이 해 볼까?',
   otherPlace: '음, 다른 자리일까?',
 
@@ -99,7 +102,7 @@ export function allLines(words: WordData[]): { kind: string; text: string }[] {
   }
   puzzleSyllables(words).forEach(s => add('음절', s));
   // 문장 퍼즐: 문장은 통째로 녹음(자연스러운 억양), 블록은 눌렀을 때 들려줄 덩어리 소리
-  [L.puzzleChoose, L.chooseWord, L.chooseSentence, L.sentIntro, L.sentListen, L.sentOdd, L.sentAnyOrder, L.sentStart, ...Object.values(ROLE_Q)].forEach(t => add('문장 안내', t));
+  [L.restAsk, L.starJar, L.puzzleChoose, L.chooseWord, L.chooseSentence, L.sentIntro, L.sentListen, L.sentOdd, L.sentAnyOrder, L.sentStart, ...Object.values(ROLE_Q)].forEach(t => add('문장 안내', t));
   SENTENCES.forEach(x => add('문장', x.text));
   SENTENCES.flatMap(x => x.blocks).forEach(b => add('덩어리', b.text));
   const seen = new Set<string>();

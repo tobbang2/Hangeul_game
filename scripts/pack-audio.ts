@@ -1,32 +1,42 @@
-// 녹음 원본(audio/*.mp3 + manifest.json)을 앱용 묶음 파일 하나로 합친다.
-//   public/audio/pack.mp3  : mp3를 이어 붙인 것
-//   public/audio/pack.json : { 문장: [시작 위치, 길이] }
-// 파일 수천 개 대신 한 번만 받으면 되고, 오프라인 저장(PWA)도 단순해진다.
-import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs';
+// 녹음 원본(audio/*.mp3 + manifest.json)을 앱용 묶음 파일 몇 개로 합친다(5차: 종류별로 나눔).
+//   public/audio/pack-<이름>.mp3 : mp3를 이어 붙인 것
+//   public/audio/pack.json        : { files: [파일 이름…], clips: { 문장: [파일 번호, 시작 위치, 길이] } }
+// 묶음을 나누는 까닭: 처음 소리를 내려고 24MB를 다 받지 않게(안내 묶음은 작아서 곧바로 준비된다).
+// 파일 수천 개 대신 몇 개만 받으면 되고, 오프라인 저장(PWA)도 단순하다.
+import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
+import { WORD_DATA } from '../src/content/wordData';
+import { allLines } from '../src/audio/lines';
 
 const SRC = 'audio', OUT = 'public/audio';
 mkdirSync(OUT, { recursive: true });
 if (!existsSync(join(SRC, 'manifest.json'))) {
-  writeFileSync(join(OUT, 'pack.json'), '{}');
-  writeFileSync(join(OUT, 'pack.mp3'), Buffer.alloc(0));
+  writeFileSync(join(OUT, 'pack.json'), JSON.stringify({ files: [], clips: {} }));
   console.log('녹음 원본이 없어 빈 묶음을 만들었습니다(앱은 iPad 음성을 씁니다).');
   process.exit(0);
 }
 const manifest: Record<string, string> = JSON.parse(readFileSync(join(SRC, 'manifest.json'), 'utf8'));
-const index: Record<string, [number, number]> = {};
-const parts: Buffer[] = [];
-const seen = new Map<string, [number, number]>();
-let off = 0;
+// 종류 → 묶음(나머지·옛 문장은 안내 묶음)
+const GROUP: Record<string, string> = { 낱말: 'words', 뜻: 'talk', 수수께끼: 'talk', 음절: 'syllables', 문장: 'sentences', 덩어리: 'sentences' };
+const FILES = ['guide', 'words', 'talk', 'syllables', 'sentences'];
+const kindOf = new Map(allLines(WORD_DATA).map(l => [l.text, l.kind]));
+const clips: Record<string, [number, number, number]> = {};
+const parts: Buffer[][] = FILES.map(() => []);
+const offs = FILES.map(() => 0);
+const seen = new Map<string, [number, number, number]>();
 for (const [text, file] of Object.entries(manifest)) {
-  if (!seen.has(file)) {
+  const f = FILES.indexOf(GROUP[kindOf.get(text) ?? ''] ?? 'guide');
+  const key = `${f}:${file}`;
+  if (!seen.has(key)) {
     const b = readFileSync(join(SRC, file));
-    seen.set(file, [off, b.length]);
-    parts.push(b); off += b.length;
+    seen.set(key, [f, offs[f], b.length]);
+    parts[f].push(b); offs[f] += b.length;
   }
-  index[text] = seen.get(file)!;
+  clips[text] = seen.get(key)!;
 }
-writeFileSync(join(OUT, 'pack.mp3'), Buffer.concat(parts));
-writeFileSync(join(OUT, 'pack.json'), JSON.stringify(index));
+const names = FILES.map(n => `pack-${n}.mp3`);
+FILES.forEach((_, i) => writeFileSync(join(OUT, names[i]), Buffer.concat(parts[i])));
+writeFileSync(join(OUT, 'pack.json'), JSON.stringify({ files: names, clips }));
+if (existsSync(join(OUT, 'pack.mp3'))) unlinkSync(join(OUT, 'pack.mp3'));   // 4.5차까지의 한 덩어리 묶음
 if (existsSync(join(SRC, 'voice.json'))) copyFileSync(join(SRC, 'voice.json'), join(OUT, 'voice.json'));
-console.log(`음성 묶음: ${Object.keys(index).length}문장, ${(off / 1024 / 1024).toFixed(2)}MB → ${OUT}/pack.mp3`);
+console.log(`음성 묶음: ${Object.keys(clips).length}문장 → ` + names.map((n, i) => `${n} ${(offs[i] / 1024 / 1024).toFixed(2)}MB`).join(', '));

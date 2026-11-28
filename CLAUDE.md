@@ -13,7 +13,7 @@
 
 ## 단계별 승인
 - 로드맵 단계마다 사용자의 iPad 확인과 승인을 받은 뒤 다음 단계로 간다.
-- 전체 6차(`docs/design/01-slice2.md`). 현재: **4.5차(만 5~6세 언어 수준, 낱말 343개, 문장 퍼즐)** 검토 중(`docs/design/04-slice4-5.md`). 5차(PWA·보호자 화면 정식판)는 승인 후.
+- 전체 6차(`docs/design/01-slice2.md`). 현재: **5차(오프라인 PWA, 보호자 화면 정식판, 별 주머니)** 완료(`docs/design/05-slice5.md`). 6차(안정화·GitHub Pages 배포)는 승인 후.
 
 ## 코드 규칙
 - 게임 규칙·출제·난이도·힌트는 `src/engines/`의 순수 TypeScript(React 비의존, 단위 테스트 대상).
@@ -22,6 +22,8 @@
 - 앱이 말하는 문장은 반드시 `src/audio/lines.ts`에 추가한다(화면 코드에 직접 쓰지 않음). 그래야 녹음 목록에 들어간다.
 - 저장 형식을 바꾸면 schema 버전을 올리고 `migrate()`에 변환을 추가한다(테스트 포함). IndexedDB 구조를 바꾸면 `idb.ts`의 DB_VERSION과 upgrade 단계를 추가한다. 백업 형식은 backup.ts의 FORMAT.
 - 문서·주석은 한국어, 식별자는 영어.
+- 앱 업데이트(서비스 워커)는 놀이 중에 적용하지 않는다: 시작 화면 또는 보호자 버튼에서만.
+- 낱말·문장을 더한 뒤 녹음은 `npm run voice-helper -- --missing`(빠진 것만) → `import_audio.py --add`.
 - 언어 내용(뜻·수수께끼·문장)은 만 5~6세 수준, 글자 해독 과제는 게임 난이도가 따로 맞춘다.
 - 문장은 `src/content/sentenceList.ts`(고정 목록, 통째 녹음). 동사의 틀과 낱말 성질 검사를 통과해야 한다. 자유 조합 문장은 만들지 않는다(보호자 결정).
 - 가족 낱말은 대표 명사만, 아이 이름은 `src/content/name.ts` 한 곳.

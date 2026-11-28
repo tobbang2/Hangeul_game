@@ -1,4 +1,4 @@
-// 음성 안내: 1순위 사전 녹음 음성(audio/pack.mp3 묶음) → 2순위 iPad 내장 음성.
+// 음성 안내: 1순위 사전 녹음 음성(audio/pack-*.mp3 묶음, 종류별 5개) → 2순위 iPad 내장 음성.
 // 실시간 클라우드 TTS는 쓰지 않는다. (음성 파일은 개발 단계 스크립트로 생성)
 import { audio } from './context';
 import { norm } from './lines';
@@ -30,15 +30,21 @@ class VoiceSystem {
   useFiles = true;       // 보호자 설정: 끄면 내장 음성만
   voice: SpeechSynthesisVoice | null = null;
   private synth: SpeechSynthesis | null = typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null;
-  private index: Record<string, [number, number]> = {};
-  private pack: Promise<ArrayBuffer> | null = null;
+  private files: string[] = [];
+  private index: Record<string, [number, number, number]> = {};   // 문장 → [묶음 번호, 시작, 길이]
+  private packs = new Map<number, Promise<ArrayBuffer>>();
+  /** 해석한 소리(최근 것만 기억: iPad 메모리 보호. 전부 해석하면 1GB가 넘는다) */
   private buffers = new Map<string, Promise<AudioBuffer>>();
+  static MAX_BUFFERS = 150;
   private gen = 0;
   private src: AudioBufferSourceNode | null = null;
   private listeners = new Set<Listener>();
   private speaking = false;
 
+  private inited = false;
   init() {
+    if (this.inited) return;
+    this.inited = true;
     if (this.synth) {
       const pick = () => this.pickVoice();
       try { this.synth.addEventListener('voiceschanged', pick); } catch { /* 구형 */ }
@@ -46,7 +52,7 @@ class VoiceSystem {
       const poll = () => { if (this.pickVoice() || ++tries > 20) return; setTimeout(poll, 250); };
       poll();
     }
-    fetch('./audio/pack.json').then(r => (r.ok ? r.json() : {})).then(m => { this.index = m ?? {}; }).catch(() => {});
+    fetch('./audio/pack.json').then(r => (r.ok ? r.json() : {})).then((m: { files?: string[]; clips?: Record<string, [number, number, number]> }) => { this.files = m?.files ?? []; this.index = m?.clips ?? {}; }).catch(() => {});
   }
 
   koreanVoices(): SpeechSynthesisVoice[] {
@@ -68,12 +74,18 @@ class VoiceSystem {
     const a = audio(), at = this.index[key];
     if (!a || !at) return null;
     let p = this.buffers.get(key);
-    if (!p) {
-      this.pack ??= fetch('./audio/pack.mp3').then(r => { if (!r.ok) throw new Error('pack'); return r.arrayBuffer(); });
-      p = this.pack.then(buf => a.ctx.decodeAudioData(buf.slice(at[0], at[0] + at[1])));
-      p.catch(() => this.buffers.delete(key));
-      this.buffers.set(key, p);
+    if (p) { this.buffers.delete(key); this.buffers.set(key, p); return p; }   // 최근에 쓴 것으로 옮김
+    const [f, off, len] = at;
+    let pack = this.packs.get(f);
+    if (!pack) {
+      pack = fetch(`./audio/${this.files[f]}`).then(r => { if (!r.ok) throw new Error('pack'); return r.arrayBuffer(); });
+      pack.catch(() => this.packs.delete(f));
+      this.packs.set(f, pack);
     }
+    p = pack.then(buf => a.ctx.decodeAudioData(buf.slice(off, off + len)));
+    p.catch(() => this.buffers.delete(key));
+    this.buffers.set(key, p);
+    while (this.buffers.size > VoiceSystem.MAX_BUFFERS) this.buffers.delete(this.buffers.keys().next().value!);
     return p;
   }
 

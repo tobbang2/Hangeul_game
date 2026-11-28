@@ -1,4 +1,7 @@
 // 홈: 놀이 집. 방을 누르면 방 이름을 말하고 들어간다. 보호자 설정은 여기에서만 들어간다.
+// 5차: 오른쪽 위 별 주머니(오늘 끝낸 판마다 별 하나), 별 다섯 개마다 강아지 축하.
+import { useEffect, useRef } from 'react';
+import { runConfetti } from '../reward/confetti';
 import { Dog } from '../character/Dog';
 import { useDogMood } from '../character/useDogMood';
 import { ParentGate } from '../parent/ParentGate';
@@ -57,8 +60,39 @@ const FrameIcon = () => (
   </svg>
 );
 
-export function HomeScreen({ onEnter, onOpenParent }: { onEnter: (r: Room) => void; onOpenParent: () => void }) {
+/** 별 주머니: 오늘 끝낸 판마다 별 하나. 숫자나 순위 없이 별만 차오른다(10개까지 보이고, 넘으면 반짝임만). */
+function StarJar({ stars, onTap }: { stars: number; onTap: () => void }) {
+  const shown = Math.min(stars, 10);
+  return (
+    <button type="button" className={`toy star-jar${stars > 10 ? ' full' : ''}`} aria-label="별 주머니" onClick={onTap}>
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <path d="M30 34 H90 V44 C104 52 108 66 108 80 C108 104 88 114 60 114 C32 114 12 104 12 80 C12 66 16 52 30 44 Z" fill="#E7F5FF" stroke="#3B2A4F" strokeWidth="6" strokeLinejoin="round" />
+        <rect x="26" y="20" width="68" height="16" rx="6" fill="#FF9FCB" stroke="#3B2A4F" strokeWidth="6" />
+        {Array.from({ length: shown }, (_, i) => {
+          const row = Math.floor(i / 4), col = i % 4, x = 30 + col * 20 + (row % 2) * 10, y = 100 - row * 18;
+          return <path key={i} className="jar-star" style={{ animationDelay: `${i * 60}ms` }}
+            d={`M${x} ${y - 9} L${x + 3} ${y - 3} L${x + 9} ${y - 2} L${x + 4} ${y + 2} L${x + 6} ${y + 9} L${x} ${y + 5} L${x - 6} ${y + 9} L${x - 4} ${y + 2} L${x - 9} ${y - 2} L${x - 3} ${y - 3} Z`}
+            fill="#FFD43B" stroke="#3B2A4F" strokeWidth="2.5" strokeLinejoin="round" />;
+        })}
+        <path d="M24 60 Q22 80 30 96" fill="none" stroke="#fff" strokeWidth="6" strokeLinecap="round" opacity=".8" />
+      </svg>
+    </button>
+  );
+}
+
+export function HomeScreen({ onEnter, onOpenParent, stars = 0, celebrate = false, onCelebrated }:
+  { onEnter: (r: Room) => void; onOpenParent: () => void; stars?: number; celebrate?: boolean; onCelebrated?: () => void }) {
   const { mood, flash } = useDogMood('wave');
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    if (!celebrate) return;
+    // 별 다섯 개마다: 강아지 축하 + 짧은 색종이(3초)
+    flash('cheer', 3200); Sfx.fanfare();
+    const stop = canvas.current ? runConfetti(canvas.current, 3000) : () => {};
+    const t = setTimeout(() => void Voice.say(L.starJar), 600);
+    const t2 = setTimeout(() => onCelebrated?.(), 3200);
+    return () => { stop(); clearTimeout(t); clearTimeout(t2); };
+  }, [celebrate, flash, onCelebrated]);
   const enter = (r: Room) => {
     Sfx.pop();
     void Voice.say(ROOM_LINE[r]);
@@ -86,9 +120,11 @@ export function HomeScreen({ onEnter, onOpenParent }: { onEnter: (r: Room) => vo
         <button type="button" className="toy gallery-btn" aria-label="그림 액자" onClick={() => enter('gallery')}>
           <FrameIcon /><span>그림 액자</span>
         </button>
+        <StarJar stars={stars} onTap={() => { Sfx.sparkle(); flash('happy', 1200); }} />
         <Dog mood={mood} className="home-dog" label="강아지 친구"
           onTap={() => { Sfx.woof(); flash('happy', 1600); void Voice.say(L.dogHello[Math.floor(Math.random() * L.dogHello.length)]); }} />
       </div>
+      {celebrate && <canvas ref={canvas} className="home-confetti" />}
     </section>
   );
 }

@@ -39,3 +39,20 @@ a.p-btn { display: inline-flex; align-items: center; color: var(--ink); text-dec
 .p-boxes div { background: #F6F1FB; border-radius: 12px; padding: 10px 8px; text-align: center; display: flex; flex-direction: column; gap: 2px; }
 .p-boxes b { font-size: 22px; color: #3B2A4F; }
 .p-boxes span { font-size: 13px; color: #6B5B7B; }
+
+/* 한눈에(5차) */
+.p-sub { font-size: 14px; color: var(--ink-soft); font-weight: 600; margin-left: 6px; }
+.p-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0 10px; }
+.p-tiles div { background: #F6F1FB; border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; }
+.p-tiles b { font-size: 24px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.p-tiles span { font-size: 13px; color: var(--ink-soft); }
+.p-chart { width: 100%; height: auto; display: block; }
+.p-chart-val { font-size: 13px; font-weight: 700; fill: var(--ink); font-family: var(--ui); }
+.p-chart-axis { font-size: 12px; fill: #8C7AAE; font-family: var(--ui); }
+.p-minis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.p-mini { margin: 0; background: #FBF9FD; border-radius: 12px; padding: 8px 8px 2px; }
+.p-mini figcaption { font-size: 14px; font-weight: 700; } .p-mini figcaption b { color: #1F7A6E; }
+.p-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.p-chips span { background: #E6F7F4; border-radius: 999px; padding: 4px 10px; font-size: 14px; }
+.p-chips b { margin-left: 6px; color: #1F7A6E; font-variant-numeric: tabular-nums; }
+@media (max-width: 760px) { .p-minis, .p-tiles { grid-template-columns: 1fr; } }

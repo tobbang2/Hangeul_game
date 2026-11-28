@@ -4,6 +4,7 @@ import './index.css';
 import App from './App.tsx';
 import { Voice } from './audio/voice';
 import { resumeAudio } from './audio/context';
+import { registerPwa } from './pwa';
 
 /* 놀이 화면의 확대·스크롤·길게 누르기 방지. 보호자 패널(.scrollable)은 스크롤 허용 */
 document.addEventListener('touchmove', e => { if (!(e.target as Element).closest?.('.scrollable')) e.preventDefault(); }, { passive: false });
@@ -18,3 +19,6 @@ createRoot(document.getElementById('root')!).render(
     <App />
   </StrictMode>,
 );
+
+// 오프라인 저장(PWA). 놀이 중에는 업데이트를 적용하지 않는다(pwa.ts)
+void registerPwa();

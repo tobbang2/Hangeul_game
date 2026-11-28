@@ -9,6 +9,8 @@ import { WORDS } from '../content/words';
 import { Voice } from '../audio/voice';
 import { L, puzzleWords } from '../audio/lines';
 import { ArtPanel } from './ArtPanel';
+import { Overview } from './Overview';
+import { AppSection } from './AppSection';
 import { boxCounts, SCHEDULE } from '../engines/schedule';
 import './parent.css';
 
@@ -85,27 +87,31 @@ function WordSection({ g, data }: { g: GameId; data: SaveData }) {
   );
 }
 
-type Tab = GameId | 'art';
+type Tab = GameId | 'overview' | 'art' | 'settings';
 export function ParentPanel({ data, onSettings, onReset, onClose, sylOf, onImported }:
   { data: SaveData; onSettings: (s: Partial<Settings>) => void; onReset: () => void; onClose: () => void; sylOf: (id: string) => number; onImported: (d: SaveData) => void }) {
   const s = data.settings;
-  const [tab, setTab] = useState<Tab>('puzzle');
+  const [tab, setTab] = useState<Tab>('overview');
   const [confirmReset, setConfirmReset] = useState(false);
   const files = Voice.fileCount();
   return (
     <div className="panel-wrap" role="dialog" aria-label="보호자 설정">
       <div className="panel scrollable">
         <header className="panel-head">
-          <h2>보호자 설정 <small>4.5차 시험판</small></h2>
+          <h2>보호자 설정 <small>5차</small></h2>
           <button type="button" className="p-btn primary" onClick={onClose}>닫기</button>
         </header>
 
         <div className="seg tabs">
+          <button type="button" className={tab === 'overview' ? 'on' : ''} onClick={() => setTab('overview')}>한눈에</button>
           {(['puzzle', 'sentence', 'match'] as GameId[]).map(g => <button type="button" key={g} className={tab === g ? 'on' : ''} onClick={() => setTab(g)}>{GAME_NAME[g]}</button>)}
-          <button type="button" className={tab === 'art' ? 'on' : ''} onClick={() => setTab('art')}>작품·저장·백업</button>
+          <button type="button" className={tab === 'art' ? 'on' : ''} onClick={() => setTab('art')}>작품·백업</button>
+          <button type="button" className={tab === 'settings' ? 'on' : ''} onClick={() => setTab('settings')}>설정·앱</button>
         </div>
-        {tab === 'art' ? <ArtPanel data={data} sylOf={sylOf} onImported={onImported} /> : <GameSection g={tab} data={data} onSettings={onSettings} />}
-
+        {tab === 'overview' && <Overview data={data} />}
+        {tab === 'art' && <ArtPanel data={data} sylOf={sylOf} onImported={onImported} />}
+        {(tab === 'puzzle' || tab === 'sentence' || tab === 'match') && <GameSection g={tab} data={data} onSettings={onSettings} />}
+        {tab === 'settings' && <>
         <section>
           <h3>자석 퍼즐 입구</h3>
           <div className="seg">
@@ -136,12 +142,23 @@ export function ParentPanel({ data, onSettings, onReset, onClose, sylOf, onImpor
         </section>
 
         <section>
+          <h3>놀이 시간 알림</h3>
+          <div className="seg">
+            {[0, 15, 20, 30, 45].map(m => <button type="button" key={m} className={s.playReminder === m ? 'on' : ''} onClick={() => onSettings({ playReminder: m })}>{m ? `${m}분` : '끔'}</button>)}
+          </div>
+          <p className="p-note">정한 시간만큼 놀면, 다음에 집 화면으로 돌아올 때 강아지가 "눈도 잠깐 쉬어 볼까?" 하고 한 번 말해요. 놀이를 강제로 멈추지는 않아요.</p>
+        </section>
+
+        <AppSection />
+
+        <section>
           <h3>기록</h3>
           {confirmReset
-            ? <div className="p-row"><span>두 게임의 기록과 난이도를 모두 지울까요?</span><button type="button" className="p-btn danger" onClick={() => { onReset(); setConfirmReset(false); }}>지우기</button><button type="button" className="p-btn" onClick={() => setConfirmReset(false)}>취소</button></div>
+            ? <div className="p-row"><span>모든 게임의 기록·난이도·낱말 기억·놀이 시간을 지울까요?</span><button type="button" className="p-btn danger" onClick={() => { onReset(); setConfirmReset(false); }}>지우기</button><button type="button" className="p-btn" onClick={() => setConfirmReset(false)}>취소</button></div>
             : <button type="button" className="p-btn" onClick={() => setConfirmReset(true)}>기록 지우기</button>}
-          <p className="p-note">놀이 기록을 지워도 색칠 작품은 남습니다(작품은 '작품·저장·백업'에서 지웁니다). 모든 데이터는 이 기기 안에만 있고 외부로 보내지 않습니다.</p>
+          <p className="p-note">놀이 기록을 지워도 색칠 작품은 남습니다(작품은 '작품·백업'에서 지웁니다). 모든 데이터는 이 기기 안에만 있고 외부로 보내지 않습니다.</p>
         </section>
+        </>}
       </div>
     </div>
   );

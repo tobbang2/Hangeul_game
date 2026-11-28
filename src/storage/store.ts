@@ -21,10 +21,16 @@ export interface Settings {
   fastHints: boolean;
   difficulty: Record<GameId, DifficultyMode>;
   puzzleMode: PuzzleMode;
+  /** 놀이 시간 알림(분, 0 = 끔): 이만큼 놀면 집 화면에서 강아지가 쉬자고 한 번 말한다 */
+  playReminder: number;
 }
 
 /** schema 3(4차): 게임별 낱말 기억(간격 반복) 추가 */
-export interface SaveData { schema: 3; settings: Settings; games: Record<GameId, AdaptiveState>; words: Record<GameId, Memory> }
+export interface SaveData {
+  schema: 3; settings: Settings; games: Record<GameId, AdaptiveState>; words: Record<GameId, Memory>;
+  /** 5차: 날짜별 놀이 시간(ms, 'YYYY-MM-DD'). 최근 120일만 */
+  usage: Record<string, number>;
+}
 type SaveV2 = Omit<SaveData, 'schema' | 'words'> & { schema: 2 };
 
 export const GAME_OPTS = {
@@ -32,6 +38,18 @@ export const GAME_OPTS = {
   match: { maxStep: MATCH_STEPS.length - 1, smoothTime: matchSmoothTime },
   sentence: { maxStep: SENT_STEPS.length - 1, smoothTime: sentenceSmoothTime },
 };
+
+/** 로컬 날짜 키 */
+export const dayKey = (t: number = Date.now()) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+/** 놀이 시간 더하기(최근 120일만 남김) */
+export function addUsage(u: Record<string, number>, ms: number, now = Date.now()): Record<string, number> {
+  const k = dayKey(now), next = { ...u, [k]: (u[k] ?? 0) + ms };
+  const keys = Object.keys(next).sort();
+  return keys.length > 120 ? Object.fromEntries(keys.slice(-120).map(x => [x, next[x]])) : next;
+}
+/** 오늘 받은 별 = 오늘 끝낸 판 수(게임 모두) */
+export const starsToday = (d: SaveData, now = Date.now()) =>
+  (Object.values(d.games) as AdaptiveState[]).reduce((a, g) => a + g.history.filter(h => dayKey(h.at) === dayKey(now)).length, 0);
 
 /** 한 판 결과를 낱말 기억에 반영 */
 export function recordRound(mem: Memory, r: RoundResult): Memory {
@@ -43,9 +61,10 @@ const KEY = 'hangul-play/v1';   // 키는 그대로 두고 schema로 버전을 �
 
 export const defaultData = (): SaveData => ({
   schema: 3,
-  settings: { voice: true, voiceRate: 0.9, sfx: true, useAudioFiles: true, fastHints: false, difficulty: { puzzle: 'auto', match: 'auto', sentence: 'auto' }, puzzleMode: 'choose' },
+  settings: { voice: true, voiceRate: 0.9, sfx: true, useAudioFiles: true, fastHints: false, difficulty: { puzzle: 'auto', match: 'auto', sentence: 'auto' }, puzzleMode: 'choose', playReminder: 0 },
   games: { puzzle: newAdaptive(PUZZLE_START), match: newAdaptive(MATCH_INITIAL_STEP), sentence: newAdaptive(SENT_INITIAL_STEP) },
   words: { puzzle: {}, match: {}, sentence: {} },
+  usage: {},
 });
 
 /* ---------- 마이그레이션 ---------- */
@@ -86,6 +105,7 @@ export function migrate(raw: unknown, sylOf: (id: string) => number): SaveData {
       // 4.5차: 문장 퍼즐(sentence) 칸은 없으면 기본값으로 채운다(schema 3 그대로)
       games: { puzzle: { ...def.games.puzzle, ...v.games?.puzzle }, match: { ...def.games.match, ...v.games?.match }, sentence: { ...def.games.sentence, ...v.games?.sentence } },
       words: { puzzle: { ...v.words?.puzzle }, match: { ...v.words?.match }, sentence: { ...v.words?.sentence } },
+      usage: { ...v.usage },
     };
   }
   return def;

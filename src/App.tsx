@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { StartScreen } from './screens/StartScreen';
 import { HomeScreen, type Room } from './screens/HomeScreen';
 import { PuzzleScreen } from './screens/PuzzleScreen';
@@ -12,7 +12,8 @@ import { Voice } from './audio/voice';
 import { Sfx, setSfxEnabled } from './audio/sfx';
 import { unlockAudio } from './audio/context';
 import { L } from './audio/lines';
-import { load, save, flush, defaultData, recordRound, GAME_OPTS, type SaveData, type Settings } from './storage/store';
+import { load, save, flush, defaultData, recordRound, GAME_OPTS, addUsage, starsToday, type SaveData, type Settings } from './storage/store';
+import { setIdleScreen } from './pwa';
 import { persist } from './storage/idb';
 import type { ArtworkRec } from './storage/artworks';
 import { updateAdaptive, type RoundResult } from './engines/adaptive';
@@ -45,6 +46,34 @@ export default function App() {
   }, [data]);
 
   const [puzzleSub, setPuzzleSub] = useState<'word' | 'sentence' | null>(null);
+
+  // 앱 업데이트는 놀이 전(시작 화면)에만 적용
+  useEffect(() => { setIdleScreen(screen === 'start'); }, [screen]);
+
+  // 놀이 시간: 화면이 보이고 보호자 화면이 닫혀 있을 때 15초마다 더한다
+  const session = useRef({ ms: 0, reminded: false });
+  useEffect(() => {
+    if (screen === 'start') return;
+    const t = setInterval(() => {
+      if (document.hidden || parent) return;
+      session.current.ms += 15000;
+      setData(d => ({ ...d, usage: addUsage(d.usage, 15000) }));
+    }, 15000);
+    return () => clearInterval(t);
+  }, [screen, parent]);
+  // 놀이 시간 알림: 정한 시간을 넘기면 집 화면으로 돌아왔을 때 한 번만 쉬자고 말한다
+  const reminderDue = data.settings.playReminder > 0 && session.current.ms >= data.settings.playReminder * 60000 && !session.current.reminded;
+
+  // 별 주머니: 오늘 끝낸 판 수. 집에 돌아왔을 때 5개를 새로 넘겼으면 축하
+  const stars = starsToday(data);
+  const lastStars = useRef(stars);
+  const [celebrate, setCelebrate] = useState(false);
+  const celebrated = useCallback(() => setCelebrate(false), []);
+  useEffect(() => {
+    if (screen !== 'home') return;
+    if (Math.floor(stars / 5) > Math.floor(lastStars.current / 5)) setCelebrate(true);
+    lastStars.current = stars;
+  }, [screen, stars]);
   const stepOf = (g: 'puzzle' | 'match' | 'sentence') => { const m = data.settings.difficulty[g]; return m === 'auto' ? data.games[g].step : m; };
   const onResult = (r: RoundResult) => setData(d => {
     const g = r.game, st = d.games[g];
@@ -54,7 +83,11 @@ export default function App() {
     return { ...d, games: { ...d.games, [g]: next }, words: { ...d.words, [g]: recordRound(d.words[g], r) } };
   });
   const onSettings = (s: Partial<Settings>) => setData(d => ({ ...d, settings: { ...d.settings, ...s } }));
-  const goHome = () => { setResume(null); setPuzzleSub(null); setScreen('home'); setTimeout(() => void Voice.say(L.homeBack), 250); };
+  const goHome = () => {
+    setResume(null); setPuzzleSub(null); setScreen('home');
+    if (reminderDue) { session.current.reminded = true; setTimeout(() => void Voice.say(L.restAsk), 350); }
+    else setTimeout(() => void Voice.say(L.homeBack), 250);
+  };
   const game = { fastHints: data.settings.fastHints, paused: parent, onResult, onHome: goHome };
 
   return (
@@ -63,7 +96,7 @@ export default function App() {
         unlockAudio(); Sfx.woof(); void persist(); setScreen('home');
         void Voice.seq([L.greet, L.homeAsk], 250);
       }} />}
-      {screen === 'home' && <HomeScreen onEnter={r => setScreen(r)} onOpenParent={() => { Voice.stop(); setParent(true); }} />}
+      {screen === 'home' && <HomeScreen stars={stars} celebrate={celebrate} onCelebrated={celebrated} onEnter={r => setScreen(r)} onOpenParent={() => { Voice.stop(); setParent(true); }} />}
       {screen === 'puzzle' && (() => {
         // 자석 퍼즐 입구: 보호자 설정이 '아이가 고르기'면 카드 두 장, 아니면 바로 정해진 퍼즐로
         const mode = data.settings.puzzleMode === 'choose' ? puzzleSub : data.settings.puzzleMode;

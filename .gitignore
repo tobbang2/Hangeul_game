@@ -26,3 +26,5 @@ generated
 public/audio/pack.mp3
 public/audio/pack.json
 public/audio/voice.json
+public/audio/pack-*.mp3
+tools/voice-helper-missing.html
