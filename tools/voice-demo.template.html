@@ -232,9 +232,12 @@ function requestFor(col, l) {
   }
   if (col.svc === 'eleven') {
     const s = SET.eleven[l.profile];
+    // 감정 지시 비교: 칸마다 연출(none·tag·tagpunct), 같은 줄은 같은 seed(차이가 연출에서만 나오게)
+    let tag = s.tag, text = l.text;
+    if (col.dir) { const d = l.dir || { tag: '', spoken: l.text }; tag = col.dir === 'none' ? '' : d.tag; if (col.dir === 'tagpunct') text = d.spoken; }
     return { url: API.eleven + '/v1/text-to-speech/' + encodeURIComponent(col.voiceId) + '?output_format=mp3_44100_128', body: {
-      text: (s.tag ? s.tag.trim() + ' ' : '') + l.text, model_id: col.model, language_code: 'ko',
-      voice_settings: { stability: Number(s.stability), similarity_boost: 0.75 } } };
+      text: (tag ? tag.trim() + ' ' : '') + text, model_id: col.model, language_code: 'ko',
+      voice_settings: { stability: Number(s.stability), similarity_boost: 0.75 }, ...(META.preset ? { seed: seedOf(l.text) } : {}) } };
   }
   const s = SET.supertone[l.profile], styles = col.styles || [];
   const style = styles.includes(s.style) ? s.style : (styles.includes('neutral') ? 'neutral' : styles[0]);
@@ -242,6 +245,7 @@ function requestFor(col, l) {
     text: l.text, language: 'ko', ...(style ? { style } : {}), model: col.model, output_format: 'mp3', voice_settings: { speed: Number(s.speed) } } };
 }
 const elAdded = {};   // 공유 목소리 → 내 목록에 추가된 id(같은 목소리를 여러 칸에 넣어도 한 번만 추가)
+const seedOf = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return (h >>> 0) % 4294967295; };
 async function ensureElevenVoice(col) {
   // 공유 라이브러리의 목소리는 내 목소리에 먼저 추가해야 쓸 수 있다
   if (!col.shared || col.added) return;
@@ -291,7 +295,7 @@ async function loadEleven() {
   const paidOnly = v => v.free_users_allowed === false || Number(v.rate || 1) > 1;
   const a = (shared.voices || []).map(v => ({ svc: 'eleven', voiceId: v.voice_id, ownerId: v.public_owner_id, shared: true, name: v.name, gender: v.gender, age: v.age, paid: paidOnly(v),
     tags: [paidOnly(v) ? '유료 전용' : '한국어 공유', v.accent, v.age, v.use_case, v.descriptive].filter(Boolean), preview: v.preview_url, model: '' }));
-  const b = (mine.voices || []).map(v => ({ svc: 'eleven', voiceId: v.voice_id, name: v.name, gender: v.labels && v.labels.gender, age: v.labels && v.labels.age,
+  const b = (mine.voices || []).map(v => ({ svc: 'eleven', voiceId: v.voice_id, origVoiceId: v.sharing && v.sharing.original_voice_id, name: v.name, gender: v.labels && v.labels.gender, age: v.labels && v.labels.age,
     tags: [v.category === 'premade' ? '기본 목소리(무료)' : '내 목소리', ...Object.values(v.labels || {})].filter(Boolean), preview: v.preview_url, model: '' }));
   return [...a.filter(v => !v.paid), ...b, ...a.filter(v => v.paid)];
 }
@@ -315,8 +319,19 @@ $('#load').onclick = async () => {
       voices[s] = await LOAD[s]();
       ready[s] = true;
       status[s] = '<span class="ok">✓ 목소리 ' + voices[s].length + '개</span>' + (s === 'eleven' ? ' <span class="note">모델 ' + esc(models.eleven.map(elLabel).join(', ')) + '</span>' + (elWarn.length ? '<div class="wa" style="font-size:14px">' + elWarn.map(esc).join('<br>') + '<br>→ 키 권한에 Voices(쓰기)·Models(읽기)를 더하거나, 아래에 목소리 ID를 직접 넣으세요.</div>' : '') : '');
+      // 감정 지시 비교: 고른 목소리를 세 가지 연출로 고정
+      const P = META.preset;
+      if (P && s === P.svc && !cols.some(c => c.svc === s)) {
+        const vs = voices[s];
+        const v = vs.find(x => x.voiceId === P.voiceId && !x.shared) || vs.find(x => x.origVoiceId === P.voiceId) || vs.find(x => x.voiceId === P.voiceId)
+          || vs.find(x => !x.shared && String(x.name).startsWith(P.name)) || { svc: s, voiceId: P.voiceId, name: P.name, model: P.model };
+        for (const [dir, label] of P.variants) {
+          cols.push({ id: s + '-' + dir, svc: s, voiceId: v.voiceId, name: P.name + ' · ' + label, model: P.model, ownerId: v.ownerId, shared: v.shared, dir });
+        }
+        if (v.shared) status[s] += ' <span class="note">(' + esc(P.name) + '를 내 목소리에 추가해서 씁니다)</span>';
+      } else if (P) { /* 비교 대상이 아닌 서비스는 고르지 않는다 */ }
       // 처음 고르기: 여성 + 아이·이야기 용도 우선 두 개
-      if (!cols.some(c => c.svc === s)) {
+      else if (!cols.some(c => c.svc === s)) {
         const f = voices[s].filter(v => /female|여/i.test(v.gender || ''));
         const usable = voices[s].filter(v => !v.paid && !v.blocked);
         const fu = usable.filter(v => /female|여/i.test(v.gender || ''));
@@ -406,7 +421,8 @@ const STORE = (() => {
   const run = async (mode, fn) => { try { const d = await db(); return await new Promise((res, rej) => { const t = d.transaction('clip', mode); const q = fn(t.objectStore('clip')); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); }); } catch (e) { return undefined; } };
   return { get: k => run('readonly', s => s.get(k)), put: (k, v) => run('readwrite', s => s.put(v, k)) };
 })();
-const settingKey = (col, l) => { const q = requestFor(col, l); const b = { ...q.body }; delete b.text; return col.svc + '|' + (col.origId || col.voiceId) + '|' + JSON.stringify(b) + '|' + norm(l.text); };
+// 보내는 글 전체(태그·문장부호 포함)를 키에 넣는다: 연출만 다른 칸끼리 견본이 섞이지 않게
+const settingKey = (col, l) => { const q = requestFor(col, l); const b = { ...q.body }; return col.svc + '|' + (col.origId || col.voiceId) + '|' + JSON.stringify(b) + '|' + norm(l.text); };
 
 /* ── 소리 처리: 앞뒤 빈 시간 자르기 + 소리 크기 맞추기 ── */
 let actx = null;
@@ -656,7 +672,7 @@ function drawBoard() {
     const rows = LINES.map((l, i) => [l, i]).filter(([l]) => l.profile === p);
     if (!rows.length) continue;
     html += '<h3 class="prof">' + esc(p) + '</h3><table class="board"><tbody>' +
-      rows.map(([l, i]) => '<tr data-row="' + i + '"><td class="t">' + esc(l.text) + '<div class="k">' + esc(l.kind) + (l.note ? ' · ' + esc(l.note) : '') + '</div></td>' + orderOf(i).map((id, pos) => '<td>' + cellHtml(i, id, pos) + '</td>').join('') + '</tr>').join('') + '</tbody></table>';
+      rows.map(([l, i]) => '<tr data-row="' + i + '"><td class="t">' + esc(l.text) + '<div class="k">' + esc(l.kind) + (l.note ? ' · ' + esc(l.note) : '') + (l.dir ? '<br>규칙 ' + esc(l.dir.rule) + (l.dir.tag ? ' · 태그 ' + esc(l.dir.tag) : '') + (l.dir.spoken !== l.text ? '<br>문장부호: ' + esc(l.dir.spoken) : '') : '') + '</div></td>' + orderOf(i).map((id, pos) => '<td>' + cellHtml(i, id, pos) + '</td>').join('') + '</tr>').join('') + '</tbody></table>';
   }
   $('#board').innerHTML = html || '<p class="note">아직 견본이 없습니다.</p>';
   drawSum(ac);
@@ -741,6 +757,14 @@ $('#dlres').onclick = () => {
   $('#m6').className = 'msg'; $('#m6').textContent = a.download + '를 내려받았습니다. 이 파일을 Claude에게 보내 주세요.';
 };
 
+// 감정 지시 비교 화면: ElevenLabs 키만, 제목·설명 바꾸기
+if (META.preset) {
+  document.title = '감정 지시 비교 · 연아의 한글 놀이집';
+  $('h1').textContent = '감정 지시 비교 (ElevenLabs · ' + META.preset.name + ' · v4 Turbo)';
+  $('.sub').innerHTML = '설명·대사 견본 <b>' + LINES.length + '</b>개를 <b>태그 없음 / 태그 / 태그+문장부호</b> 세 가지로 만들어 가리고 비교합니다. 같은 줄은 같은 seed로 만들어서, 차이는 연출에서만 납니다. 소리 크기는 똑같이 맞춰 들려줍니다. 태그가 소리 내어 읽히면 그 칸에 <b>어색함</b>을 표시해 주세요.';
+  for (const k of ['typecast', 'supertone']) { const i = document.getElementById('k-' + k); i.style.display = 'none'; i.previousElementSibling.style.display = 'none'; }
+  $('#shellbox').style.display = 'none';
+}
 // 키 없이도 지금 앱 녹음은 바로 들을 수 있게
 if (cols.length) { $('#s5').classList.remove('off'); loadCurrent().then(() => { drawBoard(); }); }
 drawSvcs();
