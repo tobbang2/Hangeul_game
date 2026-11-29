@@ -32,8 +32,15 @@ export function Reward({ words, onNext, onHome, extra, say, skipWord = false }: 
   }, [lines]);
 
   /** 한 번만: 첫 누름 뒤로는 아무것도 하지 않는다 */
-  const once = (fn: () => void) => () => {
+  const shownAt = useRef(Infinity);
+  const downOk = useRef(false);
+  useEffect(() => { if (btns) shownAt.current = performance.now(); }, [btns]);
+  // 버튼이 나타난 뒤 0.25초 지나 버튼 위에서 시작한 누름만 받는다(보상이 뜨는 순간 계속 두드리던 손가락이 '또 할래'를 눌러 보상이 바로 사라지던 문제)
+  const guard = { onPointerDown: () => { downOk.current = performance.now() - shownAt.current > 250; } };
+  const once = (fn: () => void) => (e?: React.MouseEvent) => {
     if (left.current) return;
+    if (e && e.detail > 0 && !downOk.current) return;   // 키보드 click(detail 0)은 그대로
+    downOk.current = false;
     left.current = true;
     Voice.stop();
     fn();
@@ -59,14 +66,14 @@ export function Reward({ words, onNext, onHome, extra, say, skipWord = false }: 
           ))}
         </div>
         <div className={`rw-btns${btns ? ' show' : ''}`}>
-          <button type="button" className="toy rw-home" aria-label="집으로" onClick={once(() => { Sfx.pop(); onHome(); })}>
+          <button type="button" className="toy rw-home" aria-label="집으로" {...guard} onClick={once(() => { Sfx.pop(); onHome(); })}>
             <svg viewBox="0 0 48 48" aria-hidden="true">
               <path d="M8 23 L24 9 L40 23" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
               <path d="M13 21 V38 H35 V21" fill="#FFF5E1" stroke="currentColor" strokeWidth="5" strokeLinejoin="round" />
               <rect x="20" y="27" width="8" height="11" rx="2" fill="currentColor" />
             </svg>
           </button>
-          <button type="button" className="toy rw-next" onClick={once(onNext)}>
+          <button type="button" className="toy rw-next" {...guard} onClick={once(onNext)}>
             <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 10 L36 24 L14 38 Z" fill="currentColor" stroke="currentColor" strokeWidth="6" strokeLinejoin="round" /></svg>
             또 할래!
           </button>

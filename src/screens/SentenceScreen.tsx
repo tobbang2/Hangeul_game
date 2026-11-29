@@ -230,7 +230,7 @@ export function SentenceScreen({ step, fastHints, paused, onResult, onHome, mem 
 
   return (
     <section className="screen play sentence">
-      <GameBar mood={mood} onDogTap={tapDog} onHome={() => { Sfx.pop(); hints.stop(); Voice.stop(); onHome(); }} onSkip={() => { Sfx.pop(); hints.stop(); Voice.stop(); newRound(); }} />
+      <GameBar mood={mood} onDogTap={tapDog} onHome={() => { Sfx.pop(); hints.stop(); Voice.stop(); onHome(); }} onSkip={() => { if (doneRef.current && !reward) return; /* 축하 중에는 넘기지 않음 */ Sfx.pop(); hints.stop(); Voice.stop(); newRound(); }} />
       <div className="sstage" style={{ '--cols': cols } as React.CSSProperties}>
         <button type="button" key={round.sentence.id} className={`scard toy${fresh ? ' fresh-pop' : ''}`} {...tapProps(hearSentence)} aria-label="문장 듣기">
           {s.pictures && <span className="scard-pics">{round.orders[0].map(k => {

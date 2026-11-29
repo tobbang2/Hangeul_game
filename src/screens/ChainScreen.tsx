@@ -255,7 +255,7 @@ export function ChainScreen({ step, fastHints, paused, onResult, onHome, mem }: 
 
   return (
     <section className="screen play chain">
-      <GameBar mood={mood} onDogTap={tapDog} onHome={() => { Sfx.pop(); hints.stop(); Voice.stop(); onHome(); }} onSkip={() => { Sfx.pop(); hints.stop(); Voice.stop(); newRound(); }} />
+      <GameBar mood={mood} onDogTap={tapDog} onHome={() => { Sfx.pop(); hints.stop(); Voice.stop(); onHome(); }} onSkip={() => { if (doneRef.current && !reward) return; /* 축하 중에는 넘기지 않음 */ Sfx.pop(); hints.stop(); Voice.stop(); newRound(); }} />
       <div className="cstage">
         <div className="cprog" aria-hidden="true">
           {round.stages.map((_, i) => <i key={i} className={i < idx || (i === idx && landed) ? 'on' : i === idx ? 'now' : ''} />)}

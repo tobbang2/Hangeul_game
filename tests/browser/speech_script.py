@@ -118,17 +118,32 @@ async def puzzle(pg):
     check(s == [word2], f"'또 할래' 두 번 눌러도 새 판 하나, 낱말만: {s}")
     check(await pg.locator('.question .pic.fresh-pop').count() == 1, '새 문제 그림이 톡 튀어나옴')
 
-    # 완성 직후 넘기기 → 새 판에 이전 판 보상이 뜨면 안 됨
+    # 완성 직후 넘기기(아이가 ▶| 를 '다음'으로 알고 누름) → 무시하고 이 판의 보상이 그대로 뜬다
     await solve_puzzle(pg)
     check(await pg.locator('.tray .tile').count() == 0 or await pg.locator('.slot.filled').count() == await pg.locator('.slot').count(),
           f'둘째 판({word2})도 끝까지 끌어 붙일 수 있음(앞 판보다 짧은 낱말)')
     await mark(pg, 'p-skip')
     await pg.click('.skip')
     await pg.wait_for_timeout(5000)
-    check(await pg.locator('.reward').count() == 0, '완성 직후 넘기면 이전 판 보상이 새 판에 뜨지 않음')
+    word3 = (await pg.get_attribute('.question .pic', 'aria-label')).split(': ')[1].replace(' 듣기', '')
+    check(await pg.locator('.reward').count() == 1 and word3 == word2, f'완성 직후 넘기기는 무시, 보상이 그대로 뜸: {word3}')
     s = await said(pg, 'p-skip')
     check(meaning not in s and not any(c in s for c in CHEERS), f'넘긴 뒤 엉뚱한 말 없음: {s}')
-    await pg.click('.home-btn')
+    # 보상이 뜨는 순간 계속 두드리던 손가락(버튼이 보이기 전에 시작한 누름)은 '또 할래'로 받지 않는다
+    await pg.evaluate("""() => { const b = document.querySelector('.rw-next');
+      b.dispatchEvent(new PointerEvent('pointerdown', {bubbles: true})); }""")   # 이 판 버튼은 이미 보이므로 '나중 누름' 시험은 아래 새 보상에서
+    await pg.wait_for_timeout(400)
+    await pg.locator('.rw-next').click()
+    await pg.wait_for_timeout(1500)
+    check(await pg.locator('.reward').count() == 0, "버튼이 보인 뒤 누른 '또 할래'는 받음")
+    await solve_puzzle(pg)
+    await pg.wait_for_selector('.reward', timeout=8000)
+    await pg.evaluate("() => document.querySelector('.rw-next').dispatchEvent(new PointerEvent('pointerdown', {bubbles: true}))")
+    await pg.wait_for_selector('.rw-btns.show', timeout=5000)
+    await pg.evaluate("() => document.querySelector('.rw-next').dispatchEvent(new MouseEvent('click', {bubbles: true, detail: 1}))")
+    await pg.wait_for_timeout(600)
+    check(await pg.locator('.reward').count() == 1, '보상이 뜨기 전부터 두드리던 손가락은 또 할래로 받지 않음')
+    await pg.locator('.rw-home').click()
     await pg.wait_for_timeout(1200)
 
 

@@ -216,9 +216,12 @@ export function PuzzleScreen({ step, fastHints, paused, onResult, onHome, mem }:
     holdMood('cheer');
     const my = roundToken.current;   // 그사이 넘기기로 새 판이 시작되면 이 판의 보상은 띄우지 않는다
     setTimeout(() => { if (my === roundToken.current) { setWave(true); Sfx.ok(); } }, 350);
-    // 마지막 글자 소리가 끝난 뒤 완성한 낱말을 읽는다
-    void V.say(r.word.text, { after: true });
-    setTimeout(() => { if (my === roundToken.current) setReward(true); }, 2300 + r.slots.length * 350);
+    // 마지막 글자 소리가 끝난 뒤 완성한 낱말을 읽고, 읽기가 끝나면 바로 보상(예전: 3초 넘게 고정으로 기다려 그사이 넘기기를 누르곤 했다)
+    const t0 = performance.now();
+    let shown = false;
+    const show = () => { if (!shown && my === roundToken.current) { shown = true; setReward(true); } };
+    void V.say(r.word.text, { after: true }).finally(() => setTimeout(show, Math.max(0, 1300 - (performance.now() - t0)) + 250));
+    setTimeout(show, 6000);   // 소리가 끝났다는 소식이 오지 않아도 보상은 뜬다
   };
 
   const autoPlace = (tile: Tile, slotIdx: number) => {
@@ -346,7 +349,7 @@ export function PuzzleScreen({ step, fastHints, paused, onResult, onHome, mem }:
 
   return (
     <section className="screen play">
-      <GameBar mood={mood} onDogTap={tapDog} onHome={() => { Sfx.pop(); hints.stop(); Voice.stop(); onHome(); }} onSkip={() => { Sfx.pop(); hints.stop(); Voice.stop(); newRound(); }} />
+      <GameBar mood={mood} onDogTap={tapDog} onHome={() => { Sfx.pop(); hints.stop(); Voice.stop(); onHome(); }} onSkip={() => { if (doneRef.current && !reward) return; /* 축하 중에는 넘기지 않음 */ Sfx.pop(); hints.stop(); Voice.stop(); newRound(); }} />
       <div className="stage">
         <div className="board" ref={boardRef} style={{ '--ts': `${ts}px` } as React.CSSProperties}>
           <div className="question">

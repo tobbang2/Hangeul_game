@@ -266,7 +266,7 @@ export function MatchScreen({ step, fastHints, paused, onResult, onHome, mem }: 
   return (
     <section className="screen play match">
       <GameBar mood={mood} onDogTap={() => { stats.current.listens++; hints.touch(); Sfx.woof(); flash('happy', 1200); void V.say(round.mode === 'riddle' ? L.matchIntroRiddle : L.matchIntro); }}
-        onHome={() => { Sfx.pop(); hints.stop(); Voice.stop(); onHome(); }} onSkip={() => { Sfx.pop(); hints.stop(); Voice.stop(); newRound(); }} />
+        onHome={() => { Sfx.pop(); hints.stop(); Voice.stop(); onHome(); }} onSkip={() => { if (finished.current && !reward) return; /* 축하 중에는 넘기지 않음 */ Sfx.pop(); hints.stop(); Voice.stop(); newRound(); }} />
       <div className="stage">
         <div className={`mboard n${round.words.length}`} ref={boardRef} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
           <div key={`l-${round.words.map(w => w.id).join()}`} className={`mcol left${fresh ? ' fresh-pop' : ''}`}>{round.left.map((w, i) => card('L', w, i))}</div>
