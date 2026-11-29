@@ -3,7 +3,7 @@
 //   npm run voice-helper -- --missing → 아직 ElevenLabs 녹음이 없는 문장만(tools/voice-helper-missing.html)
 //   npm run voice-helper -- --check   → 파일은 만들지 않고 빠진 녹음 수만 알려 준다(import_audio.py가 끝에 부름)
 // 받은 압축 파일은 python3 scripts/import_audio.py <zip>(전체 교체) 또는 --add(더하기)로 들여온다.
-// (예전 Google Chirp 도우미는 tools/voice-helper-google.template.html에 남겨 둠)
+// (예전 Google Chirp 도우미는 git 기록에 있음: 2026-11-29 이전 tools/voice-helper.template.html)
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { allLines, norm, NAME, profileOf, PROFILES } from '../src/audio/lines';

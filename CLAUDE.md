@@ -8,7 +8,7 @@
 - 게임: 색칠, 자석 퍼즐(낱말·문장), 짝 맞추기, 끝말잇기(5.1차). 마스코트는 강아지 **멍이**와 검은 고양이 **냥이**(`src/content/name.ts`의 DOG·CAT, 그림 `src/assets/art/dog.svg`·`cat.svg`는 같은 dg-* 부위 이름). 두 마리를 함께 보여 준다. 말은 녹음 목소리 하나(입은 멍이만).
 - 게임 화면: 강아지는 위 막대(홈 버튼과 넘기기 버튼 사이)에서 좌우로 어슬렁거리고, 말할 때는 멈춰서 정면을 보며 손을 흔든다(`src/character/DogStrip.tsx`, `src/ui/GameBar.tsx`). 놀이 공간을 가리는 배치는 하지 않는다 — 아이의 몰입을 위해 게임판을 최대한 넓게.
 - 그림: Claude가 SVG로 직접 제작(단일 원본 → 컬러/선화 자동 파생).
-- 음성: 앱 안에서는 사전 생성 음성 파일 → iPad 내장 음성. 실시간 클라우드 TTS·서버 없음. Google TTS 키는 개발자 PC 환경 변수에만.
+- 음성: 앱 안에서는 사전 생성 음성 파일 → iPad 내장 음성. 실시간 클라우드 TTS·서버 없음. 녹음은 **ElevenLabs Sujin · eleven_v4_turbo · 안정성 0.6 · 줄마다 고정 seed**(2026-11 보호자 비교로 확정, Chirp 취소). 키는 녹음 도우미에 그때그때 붙여 넣고 저장하지 않는다.
 - 데이터: 기기 안에만 저장. 백업 내보내기/불러오기는 첫 정식 버전에 포함.
 
 ## 단계별 승인
@@ -24,7 +24,9 @@
 - 저장 형식을 바꾸면 schema 버전을 올리고 `migrate()`에 변환을 추가한다(테스트 포함). IndexedDB 구조를 바꾸면 `idb.ts`의 DB_VERSION과 upgrade 단계를 추가한다. 백업 형식은 backup.ts의 FORMAT.
 - 문서·주석은 한국어, 식별자는 영어.
 - 앱 업데이트(서비스 워커)는 놀이 중에 적용하지 않는다: 시작 화면 또는 보호자 버튼에서만.
-- 낱말·문장을 더한 뒤 녹음은 `npm run voice-helper -- --missing`(빠진 것만) → `import_audio.py --add`. 도우미는 지난번 목소리·속도에 고정, 녹음마다 IndexedDB에 저장(이어서 녹음), 무음·잘림·429·일시 오류를 스스로 처리한다. 템플릿을 고치면 `tests/browser/voice_helper_test.py`를 통과시킨다.
+- 녹음 연출은 `src/audio/direction.ts` 한 곳: 태그는 [warmly]·[playfully]·[gently] 세 가지만, 글자·낱말·문장 퍼즐은 태그 없음, 문장부호 다듬기 없음. 바꾸면 전부 다시 녹음해야 하니 신중히.
+- 낱말·문장을 더한 뒤 녹음은 `npm run voice-helper -- --missing`(ElevenLabs 녹음이 없는 것만) → `import_audio.py --add`. 도우미는 시험 녹음(묶음마다 20개)·이어서 녹음(IndexedDB)·무음/잘림/429/일시 오류 처리·튀는 후보·태그 없이 다시를 한다. 템플릿을 고치면 `tests/browser/voice_helper_test.py`를 통과시킨다.
+- 들여오기(`import_audio.py`)는 ElevenLabs 녹음을 다듬는다: 앞뒤 빈 시간 자르기, -18 LUFS 크기 맞추기, 24kHz 모노 40kbps. Chirp 위에 섞으면 voice.json에 mixed·elevenKeys.
 - 언어 내용(뜻·수수께끼·문장)은 만 5~6세 수준, 글자 해독 과제는 게임 난이도가 따로 맞춘다.
 - 끝말잇기는 **소리 기준**: 앞 낱말 끝 글자와 뒷 낱말 첫 글자가 표준 발음에서도 그대로여야 잇는다(국수 [국쑤]·악어 [아거]는 그 자리에서 제외, `src/engines/chain/graph.ts`). 한 글자 낱말은 잇지 않고, 두음법칙은 쓰지 않는다. 단계마다 정답 카드는 하나.
 - 저장 schema 4(5.1차: 끝말잇기 칸).
@@ -51,4 +53,4 @@
 ## 명령
 - `npm run dev` / `npm run build` / `npm test` / `npm run art`
 - 음성: 녹음 원본은 `audio/`, 앱은 묶음(`npm run audio:pack`, build에 포함). 녹음은 `tools/voice-helper.html` 또는 `npm run audio`. 들여오기 `python3 scripts/import_audio.py <zip>` (README)
-- 목소리: ko-KR-Chirp3-HD-Gacrux. Chirp3-HD는 단독 음절을 무음으로 읽는 경우가 있어 녹음마다 음량 검사 필수.
+- 목소리: ElevenLabs Sujin(v4 Turbo). 예전 녹음은 ko-KR-Chirp3-HD-Gacrux(전체 녹음 뒤 교체). 견본 비교는 `npm run voice-demo`(-- --tags), 대본 검수표는 `npm run script-review`.
