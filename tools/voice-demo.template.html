@@ -169,15 +169,21 @@ try { const saved = JSON.parse(localStorage.getItem('voice-demo-set') || 'null')
 const saveSet = () => { try { localStorage.setItem('voice-demo-set', JSON.stringify(SET)); } catch (e) { /* 무시 */ } };
 
 /* ── 요청 ── */
+/** 서비스가 보낸 거절 이유(JSON의 detail.message 등)를 꺼낸다 */
+function reason(body) {
+  try { const j = JSON.parse(body); const d = j.detail ?? j.error ?? j.message ?? j; const m = typeof d === 'string' ? d : (d.message || d.msg || d.status || JSON.stringify(d)); return String(m).slice(0, 220); }
+  catch (e) { return String(body || '').slice(0, 220); }
+}
 function explain(svc, status, body) {
-  const b = String(body || '');
+  const b = String(body || ''), why = reason(b);
+  if (/missing_permissions|permission/i.test(b) && status < 500) return { kind: 'perm', msg: '이 키에 권한이 없습니다(' + status + '): ' + why };
   if (status === 0) return { kind: 'cors', msg: '브라우저에서 바로 요청할 수 없습니다(서비스가 막았거나 인터넷 문제). 아래 "Cloud Shell에서 만들기"를 쓰세요.' };
-  if (status === 401 || /invalid.*key|unauthorized|api key/i.test(b) && status < 500) return { kind: 'fatal', msg: 'API 키가 올바르지 않습니다(' + status + ')' };
+  if (status === 401 || /invalid.*key|unauthorized|api key/i.test(b) && status < 500) return { kind: 'fatal', msg: 'API 키가 거절되었습니다(' + status + '): ' + why };
   if (status === 402 || /credit|quota|insufficient|payment|limit.*exceed/i.test(b) && status !== 429) return { kind: 'fatal', msg: '크레딧(무료 사용량)이 부족합니다(' + status + ')' };
-  if (status === 403) return { kind: 'fatal', msg: '권한이 없습니다(403): ' + b.slice(0, 140) };
+  if (status === 403) return { kind: 'fatal', msg: '권한이 없습니다(403): ' + why };
   if (status === 429) return { kind: 'limit', msg: '요청 한도(429) — 잠시 쉬었다 이어갑니다' };
   if (status === 408 || status >= 500) return { kind: 'retry', msg: '일시 오류(' + status + ')' };
-  return { kind: 'line', msg: '요청 실패(' + status + '): ' + b.slice(0, 160) };
+  return { kind: 'line', msg: '요청 실패(' + status + '): ' + why };
 }
 async function call(svc, url, opt, want = 'json') {
   let r;
@@ -224,7 +230,7 @@ function requestFor(col, l) {
   if (col.svc === 'eleven') {
     const s = SET.eleven[l.profile];
     return { url: API.eleven + '/v1/text-to-speech/' + encodeURIComponent(col.voiceId) + '?output_format=mp3_44100_128', body: {
-      text: (s.tag ? s.tag.trim() + ' ' : '') + l.text, model_id: col.model || models.elevenModel, language_code: 'ko',
+      text: (s.tag ? s.tag.trim() + ' ' : '') + l.text, model_id: col.model, language_code: 'ko',
       voice_settings: { stability: Number(s.stability), similarity_boost: 0.75 } } };
   }
   const s = SET.supertone[l.profile], styles = col.styles || [];
@@ -232,12 +238,16 @@ function requestFor(col, l) {
   return { url: API.supertone + '/v1/text-to-speech/' + encodeURIComponent(col.voiceId), body: {
     text: l.text, language: 'ko', ...(style ? { style } : {}), model: col.model, output_format: 'mp3', voice_settings: { speed: Number(s.speed) } } };
 }
+const elAdded = {};   // 공유 목소리 → 내 목록에 추가된 id(같은 목소리를 여러 칸에 넣어도 한 번만 추가)
 async function ensureElevenVoice(col) {
   // 공유 라이브러리의 목소리는 내 목소리에 먼저 추가해야 쓸 수 있다
   if (!col.shared || col.added) return;
+  const k = col.ownerId + '/' + (col.origId || col.voiceId);
+  if (elAdded[k]) { col.origId = col.origId || col.voiceId; col.voiceId = elAdded[k]; col.added = true; return; }
   const j = await call('eleven', API.eleven + '/v1/voices/add/' + encodeURIComponent(col.ownerId) + '/' + encodeURIComponent(col.voiceId), { method: 'POST', headers: H.eleven(), body: JSON.stringify({ new_name: col.name }) });
   col.origId = col.origId || col.voiceId;
   if (j && j.voice_id) col.voiceId = j.voice_id;
+  elAdded[k] = col.voiceId;
   col.added = true;
 }
 async function synth(col, l) {
@@ -258,15 +268,22 @@ async function loadTypecast() {
       tags: [v.age, ...(v.use_cases || [])].filter(Boolean), preview: v.preview_url, model: m.version || 'ssfm-v31', emotions: m.emotions || [] };
   }).filter(v => v.model);
 }
+const EL_PREF = ['eleven_v4', 'eleven_v4_turbo', 'eleven_v3', 'eleven_multilingual_v2'];
+const elLabel = m => ({ eleven_v4: 'v4', eleven_v4_turbo: 'v4 Turbo', eleven_v3: 'v3', eleven_multilingual_v2: 'Multilingual v2' }[m] || m);
+const elWarn = [];
 async function loadEleven() {
-  const ms = await call('eleven', API.eleven + '/v1/models', { headers: H.eleven() });
-  const ids = (ms || []).filter(m => m.can_do_text_to_speech !== false).map(m => m.model_id);
-  models.eleven = ['eleven_v4', 'eleven_v3', 'eleven_multilingual_v2'].filter(id => ids.includes(id));
-  if (!models.eleven.length) models.eleven = ids.slice(0, 3);
-  models.elevenModel = models.eleven[0] || 'eleven_multilingual_v2';
-  const mine = await call('eleven', API.eleven + '/v2/voices?page_size=100', { headers: H.eleven() });
-  let shared = { voices: [] };
-  try { shared = await call('eleven', API.eleven + '/v1/shared-voices?language=ko&page_size=60', { headers: H.eleven() }); } catch (e) { /* 공유 목록이 막혀도 내 목소리는 쓴다 */ }
+  elWarn.length = 0;
+  // 키 권한이 '소리 만들기'뿐이어도 비교할 수 있게: 모델·목록이 막히면 기본값으로 진행
+  try {
+    const ms = await call('eleven', API.eleven + '/v1/models', { headers: H.eleven() });
+    const ids = (ms || []).filter(m => m.can_do_text_to_speech !== false).map(m => m.model_id);
+    models.eleven = EL_PREF.filter(id => ids.includes(id));
+    if (!models.eleven.length) models.eleven = ids.slice(0, 3);
+  } catch (e) { if (e.kind === 'cors') throw e; models.eleven = ['eleven_v4', 'eleven_v4_turbo']; elWarn.push('모델 목록: ' + e.message); }
+  models.elevenModel = models.eleven[0] || 'eleven_v4';
+  let mine = { voices: [] }, shared = { voices: [] };
+  try { mine = await call('eleven', API.eleven + '/v2/voices?page_size=100', { headers: H.eleven() }); } catch (e) { if (e.kind === 'cors') throw e; elWarn.push('내 목소리 목록: ' + e.message); }
+  try { shared = await call('eleven', API.eleven + '/v1/shared-voices?language=ko&page_size=60', { headers: H.eleven() }); } catch (e) { elWarn.push('한국어 공유 목소리 목록: ' + e.message); }
   const a = (shared.voices || []).map(v => ({ svc: 'eleven', voiceId: v.voice_id, ownerId: v.public_owner_id, shared: true, name: v.name, gender: v.gender, age: v.age,
     tags: ['한국어 공유', v.accent, v.age, v.use_case, v.descriptive].filter(Boolean), preview: v.preview_url, model: '' }));
   const b = (mine.voices || []).map(v => ({ svc: 'eleven', voiceId: v.voice_id, name: v.name, gender: v.labels && v.labels.gender, age: v.labels && v.labels.age,
@@ -292,12 +309,16 @@ $('#load').onclick = async () => {
     try {
       voices[s] = await LOAD[s]();
       ready[s] = true;
-      status[s] = '<span class="ok">✓ 목소리 ' + voices[s].length + '개</span>' + (s === 'eleven' ? ' <span class="note">모델 ' + esc(models.elevenModel) + '</span>' : '');
+      status[s] = '<span class="ok">✓ 목소리 ' + voices[s].length + '개</span>' + (s === 'eleven' ? ' <span class="note">모델 ' + esc(models.eleven.map(elLabel).join(', ')) + '</span>' + (elWarn.length ? '<div class="wa" style="font-size:14px">' + elWarn.map(esc).join('<br>') + '<br>→ 키 권한에 Voices(쓰기)·Models(읽기)를 더하거나, 아래에 목소리 ID를 직접 넣으세요.</div>' : '') : '');
       // 처음 고르기: 여성 + 아이·이야기 용도 우선 두 개
       if (!cols.some(c => c.svc === s)) {
         const f = voices[s].filter(v => /female|여/i.test(v.gender || ''));
         const pick = [...f.filter(v => PREFER.test(v.tags.join(' '))), ...f, ...voices[s]].filter((v, i, a) => a.indexOf(v) === i).slice(0, 2);
-        pick.forEach(v => addCol(v));
+        if (s === 'eleven' && pick.length) {
+          addCol(pick[0], models.eleven[0]);
+          if (models.eleven.includes('eleven_v4_turbo') && models.eleven[0] !== 'eleven_v4_turbo') addCol(pick[0], 'eleven_v4_turbo');   // 같은 목소리를 Turbo로도
+          if (pick[1]) addCol(pick[1], models.eleven[0]);
+        } else pick.forEach(v => addCol(v));
       }
     } catch (e) { ready[s] = false; status[s] = '<span class="err">✗ ' + esc(e.message) + '</span>'; if (e.kind === 'cors') $('#shellbox').open = true; }
     drawSvcs();
@@ -308,29 +329,40 @@ $('#load').onclick = async () => {
   $('#load').disabled = false;
 };
 let colSeq = 0;
-function addCol(v) {
-  if (cols.filter(c => c.svc === v.svc).length >= 3) return false;
-  cols.push({ id: v.svc + '-' + (++colSeq), svc: v.svc, voiceId: v.voiceId, name: v.name, model: v.model, ownerId: v.ownerId, shared: v.shared, emotions: v.emotions, styles: v.styles, models: v.models });
+const MAXCOL = { typecast: 3, eleven: 4, supertone: 3 };
+function addCol(v, model) {
+  if (cols.filter(c => c.svc === v.svc).length >= MAXCOL[v.svc]) return false;
+  const m = model || v.model || (v.svc === 'eleven' ? models.elevenModel : '');
+  cols.push({ id: v.svc + '-' + (++colSeq), svc: v.svc, voiceId: v.voiceId, name: v.name + (v.svc === 'eleven' ? ' (' + elLabel(m) + ')' : ''), model: m, ownerId: v.ownerId, shared: v.shared, emotions: v.emotions, styles: v.styles, models: v.models });
   return true;
 }
-const colOf = v => cols.find(c => c.svc === v.svc && (c.voiceId === v.voiceId || c.origId === v.voiceId));
+const colOf = (v, model) => cols.find(c => c.svc === v.svc && (c.voiceId === v.voiceId || c.origId === v.voiceId) && (v.svc !== 'eleven' || !model || c.model === model));
 function drawSvcs() {
   $('#svcs').innerHTML = SVCS.map(s => {
     const vs = voices[s], filt = (document.getElementById('f-' + s) || {}).value || '';
     const shown = vs.filter(v => !filt || (filt === 'female' ? /female|여/i.test(v.gender || '') : filt === 'male' ? /^male|남/i.test(v.gender || '') : PREFER.test(v.tags.join(' '))));
     return '<div class="svc"><h3>' + SVC[s] + ' <span>' + (status[s] || '<span class="note">키를 넣고 위 버튼을 누르세요</span>') + '</span>' +
       (vs.length ? ' <select id="f-' + s + '" data-filter="' + s + '"><option value="">전체</option><option value="female"' + (filt === 'female' ? ' selected' : '') + '>여성</option><option value="male"' + (filt === 'male' ? ' selected' : '') + '>남성</option><option value="kids"' + (filt === 'kids' ? ' selected' : '') + '>아이·이야기 용도</option></select>' : '') + '</h3>' +
-      (vs.length ? '<div class="vlist">' + shown.map(v => { const on = !!colOf(v); return '<div class="v' + (on ? ' on' : '') + '"><button data-prev="' + esc(v.preview || '') + '"' + (v.preview ? '' : ' disabled') + ' aria-label="미리듣기">▶</button><span class="n"><b>' + esc(v.name) + '</b> <span class="tag">' + esc([v.gender, ...v.tags].filter(Boolean).join(' · ')) + '</span></span><button data-add="' + s + '" data-vid="' + esc(v.voiceId) + '">' + (on ? '빼기' : '비교에 넣기') + '</button></div>'; }).join('') + '</div>' : '') + '</div>';
+      (vs.length ? '<div class="vlist">' + shown.map(v => { const on = !!colOf(v); return '<div class="v' + (on ? ' on' : '') + '"><button data-prev="' + esc(v.preview || '') + '"' + (v.preview ? '' : ' disabled') + ' aria-label="미리듣기">▶</button><span class="n"><b>' + esc(v.name) + '</b> <span class="tag">' + esc([v.gender, ...v.tags].filter(Boolean).join(' · ')) + '</span></span>' + (s === 'eleven' ? models.eleven.slice(0, 2).map(m => { const c = colOf(v, m); return '<button data-add="' + s + '" data-vid="' + esc(v.voiceId) + '" data-model="' + esc(m) + '">' + (c ? '빼기 · ' : '넣기 · ') + esc(elLabel(m)) + '</button>'; }).join('') : '<button data-add="' + s + '" data-vid="' + esc(v.voiceId) + '">' + (on ? '빼기' : '비교에 넣기') + '</button>') + '</div>'; }).join('') + '</div>' : '') +
+      (s === 'eleven' && ready.eleven ? '<div class="row"><input type="text" id="el-manual" value="' + esc(manualId) + '" placeholder="목소리 ID 직접 넣기(ElevenLabs 목소리 화면에서 복사)" style="flex:1" spellcheck="false"><button data-manual="eleven">v4로 넣기</button><button data-manual="eleven" data-model="eleven_v4_turbo">Turbo로 넣기</button></div>' : '') + '</div>';
   }).join('') + '<p class="note">비교할 칸: ' + cols.map(c => '<b>' + esc(c.name) + '</b>(' + (SVC[c.svc] || '지금') + ')').join(', ') + '</p>';
 }
-let prevAudio = null;
+let prevAudio = null, manualId = '';
 $('#svcs').addEventListener('click', e => {
+  const mb = e.target.closest('button[data-manual]');
+  if (mb) {
+    const id = manualId = ($('#el-manual').value || '').trim();
+    if (!/^[A-Za-z0-9]{10,40}$/.test(id)) { alert('목소리 ID를 확인해 주세요(영문·숫자 20자 안팎).'); return; }
+    const m = mb.dataset.model || 'eleven_v4';
+    if (!addCol({ svc: 'eleven', voiceId: id, name: '직접 넣은 ' + id.slice(0, 6), model: m }, m)) alert('ElevenLabs는 최대 4개까지 넣을 수 있어요.');
+    drawSvcs(); drawSets(); return;
+  }
   const p = e.target.closest('button[data-prev]');
   if (p) { try { prevAudio && prevAudio.pause(); } catch (er) { /* 무시 */ } prevAudio = new Audio(p.dataset.prev); prevAudio.play().catch(() => {}); return; }
   const b = e.target.closest('button[data-add]'); if (!b) return;
   const v = voices[b.dataset.add].find(x => x.voiceId === b.dataset.vid); if (!v) return;
-  const c = colOf(v);
-  if (c) cols.splice(cols.indexOf(c), 1); else if (!addCol(v)) alert(SVC[v.svc] + '는 최대 3개까지 넣을 수 있어요.');
+  const c = colOf(v, b.dataset.model);
+  if (c) cols.splice(cols.indexOf(c), 1); else if (!addCol(v, b.dataset.model)) alert(SVC[v.svc] + '는 최대 ' + MAXCOL[v.svc] + '개까지 넣을 수 있어요.');
   drawSvcs(); drawSets();
 });
 $('#svcs').addEventListener('change', e => { if (e.target.dataset.filter) drawSvcs(); });
@@ -341,7 +373,7 @@ function drawSets() {
   const used = new Set(cols.map(c => c.svc));
   let h = '';
   if (used.has('typecast')) h += '<h3>타입캐스트</h3><table class="set"><tr><th>묶음</th><th>감정</th><th>세기(0~2)</th><th>빠르기</th></tr>' + PROFILES.map(p => { const s = SET.typecast[p]; return '<tr><td>' + p + '</td><td><select data-set="typecast|' + p + '|emotion">' + TC_EMO.map(([v, n]) => '<option value="' + v + '"' + (s.emotion === v ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></td><td><input type="number" step="0.1" min="0" max="2" data-set="typecast|' + p + '|intensity" value="' + s.intensity + '"></td><td><input type="number" step="0.05" min="0.5" max="2" data-set="typecast|' + p + '|tempo" value="' + s.tempo + '"></td></tr>'; }).join('') + '</table>';
-  if (used.has('eleven')) h += '<h3>ElevenLabs <span class="note" style="font-weight:400">모델 <select data-elmodel>' + models.eleven.map(m => '<option' + (m === models.elevenModel ? ' selected' : '') + '>' + esc(m) + '</option>').join('') + '</select></span></h3><table class="set"><tr><th>묶음</th><th>연기 지시 태그(영어, 비워도 됨)</th><th>안정성(0~1, 낮을수록 표현 큼)</th></tr>' + PROFILES.map(p => { const s = SET.eleven[p]; return '<tr><td>' + p + '</td><td><input type="text" placeholder="예: [warmly]" data-set="eleven|' + p + '|tag" value="' + esc(s.tag) + '"></td><td><input type="number" step="0.1" min="0" max="1" data-set="eleven|' + p + '|stability" value="' + s.stability + '"></td></tr>'; }).join('') + '</table><p class="note">태그를 넣으면 소리 내어 읽힐 수 있어요. 견본에서 "너무 김" 표시가 나오면 태그를 빼 보세요.</p>';
+  if (used.has('eleven')) h += '<h3>ElevenLabs <span class="note" style="font-weight:400">모델은 칸마다(목소리 고르기에서 v4 · Turbo)</span></h3><table class="set"><tr><th>묶음</th><th>연기 지시 태그(영어, 비워도 됨)</th><th>안정성(0~1, 낮을수록 표현 큼)</th></tr>' + PROFILES.map(p => { const s = SET.eleven[p]; return '<tr><td>' + p + '</td><td><input type="text" placeholder="예: [warmly]" data-set="eleven|' + p + '|tag" value="' + esc(s.tag) + '"></td><td><input type="number" step="0.1" min="0" max="1" data-set="eleven|' + p + '|stability" value="' + s.stability + '"></td></tr>'; }).join('') + '</table><p class="note">태그를 넣으면 소리 내어 읽힐 수 있어요. 견본에서 "너무 김" 표시가 나오면 태그를 빼 보세요.</p>';
   if (used.has('supertone')) {
     const styles = [...new Set(cols.filter(c => c.svc === 'supertone').flatMap(c => c.styles || []))];
     h += '<h3>수퍼톤</h3><table class="set"><tr><th>묶음</th><th>스타일</th><th>빠르기</th></tr>' + PROFILES.map(p => { const s = SET.supertone[p]; return '<tr><td>' + p + '</td><td><select data-set="supertone|' + p + '|style">' + [...new Set([s.style, ...styles])].map(v => '<option' + (v === s.style ? ' selected' : '') + '>' + esc(v) + '</option>').join('') + '</select></td><td><input type="number" step="0.05" min="0.5" max="2" data-set="supertone|' + p + '|speed" value="' + s.speed + '"></td></tr>'; }).join('') + '</table><p class="note">목소리에 없는 스타일이면 그 목소리의 기본(neutral)으로 읽습니다.</p>';
@@ -354,7 +386,6 @@ function drawSets() {
 }
 $('#sets').addEventListener('change', e => {
   const t = e.target;
-  if (t.dataset.elmodel !== undefined) { models.elevenModel = t.value; cols.filter(c => c.svc === 'eleven').forEach(c => { c.model = t.value; }); return; }
   if (!t.dataset.set) return;
   const [s, p, f] = t.dataset.set.split('|');
   SET[s][p][f] = t.type === 'number' ? Number(t.value) : t.value;
@@ -448,7 +479,7 @@ $('#make').onclick = async () => {
     for (const [i, c] of lane) {
       if (stopMake || stop[c.svc]) { done++; continue; }
       try { await makeOne(i, c, false); }
-      catch (e) { fails.set(i + '|' + c.id, e.message); if (e.kind === 'fatal' || e.kind === 'cors') { stop[c.svc] = e.message; if (e.kind === 'cors') $('#shellbox').open = true; } }
+      catch (e) { fails.set(i + '|' + c.id, e.message); if (e.kind === 'fatal' || e.kind === 'cors' || e.kind === 'perm') { stop[c.svc] = e.message; if (e.kind === 'cors') $('#shellbox').open = true; } }
       done++; tick();
     }
   }));

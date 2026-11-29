@@ -52,12 +52,15 @@ async def handle(route):
         calls['tc'] += 1; bodies.append(('tc', json.loads(r.post_data)))
         return await route.fulfill(body=MP3, headers={'Content-Type': 'audio/mpeg'})
     if 'elevenlabs' in u:
-        if r.headers.get('xi-api-key') != 'ELKEY': return await route.fulfill(status=401, body='{"detail":"invalid api key"}')
-        if u.endswith('/v1/models'): return await route.fulfill(json=[{'model_id': 'eleven_multilingual_v2', 'can_do_text_to_speech': True}, {'model_id': 'eleven_v4', 'can_do_text_to_speech': True}])
+        k = r.headers.get('xi-api-key')
+        if k not in ('ELKEY', 'ELTTS'): return await route.fulfill(status=401, body='{"detail":{"status":"invalid_api_key","message":"Invalid API key"}}')
+        if k == 'ELTTS' and '/v1/text-to-speech/' not in u:   # 소리 만들기만 허용한 키
+            return await route.fulfill(status=401, body='{"detail":{"status":"missing_permissions","message":"The API key you used is missing the permission voices_read to execute this operation."}}')
+        if u.endswith('/v1/models'): return await route.fulfill(json=[{'model_id': 'eleven_multilingual_v2', 'can_do_text_to_speech': True}, {'model_id': 'eleven_v4_turbo', 'can_do_text_to_speech': True}, {'model_id': 'eleven_v4', 'can_do_text_to_speech': True}])
         if '/v2/voices' in u: return await route.fulfill(json={'voices': [{'voice_id': 'mine1', 'name': 'Rachel', 'labels': {'gender': 'female', 'age': 'young'}, 'preview_url': None}]})
         if '/v1/shared-voices' in u: return await route.fulfill(json={'voices': [{'voice_id': 'sh1', 'public_owner_id': 'own1', 'name': '민지', 'gender': 'female', 'age': 'young', 'use_case': 'narrative_story', 'accent': 'standard', 'preview_url': None}]})
         if '/v1/voices/add/own1/sh1' in u: calls['el-add'] += 1; return await route.fulfill(json={'voice_id': 'lib-sh1'})
-        calls['el'] += 1; calls['el:' + u.split('/v1/text-to-speech/')[1].split('?')[0]] += 1; bodies.append(('el', json.loads(r.post_data)))
+        calls['el'] += 1; calls['el:' + u.split('/v1/text-to-speech/')[1].split('?')[0]] += 1; b = json.loads(r.post_data); bodies.append(('el', b)); calls['elm:' + b['model_id']] += 1
         return await route.fulfill(body=MP3, headers={'Content-Type': 'audio/mpeg'})
     return await route.fulfill(status=404, body='?')
 
@@ -86,10 +89,10 @@ async def main():
         await pg.click('#load')
         await pg.wait_for_function("() => !document.querySelector('#load').disabled", timeout=60000)
         sv = await pg.inner_text('#svcs')
-        check('✓ 목소리 4개' in sv and 'eleven_v4' in sv and '✓ 목소리 3개' in sv, '세 서비스 목록 · ElevenLabs 모델 eleven_v4')
+        check('✓ 목소리 4개' in sv and '모델 v4, v4 Turbo' in sv and '✓ 목소리 3개' in sv, f'세 서비스 목록 · ElevenLabs 모델 v4·Turbo')
         names = sv.split('비교할 칸:')[1]
         check('목소리3' in names and '목소리4' in names and '목소리1' not in names, f'타입캐스트는 여성·아이 용도 두 개 자동 선택: {names.strip()}')
-        check('민지' in names and '수퍼1' in names and '수퍼3' not in names, '다른 서비스도 여성 목소리부터')
+        check('민지 (v4)' in names and '민지 (v4 Turbo)' in names and 'Rachel (v4)' in names and '수퍼1' in names and '수퍼3' not in names, f'ElevenLabs는 같은 목소리를 v4·Turbo 두 칸 + 다른 목소리 v4: {names.strip()}')
         await pg.select_option('select[data-set="typecast|대사|emotion"]', 'toneup')
 
         print('[2] 견본 만들기')
@@ -97,10 +100,11 @@ async def main():
         await pg.wait_for_function("() => !document.querySelector('#make').disabled && /완료|멈춤/.test(document.querySelector('#m4').textContent)", timeout=180000)
         m4 = await pg.inner_text('#m4')
         check(calls['tc'] == 2 * N, f'타입캐스트 {calls["tc"]}회 = 2목소리 × {N}')
-        check(calls['el-add'] == 1 and calls['el:lib-sh1'] == N and calls['el'] == 2 * N, f'공유 목소리는 한 번 추가한 뒤 그 id로: add {calls["el-add"]}, lib-sh1 {calls["el:lib-sh1"]}')
+        check(calls['el-add'] == 1 and calls['el:lib-sh1'] == 2 * N and calls['el'] == 3 * N, f'공유 목소리는 두 칸이어도 한 번만 추가: add {calls["el-add"]}, lib-sh1 {calls["el:lib-sh1"]}')
+        check(calls['elm:eleven_v4_turbo'] == N and calls['elm:eleven_v4'] == 2 * N, f'칸마다 모델: v4 {calls["elm:eleven_v4"]}, Turbo {calls["elm:eleven_v4_turbo"]}')
         tcb = [b for k, b in bodies if k == 'tc']
         check(any(b['prompt'].get('emotion_preset') == 'toneup' for b in tcb) and any(b['prompt'].get('emotion_type') == 'smart' for b in tcb) and all(b['language'] == 'kor' and b['model'] == 'ssfm-v31' for b in tcb), '타입캐스트: 묶음별 감정(대사 toneup, 설명 smart), 한국어, ssfm-v31')
-        check(all(b['model_id'] == 'eleven_v4' and b['language_code'] == 'ko' for k, b in bodies if k == 'el'), 'ElevenLabs: eleven_v4, ko')
+        check(all(b['language_code'] == 'ko' for k, b in bodies if k == 'el'), 'ElevenLabs: ko')
         check('수퍼톤' in m4 and '브라우저에서 바로' in m4 and await pg.evaluate("() => document.querySelector('#shellbox').open"), f'수퍼톤만 멈추고 Cloud Shell 안내: {m4}')
 
         print('[3] Cloud Shell 스크립트(수퍼톤)')
@@ -121,7 +125,7 @@ async def main():
 
         print('[4] 가리고 듣기·고르기')
         heads = await pg.eval_on_selector_all('#board tr[data-row="0"] .blindtag', 'els => els.map(e => e.textContent)')
-        check(len(heads) == 7 and heads == ['가', '나', '다', '라', '마', '바', '사'], f'가리고 들을 때 칸 이름 대신 가나다(7칸): {heads}')
+        check(heads == ['가', '나', '다', '라', '마', '바', '사', '아'], f'가리고 들을 때 칸 이름 대신 가나다(8칸): {heads}')
         await pg.locator('#board tr[data-row="0"] button[data-pick]').first.click()
         await pg.locator('#board tr[data-row="1"] input[data-odd]').first.check()
         check(await pg.locator('#board button[data-again]').count() == 0, '가리고 들을 때는 ↻도 숨김(지금 녹음 칸이 티 나지 않게)')
@@ -139,7 +143,7 @@ async def main():
         check(not any(k in raw for k in ('TCKEY', 'ELKEY', 'SUPKEY')), '결과 파일에 키 없음')
         check(any(c['voiceId'] == 'sh1' for c in res['cols']), '결과에는 원래 공유 목소리 id')
         nclips = len([n for n in z.namelist() if n.startswith('clips/')])
-        check(nclips == NCUR + 6 * N, f'견본 소리 {nclips}개 = 지금 {NCUR} + 6칸 × {N}')
+        check(nclips == NCUR + 7 * N, f'견본 소리 {nclips}개 = 지금 {NCUR} + 7칸 × {N}')
 
         print('[6] 저장된 견본 재사용')
         snap = dict(calls)
@@ -150,6 +154,19 @@ async def main():
         await pg.wait_for_function("() => !document.querySelector('#make').disabled && /완료/.test(document.querySelector('#m4').textContent)", timeout=120000)
         extra = {k: calls[k] - snap.get(k, 0) for k in ('tc', 'el')}
         check(extra == {'tc': 0, 'el': 0}, f'다시 열어도 같은 설정이면 다시 요청하지 않음: {extra}')
+        print('[7] 소리 만들기만 허용한 ElevenLabs 키')
+        pg2 = await ctx.new_page(); pg2.on('pageerror', lambda e: errs.append(str(e)))
+        await pg2.goto(url); await pg2.wait_for_timeout(800)
+        await pg2.fill('#k-eleven', 'ELTTS'); await pg2.click('#load')
+        await pg2.wait_for_function("() => !document.querySelector('#load').disabled", timeout=60000)
+        sv2 = await pg2.inner_text('#svcs')
+        check('voices_read' in sv2 and '목소리 ID를 직접' in sv2 and '모델 v4, v4 Turbo' in sv2, f'권한 이유를 그대로 보여 주고, 모델은 v4·Turbo로 진행: {sv2[:300]}')
+        await pg2.fill('#el-manual', 'abcDEF1234567890xyzQ')
+        await pg2.click('button[data-manual="eleven"]:not([data-model])'); await pg2.click('button[data-manual="eleven"][data-model]')
+        before = calls['el:abcDEF1234567890xyzQ']
+        await pg2.click('#make')
+        await pg2.wait_for_function("() => !document.querySelector('#make').disabled && /완료/.test(document.querySelector('#m4').textContent)", timeout=120000)
+        check(calls['el:abcDEF1234567890xyzQ'] - before == 2 * N, f'직접 넣은 목소리 ID로 v4·Turbo 견본: {calls["el:abcDEF1234567890xyzQ"] - before}')
         check(not errs, f'페이지 오류 없음: {errs}')
         if os.environ.get('SHOT'):
             await pg.check('#blind'); await pg.select_option('#filter', '낱말'); await pg.screenshot(path=os.environ['SHOT'], full_page=True)
