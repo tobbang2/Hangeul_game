@@ -9,12 +9,15 @@
 - ffmpeg가 있으면 녹음마다 최대 음량을 재서, 거의 무음(-20dB 미만)이거나 열 수 없는 녹음은 빼고 알려 준다.
   도우미가 '잘림 의심'으로 표시한 녹음도 뺀다
   (빠진 문장은 앱에서 iPad 음성으로 읽고, 다음 '빠진 것만' 도우미에 다시 들어간다).
+- ElevenLabs 녹음(voice.json engine=elevenlabs)은 들여올 때 소리를 다듬는다(앱에서 고르게 들리도록):
+  앞뒤 빈 시간 자르기(앞 0.03초·뒤 0.12초 남김) → 소리 크기 맞추기(EBU R128, -18 LUFS, 최대 -1.5 dBTP, 두 번 재서 선형으로)
+  → 24kHz 모노 40kbps mp3. --raw 를 붙이면 다듬지 않는다.
 - 끝나면 아직 녹음이 없는 문장 수를 알려 준다. 그다음 npm run audio:pack(또는 build)으로 앱용 묶음을 만든다.
 """
 import json, os, re, shutil, subprocess, sys, zipfile
 
 args = [a for a in sys.argv[1:] if not a.startswith('--')]
-add, force = '--add' in sys.argv, '--force' in sys.argv
+add, force, raw = '--add' in sys.argv, '--force' in sys.argv, '--raw' in sys.argv
 if len(args) != 1:
     sys.exit(__doc__)
 src, dst = args[0], 'audio'
@@ -35,7 +38,7 @@ if lost:
 old_man = json.load(open(f'{dst}/manifest.json')) if add and os.path.exists(f'{dst}/manifest.json') else {}
 old_meta = json.load(open(f'{dst}/voice.json')) if add and os.path.exists(f'{dst}/voice.json') else {}
 if add and old_meta.get('voice'):
-    diff = [(k, old_meta.get(k), meta.get(k)) for k in ('voice', 'rate', 'syllableRate') if old_meta.get(k) != meta.get(k)]
+    diff = [(k, old_meta.get(k), meta.get(k)) for k in ('engine', 'voice', 'model', 'stability', 'rate', 'syllableRate') if old_meta.get(k) != meta.get(k)]
     if diff and not force:
         sys.exit('기존 녹음과 설정이 다릅니다: ' + ', '.join(f'{k} 기존 {a} → 새 {b}' for k, a, b in diff)
                  + '\n그대로 섞으려면 --force 를 붙이세요(앱 안에서 목소리나 빠르기가 섞입니다).')
@@ -53,6 +56,29 @@ for n in names:
         with z.open(n) as f, open(os.path.join(dst, os.path.basename(n)), 'wb') as o:
             shutil.copyfileobj(f, o)
 
+from concurrent.futures import ThreadPoolExecutor
+
+TARGET = {'I': -18.0, 'TP': -1.5, 'LRA': 11.0}
+TRIM = 'silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.03,areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.12,areverse'
+def polish(path):
+    """앞뒤 빈 시간 자르기 + 소리 크기 맞추기 + 24kHz 모노 40kbps. 실패하면 원본 그대로 두고 False."""
+    try:
+        o = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', path, '-af', f"{TRIM},loudnorm=I={TARGET['I']}:TP={TARGET['TP']}:LRA={TARGET['LRA']}:print_format=json", '-f', 'null', '-'], capture_output=True, text=True).stderr
+        m = json.loads(o[o.rindex('{'):o.rindex('}') + 1])
+        if float(m['input_i']) < -60:   # 거의 무음이거나 너무 짧아 잴 수 없음: 크기는 그대로, 자르기·변환만
+            af = TRIM
+        else:
+            af = (f"{TRIM},loudnorm=I={TARGET['I']}:TP={TARGET['TP']}:LRA={TARGET['LRA']}:measured_I={m['input_i']}:measured_TP={m['input_tp']}"
+                  f":measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true")
+        tmp = path + '.tmp.mp3'
+        r = subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-i', path, '-af', af, '-ar', '24000', '-ac', '1', '-b:a', '40k', tmp], capture_output=True, text=True)
+        if r.returncode != 0 or not os.path.exists(tmp) or os.path.getsize(tmp) < 200:
+            return False
+        os.replace(tmp, path)
+        return True
+    except Exception:  # noqa: BLE001
+        return False
+
 def peak(path):
     """최대 음량(dB). ffmpeg가 없으면 None(검사 생략), 열 수 없으면 -99."""
     try:
@@ -61,6 +87,14 @@ def peak(path):
         return None
     m = re.search(r'max_volume: ([-\d.]+)', o)
     return float(m.group(1)) if m else -99.0
+
+eleven = meta.get('engine') == 'elevenlabs'
+if eleven and not raw and shutil.which('ffmpeg'):
+    files = sorted(set(man.values()))
+    with ThreadPoolExecutor(max_workers=os.cpu_count() or 4) as ex:
+        ok = sum(ex.map(lambda f: polish(f'{dst}/{f}'), files))
+    print(f'소리 다듬기(빈 시간 자르기·크기 맞추기·24kHz 40kbps): {ok}/{len(files)}개')
+    meta['polished'] = {'loudness': TARGET, 'trim': '앞 0.03초·뒤 0.12초', 'mp3': '24kHz mono 40kbps', 'ok': ok, 'of': len(files)}
 
 checked = {t: peak(f'{dst}/{f}') for t, f in man.items()}
 if any(v is None for v in checked.values()):
@@ -75,6 +109,7 @@ for f in set(man.values()) - set(keep.values()):
     if os.path.exists(p) and f not in old_man.values():
         os.remove(p)
 
+new_meta_engine = meta.get('engine')
 if add:
     new_count = len(keep)
     replaced = sorted(set(keep) & set(old_man))
@@ -83,7 +118,11 @@ if add:
             'fixes': {**old_meta.get('fixes', {}), **meta.get('fixes', {})},
             'flagged': old_meta.get('flagged', []) + meta.get('flagged', []),
             'lines': len(keep), 'addedAt': meta.get('createdAt'),
-            'lastAdd': {k: meta.get(k) for k in ('helperBuild', 'lines', 'ofLines', 'quiet', 'short', 'long', 'failed', 'rateIgnoredBy') if k in meta}}
+            'lastAdd': {k: meta.get(k) for k in ('engine', 'voice', 'model', 'helperBuild', 'lines', 'ofLines', 'scope', 'quiet', 'short', 'long', 'outliers', 'failed', 'overrides', 'polished') if k in meta}}
+    # 엔진이 다른 녹음을 섞었으면(예: Chirp 위에 ElevenLabs 시험 녹음) 어느 문장이 ElevenLabs인지 적어 둔다
+    if new_meta_engine == 'elevenlabs' and old_meta.get('engine') != 'elevenlabs':
+        meta['mixed'] = True
+        meta['elevenKeys'] = sorted(set(old_meta.get('elevenKeys', [])) | set(t for t in man if t not in bad))
     print(f'더한 녹음: {new_count}개' + (f' (기존 것을 새로 바꾼 것 {len(replaced)}개)' if replaced else ''))
 meta['excludedSilent'] = bad
 json.dump(keep, open(f'{dst}/manifest.json', 'w'), ensure_ascii=False, separators=(',', ':'))
@@ -92,7 +131,7 @@ json.dump(meta, open(f'{dst}/voice.json', 'w'), ensure_ascii=False, indent=2)
 print(f"들여옴: 전체 {len(keep)}개 (목소리 {meta.get('voice')})")
 print(f"무음·열 수 없음·잘림 의심이라 뺀 것: {len(bad)}개 {bad[:20]}")
 src_meta = meta.get('lastAdd', meta)
-for k, label in (('long', '너무 김(들어 보고 이상하면 알려 주세요)'), ('failed', '도우미에서 녹음 실패')):
+for k, label in (('long', '너무 김(들어 보고 이상하면 알려 주세요)'), ('outliers', '튀는 후보(크기·빠르기가 유난히 다름)'), ('failed', '도우미에서 녹음 실패')):
     if src_meta.get(k):
         print(f"{label}: {len(src_meta[k])}개 {src_meta[k][:20]}")
 if meta.get('flagged'):
