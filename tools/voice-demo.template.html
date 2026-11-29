@@ -115,8 +115,9 @@ code{background:#F4EEE0;border-radius:6px;padding:1px 5px}
       <label><input type="checkbox" id="blind" checked> 어느 목소리인지 가리고 듣기</label>
       <label><input type="checkbox" id="raw"> 처리 없이 원본 그대로</label>
       <select id="filter" aria-label="묶음 고르기"></select>
-      <button id="playrow">한 줄씩 차례로 비교 듣기</button><button id="stopall">멈춤</button>
+      <button id="playrow">한 줄씩 차례로 비교 듣기</button><button id="stopall">멈춤</button><button id="beep">🔊 소리 확인</button>
     </div>
+    <div class="note" id="playnote" role="status"></div>
     <p class="note">줄마다 가장 좋은 것에 <b>★</b>, 발음이 틀리거나 어색하면 <b>어색함</b>. <b>↻</b>는 같은 설정으로 한 번 더 만들어 매번 비슷한지(일관성) 봅니다.</p>
     <div id="board"></div>
   </section>
@@ -440,13 +441,43 @@ function warnsOf(l, a) {
   return w;
 }
 let src = null;
-function stopPlay() { try { src && src.stop(); } catch (e) { /* 이미 멈춤 */ } src = null; }
-function playClip(clip) {
-  stopPlay();
-  const c = ctx(); if (c.state === 'suspended') c.resume();
-  src = c.createBufferSource(); src.buffer = $('#raw').checked ? clip.a.buf : clip.a.proc; src.connect(c.destination); src.start();
-  const me = src; return new Promise(r => { me.onended = r; });
+// 재생: 소리 엔진(Web Audio)을 깨운 뒤 처리된 소리로. 엔진이 깨어나지 않으면(브라우저가 막거나 잠든 경우)
+// 브라우저 기본 재생기로 원본을 재생하고, 무엇이 문제인지 화면에 적는다.
+let htmlAudio = null, htmlUrl = '';
+function stopPlay() {
+  try { src && src.stop(); } catch (e) { /* 이미 멈춤 */ } src = null;
+  if (htmlAudio) { htmlAudio.pause(); htmlAudio = null; }
+  if (htmlUrl) { URL.revokeObjectURL(htmlUrl); htmlUrl = ''; }
 }
+function playNote(t, bad) { const n = $('#playnote'); if (n) { n.textContent = t; n.className = bad ? 'msg err' : 'note'; } }
+async function playClip(clip) {
+  stopPlay();
+  const c = ctx();
+  if (c.state !== 'running') { try { await Promise.race([c.resume(), wait(500)]); } catch (e) { /* 아래에서 대체 재생 */ } }
+  if (c.state === 'running') {
+    try {
+      src = c.createBufferSource(); src.buffer = $('#raw').checked ? clip.a.buf : clip.a.proc; src.connect(c.destination); src.start();
+      const me = src; playNote('');
+      return new Promise(r => { me.onended = r; });
+    } catch (e) { playNote('처리된 소리 재생 실패(' + e.message + ') → 원본으로 재생합니다.', true); }
+  } else playNote('브라우저의 소리 엔진이 깨어나지 않아(상태: ' + c.state + ') 원본 그대로 재생합니다. 크기 맞춤·빈 시간 자르기는 빠집니다.', true);
+  htmlUrl = URL.createObjectURL(new Blob([clip.bytes], { type: clip.mime || 'audio/mpeg' }));
+  const a = htmlAudio = new Audio(htmlUrl);
+  return new Promise(r => {
+    a.onended = r;
+    a.onerror = () => { playNote('이 견본은 재생할 수 없습니다(파일 형식 오류).', true); r(); };
+    a.play().catch(e => { playNote('브라우저가 재생을 막았습니다: ' + e.message + ' — 이 탭의 소리가 꺼져 있지 않은지(탭 위 스피커 표시), 컴퓨터 소리 출력 장치를 확인해 주세요.', true); r(); });
+  });
+}
+// 페이지를 처음 누를 때 소리 엔진을 깨워 둔다(브라우저는 사용자가 누르기 전에는 소리를 막는다)
+document.addEventListener('pointerdown', () => { try { const c = ctx(); if (c.state !== 'running') c.resume(); } catch (e) { /* 무시 */ } }, true);
+$('#beep').onclick = async () => {
+  const c = ctx();
+  try { await Promise.race([c.resume(), wait(800)]); } catch (e) { /* 아래 표시 */ }
+  if (c.state !== 'running') { playNote('소리 엔진 상태: ' + c.state + ' — 브라우저가 소리를 막고 있습니다. 탭 음소거·사이트 설정의 "소리"를 확인해 주세요.', true); return; }
+  const o = c.createOscillator(), g = c.createGain(); g.gain.value = 0.15; o.frequency.value = 660; o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + 0.3);
+  playNote('삐 소리가 들렸다면 소리 엔진은 정상입니다(상태: running, 출력 ' + c.sampleRate + 'Hz). 안 들렸다면 컴퓨터의 소리 출력(스피커·이어폰)을 확인해 주세요.');
+};
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 
 /* ── 4. 견본 만들기 ── */

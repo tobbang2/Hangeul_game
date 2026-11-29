@@ -133,6 +133,10 @@ async def main():
         await pg.locator('#board tr[data-row="1"] input[data-odd]').first.check()
         check(await pg.locator('#board button[data-again]').count() == 0, '가리고 들을 때는 ↻도 숨김(지금 녹음 칸이 티 나지 않게)')
         await pg.uncheck('#blind')
+        await pg.click('#beep'); await pg.wait_for_timeout(500)
+        note = await pg.inner_text('#playnote')
+        check('소리 엔진' in note, f'소리 확인 버튼이 상태를 알려 줌: {note[:80]}')
+        await pg.locator('#board button[data-play$="|current"]').first.click(); await pg.wait_for_timeout(300)
         board = await pg.inner_text('#board')
         check('지금 앱 녹음' in board and '목소리3 · 타입캐스트' in board and '수퍼1 · 수퍼톤' in board and '앞 빈 시간 0.4' in board, '가리기를 풀면 칸 이름·앞 빈 시간')
 
