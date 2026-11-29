@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>대본 검수표</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 다정하지만 일하는 표 — 녹음 전에 한 번 꼼꼼히 보는 검수지
+   IDEA: 아이 그림책 대본에 연필로 동그라미 치는 교정지(틀 하나 = 수백 줄)
+   PICTURE: 맨 위 진행 막대 — 다섯 묶음이 얼마나 검수됐는지 한눈에
+   COLOUR/TYPE: 앱과 같은 크림 바탕·보라 잉크·해바라기 노랑·민트, 제목 Jua, 본문 Gowun Dodum
+   LAYOUT: 위 진행·탭, 아래 한 열 목록(폰에서 그대로) */
+:root{color-scheme:light dark;--bg:light-dark(#FFF5E1,#1E1828);--card:light-dark(#fff,#2A2236);--ink:light-dark(#3B2A4F,#F2EAFB);--soft:light-dark(#6E5E80,#BFB0D2);--line:light-dark(#EEE5D2,#3C3250);--sun:#FFCF4D;--mint:#4FD1AE;--bad:light-dark(#B03A2E,#FF8A7A);--ok:light-dark(#137A5B,#6EE0BE)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Gowun Dodum",-apple-system,"Apple SD Gothic Neo",sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px);max-width:1100px;margin:0 auto}
+h1{font:32px/1.1 Jua,sans-serif;margin:0 0 6px;text-wrap:balance}
+.sub{color:var(--soft);margin:0 0 16px;max-width:70ch}
+.prog{display:grid;gap:8px;margin:14px 0}
+.pr{display:grid;grid-template-columns:7.5em minmax(0,1fr) 5.5em;gap:10px;align-items:center;font-size:15px}
+.pr .bar{height:14px;border:2px solid var(--ink);border-radius:99px;overflow:hidden;background:var(--card)}
+.pr .bar i{display:block;height:100%;background:var(--mint);width:0;transition:width .3s}
+.pr b{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+nav{display:flex;gap:6px;flex-wrap:wrap;position:sticky;top:0;background:var(--bg);padding:10px 0;z-index:2;border-bottom:2px solid var(--line)}
+nav a{font:17px Jua,sans-serif;color:var(--ink);text-decoration:none;padding:8px 14px;border:2px solid var(--ink);border-radius:999px;background:var(--card);min-height:44px;display:inline-flex;align-items:center;gap:6px}
+nav a.on{background:var(--sun);color:#3B2A4F}
+nav a small{font:13px "Gowun Dodum",sans-serif}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0}
+input[type=search],textarea{font:inherit;font-size:16px;padding:9px 12px;border:2px solid var(--ink);border-radius:12px;background:var(--card);color:var(--ink)}
+input[type=search]{flex:1;min-width:200px}
+textarea{width:100%;min-height:44px;resize:vertical;margin-top:6px}
+button{font:inherit;font-weight:700;min-height:44px;padding:0 16px;border-radius:12px;border:2px solid var(--ink);background:var(--card);color:var(--ink);cursor:pointer}
+button.main{background:var(--sun);color:#3B2A4F;box-shadow:0 3px 0 var(--ink)}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #74C0FC;outline-offset:2px}
+label.chk{display:inline-flex;gap:6px;align-items:center;min-height:44px;cursor:pointer}
+label.chk input{width:22px;height:22px;accent-color:var(--ok)}
+.item{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px 14px;margin:10px 0}
+.item.ok{border-color:var(--ok)}
+.item.note{border-color:var(--sun)}
+.item .head{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.item .t{font-size:18px;flex:1}
+.tpl{font:20px Jua,sans-serif}
+.tag{font-size:13px;color:var(--soft);white-space:nowrap}
+.k{font-size:13px;color:var(--soft)}
+.flag{color:var(--bad);font-size:14px;margin-top:4px}
+.samples{color:var(--soft);font-size:15px;margin-top:4px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chips span{border:1px solid var(--line);border-radius:8px;padding:1px 8px;background:var(--card)}
+.more{display:block;margin:14px auto}
+.empty{color:var(--soft);padding:24px 0;text-align:center}
+.note-line{color:var(--soft);font-size:14px}
+pre{white-space:pre-wrap;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:12px;font-size:14px;max-height:340px;overflow:auto}
+@media(max-width:600px){.pr{grid-template-columns:6em minmax(0,1fr) 4.5em}h1{font-size:28px}}
+@media(prefers-reduced-motion:reduce){.pr .bar i{transition:none}}
+</style>
+</head>
+<body>
+<div class="band">
+  <h1>대본 검수표 — 녹음 전 마지막 확인</h1>
+  <p class="sub" id="sub">불러오는 중…</p>
+  <div class="prog" id="prog" aria-label="검수 진행"></div>
+  <nav id="nav" aria-label="검수 묶음">
+    <a href="#auto" data-v="auto">자동 점검 <small id="c-auto"></small></a>
+    <a href="#groups" data-v="groups">같은 틀 <small id="c-groups"></small></a>
+    <a href="#lines" data-v="lines">한 줄씩 <small id="c-lines"></small></a>
+    <a href="#words" data-v="words">뜻·수수께끼 <small id="c-words"></small></a>
+    <a href="#lists" data-v="lists">글자·낱말 목록</a>
+    <a href="#send" data-v="send">보내기</a>
+  </nav>
+  <div class="tools" id="tools">
+    <input type="search" id="q" placeholder="찾기(예: 고양이, 볼까)" aria-label="찾기">
+    <label class="chk"><input type="checkbox" id="todo"> 아직 안 본 것만</label>
+  </div>
+  <div id="view"></div>
+  <p class="note-line">체크와 메모는 이 브라우저에 저장됩니다. 다른 기기에서는 이어지지 않으니, 끝나면 <b>보내기</b>에서 복사해 Claude에게 붙여 넣어 주세요.</p>
+</div>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+let D = null, view = 'groups', shown = 60;
+let S = {};
+try { S = JSON.parse(localStorage.getItem('script-review') || '{}'); } catch (e) { S = {}; }
+const save = () => { try { localStorage.setItem('script-review', JSON.stringify(S)); } catch (e) { /* 저장 못 해도 화면은 동작 */ } };
+const st = id => S[id] || {};
+const VIEWS = ['auto', 'groups', 'lines', 'words', 'lists', 'send'];
+
+function items(v) {
+  if (v === 'groups') return D.groups.map(g => ({ id: g.id, search: g.tpl + ' ' + g.samples.join(' '), html: () => groupHtml(g) }));
+  if (v === 'lines') return D.singles.map(r => ({ id: r.id, search: r.text + ' ' + r.kind, html: () => lineHtml(r) }));
+  if (v === 'words') return D.words.map(w => ({ id: w.id, search: w.word + ' ' + w.meaning + ' ' + w.riddle, html: () => wordHtml(w) }));
+  if (v === 'auto') return autoList().map(a => ({ id: a.id, search: a.title + ' ' + a.flags.join(' '), html: () => autoHtml(a) }));
+  return [];
+}
+function autoList() {
+  const out = [];
+  D.groups.forEach(g => g.flagged.forEach((x, i) => out.push({ id: g.id + 'f' + i, title: x.text, sub: '틀: ' + g.tpl, flags: x.flags })));
+  D.singles.filter(r => r.flags.length).forEach(r => out.push({ id: r.id, title: r.text, sub: r.kind, flags: r.flags }));
+  D.words.filter(w => w.flags.length).forEach(w => out.push({ id: w.id, title: w.word, sub: '뜻: ' + w.meaning + ' / 수수께끼: ' + w.riddle, flags: w.flags }));
+  return out;
+}
+const checkbox = id => '<label class="chk"><input type="checkbox" data-ok="' + id + '"' + (st(id).ok ? ' checked' : '') + '> 괜찮음</label>';
+const noteBox = (id, ph) => '<textarea data-note="' + id + '" placeholder="' + esc(ph) + '" aria-label="고칠 내용">' + esc(st(id).note || '') + '</textarea>';
+const cls = id => 'item' + (st(id).ok ? ' ok' : '') + (st(id).note ? ' note' : '');
+function groupHtml(g) {
+  return '<div class="' + cls(g.id) + '"><div class="head"><span class="tpl">' + esc(g.tpl) + '</span><span class="tag">' + g.n + '줄 · ' + esc(g.kind) + (g.tag ? ' · ' + esc(g.tag) : '') + '</span></div>' +
+    '<div class="samples">예: ' + g.samples.map(esc).join(' / ') + '</div>' +
+    (g.flagged.length ? '<div class="flag">확인해 보세요: ' + g.flagged.map(x => esc(x.text) + ' (' + esc(x.flags.join(', ')) + ')').join('; ') + '</div>' : '') +
+    '<div class="row">' + checkbox(g.id) + '</div>' + noteBox(g.id, '틀을 고치고 싶으면 적어 주세요(예: "볼까?" → "볼래?")') + '</div>';
+}
+function lineHtml(r) {
+  return '<div class="' + cls(r.id) + '"><div class="head"><span class="t">' + esc(r.text) + '</span><span class="tag">' + esc(r.kind) + (r.tag ? ' · ' + esc(r.tag) : '') + '</span></div>' +
+    (r.flags.length ? '<div class="flag">확인해 보세요: ' + r.flags.map(esc).join(' · ') + '</div>' : '') +
+    '<div class="row">' + checkbox(r.id) + '</div>' + noteBox(r.id, '고칠 문장이나 이유') + '</div>';
+}
+function wordHtml(w) {
+  return '<div class="' + cls(w.id) + '"><div class="head"><span class="tpl">' + esc(w.word) + '</span></div>' +
+    '<div><span class="k">뜻' + (w.tagM ? ' · ' + esc(w.tagM) : '') + '</span><br>' + esc(w.meaning) + '</div>' +
+    '<div style="margin-top:6px"><span class="k">수수께끼' + (w.tagR ? ' · ' + esc(w.tagR) : '') + '</span><br>' + esc(w.riddle) + '</div>' +
+    (w.flags.length ? '<div class="flag">확인해 보세요: ' + w.flags.map(esc).join(' · ') + '</div>' : '') +
+    '<div class="row">' + checkbox(w.id) + '</div>' + noteBox(w.id, '뜻·수수께끼에서 고칠 곳') + '</div>';
+}
+function autoHtml(a) {
+  return '<div class="' + cls(a.id) + '"><div class="head"><span class="t">' + esc(a.title) + '</span><span class="tag">' + esc(a.sub).slice(0, 160) + '</span></div>' +
+    '<div class="flag">' + a.flags.map(esc).join(' · ') + '</div><div class="row">' + checkbox(a.id) + '</div>' + noteBox(a.id, '고칠 내용(괜찮으면 체크만)') + '</div>';
+}
+function counts(v) { const xs = items(v); return [xs.filter(x => st(x.id).ok || st(x.id).note).length, xs.length]; }
+function drawProg() {
+  const rows = [['자동 점검', 'auto'], ['같은 틀', 'groups'], ['한 줄씩', 'lines'], ['뜻·수수께끼', 'words']];
+  $('#prog').innerHTML = rows.map(([n, v]) => { const [a, b] = counts(v); const pct = b ? Math.round(a / b * 100) : 100; return '<div class="pr"><span>' + n + '</span><div class="bar"><i style="width:' + pct + '%"></i></div><b>' + a + ' / ' + b + '</b></div>'; }).join('');
+  for (const [, v] of rows) { const [a, b] = counts(v); $('#c-' + v).textContent = a + '/' + b; }
+}
+function draw() {
+  document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.v === view));
+  $('#tools').style.display = ['auto', 'groups', 'lines', 'words'].includes(view) ? '' : 'none';
+  if (view === 'lists') {
+    const L = D.lists;
+    $('#view').innerHTML = '<p class="sub">글자와 낱말은 태그 없이 또박또박 읽습니다. 빠지거나 이상한 것이 있으면 보내기의 메모에 적어 주세요.</p>' +
+      '<h2 class="tpl">낱말 ' + L.words.length + '개</h2><div class="chips">' + L.words.map(w => '<span>' + esc(w) + '</span>').join('') + '</div>' +
+      '<h2 class="tpl" style="margin-top:18px">색·도구·이름 ' + L.names.length + '개</h2><div class="chips">' + L.names.map(w => '<span>' + esc(w) + '</span>').join('') + '</div>' +
+      '<h2 class="tpl" style="margin-top:18px">글자 ' + L.syllables.length + '개</h2><div class="chips">' + L.syllables.map(w => '<span>' + esc(w) + '</span>').join('') + '</div>';
+    return;
+  }
+  if (view === 'send') {
+    const notes = [];
+    for (const v of ['auto', 'groups', 'lines', 'words']) for (const x of items(v)) if (st(x.id).note) notes.push({ v, id: x.id, text: x.search.split(' ').slice(0, 12).join(' '), note: st(x.id).note });
+    const [ga, gb] = counts('groups'), [la, lb] = counts('lines'), [wa, wb] = counts('words'), [aa, ab] = counts('auto');
+    const text = '[대본 검수 결과] ' + new Date().toLocaleString('ko-KR') + '\n본 것: 자동 점검 ' + aa + '/' + ab + ', 같은 틀 ' + ga + '/' + gb + ', 한 줄씩 ' + la + '/' + lb + ', 뜻·수수께끼 ' + wa + '/' + wb +
+      '\n고칠 곳 ' + notes.length + '개' + (S.general ? '\n전체 메모: ' + S.general : '') + '\n\n' + notes.map(n => '- [' + n.id + '] ' + n.text + '\n  → ' + n.note).join('\n');
+    $('#view').innerHTML = '<p class="sub">아래 내용을 복사해 Claude에게 붙여 넣어 주세요. 고칠 곳만 모아 보냅니다.</p>' +
+      '<label class="k" for="general">전체 메모(목록·말투 등)</label><textarea id="general" placeholder="예: 끝말잇기 틀린 말이 너무 딱딱함">' + esc(S.general || '') + '</textarea>' +
+      '<div class="row"><button class="main" id="copy">결과 복사</button><span id="copied" class="k" role="status"></span></div><pre id="out">' + esc(text) + '</pre>';
+    $('#general').oninput = e => { S.general = e.target.value; save(); };
+    $('#copy').onclick = async () => { try { await navigator.clipboard.writeText($('#out').textContent); $('#copied').textContent = '복사했어요.'; } catch (e) { $('#copied').textContent = '자동 복사가 막혔어요. 아래 글을 길게 눌러 직접 복사해 주세요.'; } };
+    return;
+  }
+  const q = $('#q').value.trim(), todo = $('#todo').checked;
+  const xs = items(view).filter(x => (!q || x.search.includes(q)) && (!todo || !(st(x.id).ok || st(x.id).note)));
+  const intro = { auto: '규칙으로 찾은 "확인해 보세요" 목록입니다. 대부분 문제가 아닐 수 있어요 — 괜찮으면 체크만 하면 됩니다.', groups: '낱말만 바뀌고 같은 틀로 반복되는 말입니다. 틀 하나를 보면 수백 줄을 본 셈이에요. 조사(는/은, 를/을, 로/으로)는 자동으로 맞춰 둡니다.', lines: '틀로 묶이지 않는 안내·대사·문장 퍼즐 문장입니다.', words: '낱말마다 뜻과 수수께끼를 함께 봅니다(만 5~6세 말투). 수수께끼는 정답을 말하지 않아야 해요.' }[view];
+  $('#view').innerHTML = '<p class="sub">' + intro + '</p>' + (xs.length ? xs.slice(0, shown).map(x => x.html()).join('') + (xs.length > shown ? '<button class="more" id="more">더 보기 (' + (xs.length - shown) + '개 남음)</button>' : '') : '<p class="empty">' + (todo ? '다 봤어요!' : '찾는 것이 없어요.') + '</p>');
+  const m = $('#more'); if (m) m.onclick = () => { shown += 80; draw(); };
+}
+$('#view').addEventListener('change', e => {
+  const id = e.target.dataset.ok; if (!id) return;
+  S[id] = { ...st(id), ok: e.target.checked }; save();
+  e.target.closest('.item').className = cls(id); drawProg();
+});
+$('#view').addEventListener('input', e => {
+  const id = e.target.dataset.note; if (!id) return;
+  S[id] = { ...st(id), note: e.target.value }; save();
+  e.target.closest('.item').className = cls(id); drawProg();
+});
+$('#q').oninput = () => { shown = 60; draw(); };
+$('#todo').onchange = () => { shown = 60; draw(); };
+function route() { const h = location.hash.slice(1); view = VIEWS.includes(h) ? h : 'groups'; shown = 60; draw(); }
+window.addEventListener('hashchange', route);
+fetch('data.json').then(r => r.json()).then(d => {
+  D = d;
+  const m = d.meta, P = m.byProfile, T = m.byTag;
+  $('#sub').innerHTML = '앱이 하는 말 <b>' + m.total.toLocaleString('ko-KR') + '줄</b>(약 ' + Math.round(m.chars / 1000) + '천 자)을 녹음 전에 한 번 봅니다. 글자 ' + (P['글자'] || 0) + ' · 낱말 ' + (P['낱말'] || 0) + ' · 문장 퍼즐 ' + (P['문장 퍼즐'] || 0) + ' · 설명 ' + (P['설명'] || 0) + ' · 대사 ' + (P['대사'] || 0) +
+    '. 녹음 태그: ' + Object.entries(T).map(([k, v]) => esc(k) + ' ' + v).join(', ') + '. 같은 틀은 한 번만 보면 되어서, 실제로 읽을 것은 약 ' + (d.groups.length + d.singles.length + d.words.length).toLocaleString('ko-KR') + '개입니다.';
+  drawProg(); route();
+}).catch(() => { $('#sub').textContent = '검수 데이터를 불러오지 못했습니다. 페이지를 새로고침해 주세요.'; });
+}
+</script>
+</body>
+</html>
