@@ -57,9 +57,11 @@ async def handle(route):
         if k == 'ELTTS' and '/v1/text-to-speech/' not in u:   # 소리 만들기만 허용한 키
             return await route.fulfill(status=401, body='{"detail":{"status":"missing_permissions","message":"The API key you used is missing the permission voices_read to execute this operation."}}')
         if u.endswith('/v1/models'): return await route.fulfill(json=[{'model_id': 'eleven_multilingual_v2', 'can_do_text_to_speech': True}, {'model_id': 'eleven_v4_turbo', 'can_do_text_to_speech': True}, {'model_id': 'eleven_v4', 'can_do_text_to_speech': True}])
-        if '/v2/voices' in u: return await route.fulfill(json={'voices': [{'voice_id': 'mine1', 'name': 'Rachel', 'labels': {'gender': 'female', 'age': 'young'}, 'preview_url': None}]})
-        if '/v1/shared-voices' in u: return await route.fulfill(json={'voices': [{'voice_id': 'sh1', 'public_owner_id': 'own1', 'name': '민지', 'gender': 'female', 'age': 'young', 'use_case': 'narrative_story', 'accent': 'standard', 'preview_url': None}]})
+        if '/v2/voices' in u: return await route.fulfill(json={'voices': [{'voice_id': 'mine1', 'name': 'Rachel', 'category': 'premade', 'labels': {'gender': 'female', 'age': 'young'}, 'preview_url': None}]})
+        if '/v1/shared-voices' in u: return await route.fulfill(json={'voices': [{'voice_id': 'shP', 'public_owner_id': 'ownP', 'name': '유나', 'gender': 'female', 'age': 'young', 'use_case': 'narrative_story', 'free_users_allowed': False, 'rate': 2, 'preview_url': None}, {'voice_id': 'sh1', 'public_owner_id': 'own1', 'name': '민지', 'gender': 'female', 'age': 'young', 'use_case': 'narrative_story', 'accent': 'standard', 'free_users_allowed': True, 'preview_url': None}]})
         if '/v1/voices/add/own1/sh1' in u: calls['el-add'] += 1; return await route.fulfill(json={'voice_id': 'lib-sh1'})
+        if '/v1/text-to-speech/PAYWALL' in u:
+            return await route.fulfill(status=402, body='{"detail":{"status":"payment_required","message":"This voice is not available for free users. Upgrade to use it. It has a credit multiplier."}}')
         calls['el'] += 1; calls['el:' + u.split('/v1/text-to-speech/')[1].split('?')[0]] += 1; b = json.loads(r.post_data); bodies.append(('el', b)); calls['elm:' + b['model_id']] += 1
         return await route.fulfill(body=MP3, headers={'Content-Type': 'audio/mpeg'})
     return await route.fulfill(status=404, body='?')
@@ -92,6 +94,7 @@ async def main():
         check('✓ 목소리 4개' in sv and '모델 v4, v4 Turbo' in sv and '✓ 목소리 3개' in sv, f'세 서비스 목록 · ElevenLabs 모델 v4·Turbo')
         names = sv.split('비교할 칸:')[1]
         check('목소리3' in names and '목소리4' in names and '목소리1' not in names, f'타입캐스트는 여성·아이 용도 두 개 자동 선택: {names.strip()}')
+        check('유료 전용' in sv and '유나' not in names and '기본 목소리(무료)' in sv, '유료 전용 공유 목소리는 표시만 하고 자동으로 고르지 않음')
         check('민지 (v4)' in names and '민지 (v4 Turbo)' in names and 'Rachel (v4)' in names and '수퍼1' in names and '수퍼3' not in names, f'ElevenLabs는 같은 목소리를 v4·Turbo 두 칸 + 다른 목소리 v4: {names.strip()}')
         await pg.select_option('select[data-set="typecast|대사|emotion"]', 'toneup')
 
@@ -167,6 +170,20 @@ async def main():
         await pg2.click('#make')
         await pg2.wait_for_function("() => !document.querySelector('#make').disabled && /완료/.test(document.querySelector('#m4').textContent)", timeout=120000)
         check(calls['el:abcDEF1234567890xyzQ'] - before == 2 * N, f'직접 넣은 목소리 ID로 v4·Turbo 견본: {calls["el:abcDEF1234567890xyzQ"] - before}')
+        print('[8] 무료 플랜에서 막힌 목소리(402)')
+        pg3 = await ctx.new_page(); pg3.on('pageerror', lambda e: errs.append(str(e)))
+        await pg3.goto(url); await pg3.wait_for_timeout(800)
+        await pg3.fill('#k-eleven', 'ELKEY'); await pg3.click('#load')
+        await pg3.wait_for_function("() => !document.querySelector('#load').disabled", timeout=60000)
+        await pg3.fill('#el-manual', 'PAYWALL0000000000000')
+        await pg3.click('button[data-manual="eleven"]:not([data-model])')
+        await pg3.evaluate("() => localStorage.setItem('x', '1')")
+        await pg3.click('#make')
+        await pg3.wait_for_function("() => !document.querySelector('#make').disabled && /완료|멈춤/.test(document.querySelector('#m4').textContent)", timeout=120000)
+        m = await pg3.inner_text('#m4')
+        check('무료 플랜에서는 이 목소리' in m and 'not available for free users' in m and '크레딧이 부족' not in m, f'402는 "크레딧 부족"이 아니라 무료 제한 이유를 그대로: {m[:200]}')
+        cells = await pg3.inner_text('#board')
+        check('무료 플랜에서는' in cells and await pg3.locator('#board button[data-play*="eleven"]').count() >= 3 * N, '막힌 칸만 멈추고 같은 서비스의 다른 칸(민지 v4·Turbo, Rachel)은 견본 완성')
         check(not errs, f'페이지 오류 없음: {errs}')
         if os.environ.get('SHOT'):
             await pg.check('#blind'); await pg.select_option('#filter', '낱말'); await pg.screenshot(path=os.environ['SHOT'], full_page=True)
