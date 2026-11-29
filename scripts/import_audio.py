@@ -11,7 +11,7 @@
   (빠진 문장은 앱에서 iPad 음성으로 읽고, 다음 '빠진 것만' 도우미에 다시 들어간다).
 - ElevenLabs 녹음(voice.json engine=elevenlabs)은 들여올 때 소리를 다듬는다(앱에서 고르게 들리도록):
   앞뒤 빈 시간 자르기(앞 0.03초·뒤 0.12초 남김) → 소리 크기 맞추기(EBU R128, -18 LUFS, 최대 -1.5 dBTP, 두 번 재서 선형으로)
-  → 24kHz 모노 40kbps mp3. --raw 를 붙이면 다듬지 않는다.
+  → 44.1kHz 모노 96kbps mp3(2026-11 iPad 확인: 24kHz 40kbps는 '해상도가 낮게' 들려 올림). --raw 를 붙이면 다듬지 않는다.
 - 끝나면 아직 녹음이 없는 문장 수를 알려 준다. 그다음 npm run audio:pack(또는 build)으로 앱용 묶음을 만든다.
 """
 import json, os, re, shutil, subprocess, sys, zipfile
@@ -71,7 +71,7 @@ def polish(path):
             af = (f"{TRIM},loudnorm=I={TARGET['I']}:TP={TARGET['TP']}:LRA={TARGET['LRA']}:measured_I={m['input_i']}:measured_TP={m['input_tp']}"
                   f":measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true")
         tmp = path + '.tmp.mp3'
-        r = subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-i', path, '-af', af, '-ar', '24000', '-ac', '1', '-b:a', '40k', tmp], capture_output=True, text=True)
+        r = subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-i', path, '-af', af, '-ar', '44100', '-ac', '1', '-b:a', '96k', tmp], capture_output=True, text=True)
         if r.returncode != 0 or not os.path.exists(tmp) or os.path.getsize(tmp) < 200:
             return False
         os.replace(tmp, path)
@@ -93,8 +93,8 @@ if eleven and not raw and shutil.which('ffmpeg'):
     files = sorted(set(man.values()))
     with ThreadPoolExecutor(max_workers=os.cpu_count() or 4) as ex:
         ok = sum(ex.map(lambda f: polish(f'{dst}/{f}'), files))
-    print(f'소리 다듬기(빈 시간 자르기·크기 맞추기·24kHz 40kbps): {ok}/{len(files)}개')
-    meta['polished'] = {'loudness': TARGET, 'trim': '앞 0.03초·뒤 0.12초', 'mp3': '24kHz mono 40kbps', 'ok': ok, 'of': len(files)}
+    print(f'소리 다듬기(빈 시간 자르기·크기 맞추기·44.1kHz 96kbps): {ok}/{len(files)}개')
+    meta['polished'] = {'loudness': TARGET, 'trim': '앞 0.03초·뒤 0.12초', 'mp3': '44.1kHz mono 96kbps', 'ok': ok, 'of': len(files)}
 
 checked = {t: peak(f'{dst}/{f}') for t, f in man.items()}
 if any(v is None for v in checked.values()):

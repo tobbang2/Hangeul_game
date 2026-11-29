@@ -189,10 +189,10 @@ function SpeechLogView() {
       <h4>최근 말 기록 <small className="p-sub">놀이 화면에서 돌아와 보면 방금 무슨 말을 했는지 알 수 있어요</small></h4>
       {rows.length ? (
         <table className="p-table">
-          <thead><tr><th>시각</th><th>문장</th><th>출처</th><th>결과</th></tr></thead>
+          <thead><tr><th>시각</th><th>문장</th><th>출처</th><th>반응</th><th>결과</th></tr></thead>
           <tbody>{rows.map(r => (
             <tr key={r.at + r.text}><td className="n">{new Date(r.at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</td>
-              <td>{r.text}</td><td>{SRC_NAME[r.source]}</td><td>{STATUS_NAME[r.status]}</td></tr>
+              <td>{r.text}</td><td>{SRC_NAME[r.source]}</td><td className="n">{r.delay != null ? `${r.delay}ms` : ''}</td><td>{STATUS_NAME[r.status]}</td></tr>
           ))}</tbody>
         </table>
       ) : <p className="p-note">아직 기록이 없어요.</p>}

@@ -1,5 +1,6 @@
 // 홈: 놀이 집. 방을 누르면 방 이름을 말하고 들어간다. 보호자 설정은 여기에서만 들어간다.
 // 5차: 오른쪽 위 별 주머니(오늘 끝낸 판마다 별 하나). 5.1차부터 축하 말·색종이 없이 그림으로만, 누르면 반짝 소리만.
+import { tapProps } from '../ui/tap';
 import { Dog, Cat } from '../character/Dog';
 import { useDogMood } from '../character/useDogMood';
 import { ParentGate } from '../parent/ParentGate';
@@ -108,7 +109,7 @@ export function HomeScreen({ onEnter, onOpenParent, stars = 0 }:
       <header className="bar"><ParentGate onOpen={onOpenParent} /></header>
       <div className="house-wrap">
         <div className="house">
-          <div className="roof"><button type="button" className="sign" onClick={() => void Voice.say(L.title)}>{L.title}</button></div>
+          <div className="roof"><button type="button" className="sign" {...tapProps(() => void Voice.say(L.title))}>{L.title}</button></div>
           <div className="trim" />
           <div className="rooms">
             <button type="button" className="room r-puzzle" onClick={() => enter('puzzle')} aria-label="글자 자석 놀이">

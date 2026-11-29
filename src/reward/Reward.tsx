@@ -2,6 +2,7 @@
 // 소리 원칙(5.1차 4회 피드백): 칭찬 문장은 읽지 않고 배운 말만 한 번 읽는다.
 // 축하·읽기는 보상 화면이 처음 열릴 때 딱 한 번(뒤 놀이 화면이 다시 그려져도 반복하지 않음),
 // 버튼은 한 번 누르면 잠긴다(두 번 눌려 새 판이 둘 생기지 않게).
+import { tapProps } from '../ui/tap';
 import { useEffect, useRef, useState } from 'react';
 import { Dog, Cat } from '../character/Dog';
 import { Voice } from '../audio/voice';
@@ -44,14 +45,14 @@ export function Reward({ words, onNext, onHome, extra, say, skipWord = false }: 
       <canvas ref={canvas} />
       <div className="rw-in">
         {/* 칭찬은 글자로만. 눌렀을 때만 읽는다 */}
-        <button type="button" className="rw-bubble" onClick={() => { if (!left.current) void Voice.say(cheer); }}>{cheer}</button>
+        <button type="button" className="rw-bubble" {...tapProps(() => { if (!left.current) void Voice.say(cheer); })}>{cheer}</button>
         <div className="rw-pets">
           <Dog mood="cheer" className={`rw-dog${single ? '' : ' small'}`} />
           <Cat mood="cheer" className={`rw-dog rw-cat${single ? '' : ' small'}`} />
         </div>
         <div className={`rw-words${single ? '' : ' many'}`}>
           {words.map(w => (
-            <button type="button" key={w.id} className="rw-word toy" onClick={() => hear(w)}>
+            <button type="button" key={w.id} className="rw-word toy" {...tapProps(() => hear(w))}>
               <img src={w.art} alt="" draggable={false} />
               <span>{w.text}</span>
             </button>

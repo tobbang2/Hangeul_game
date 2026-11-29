@@ -1,6 +1,7 @@
 // 문장 퍼즐(4.5차): 문장을 듣고 덩어리(조사가 붙은 낱말 블록)를 말한 순서대로 빈칸에 붙인다.
 // 블록에는 그림과 글자가 함께 있어 아직 글자를 못 읽어도 할 수 있고, 위 단계에서는 그림을 빼서 글자에 기대게 한다.
 // 조작: 블록을 끌어 빈칸에 놓거나, 블록을 눌러(소리 듣기 + 고르기) 빈칸을 누른다.
+import { tapProps } from '../ui/tap';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GameBar } from '../ui/GameBar';
 import { Reward } from '../reward/Reward';
@@ -231,7 +232,7 @@ export function SentenceScreen({ step, fastHints, paused, onResult, onHome, mem 
     <section className="screen play sentence">
       <GameBar mood={mood} onDogTap={tapDog} onHome={() => { Sfx.pop(); hints.stop(); Voice.stop(); onHome(); }} onSkip={() => { Sfx.pop(); hints.stop(); Voice.stop(); newRound(); }} />
       <div className="sstage" style={{ '--cols': cols } as React.CSSProperties}>
-        <button type="button" key={round.sentence.id} className={`scard toy${fresh ? ' fresh-pop' : ''}`} onClick={hearSentence} aria-label="문장 듣기">
+        <button type="button" key={round.sentence.id} className={`scard toy${fresh ? ' fresh-pop' : ''}`} {...tapProps(hearSentence)} aria-label="문장 듣기">
           {s.pictures && <span className="scard-pics">{round.orders[0].map(k => {
             const b = round.tray.find(t => t.key === k)!;
             return <img key={k} src={artOf(b.wordId)} alt="" draggable={false} />;

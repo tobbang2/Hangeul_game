@@ -1,6 +1,7 @@
 // 끝말잇기(5.1차): 앞 낱말의 끝소리(노란 자석 글자)로 시작하는 낱말 카드를 골라 꼬리 칸에 붙인다.
 // 글자를 못 읽어도 할 수 있게 카드는 그림 + 소리. 쉬운 단계에서는 꼬리 글자와 카드 첫 글자를 같은 색으로 보여 모양으로도 찾게 한다.
 // 조작: 카드를 끌어 꼬리 칸에 놓거나, 카드를 눌러(소리 듣기 + 고르기) 꼬리 칸을 누른다.
+import { tapProps } from '../ui/tap';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GameBar } from '../ui/GameBar';
 import { Reward } from '../reward/Reward';
@@ -261,11 +262,11 @@ export function ChainScreen({ step, fastHints, paused, onResult, onHome, mem }: 
         </div>
         <div className="crow">
           {trail.map(w => (
-            <button type="button" key={w.id} className="cw trail toy" onClick={() => tapTrail(w)} aria-label={w.text}>
+            <button type="button" key={w.id} className="cw trail toy" {...tapProps(() => tapTrail(w))} aria-label={w.text}>
               <img src={w.art} alt="" draggable={false} /><WordText text={w.text} />
             </button>
           ))}
-          <button type="button" key={current.id} className="cw now toy" onClick={tapCurrent} aria-label={`${current.text} 끝소리 듣기`}>
+          <button type="button" key={current.id} className="cw now toy" {...tapProps(tapCurrent)} aria-label={`${current.text} 끝소리 듣기`}>
             <img src={current.art} alt="" draggable={false} /><WordText text={current.text} mark="last" />
           </button>
           <span className="clink" aria-hidden="true" />

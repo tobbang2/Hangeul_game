@@ -6,7 +6,8 @@ import { norm } from './lines';
 type Listener = (speaking: boolean) => void;
 
 /** 말 기록(보호자 '소리 시험'): 무엇을, 어디서(녹음/iPad 음성), 끝까지 나왔는지 */
-export interface SpeechLog { at: number; text: string; source: 'file' | 'tts' | 'none'; status: 'playing' | 'done' | 'cut' }
+/** delay: 말하라고 한 순간부터 소리가 실제로 시작될 때까지(ms) — 터치 반응이 느린지 iPad에서 확인용 */
+export interface SpeechLog { at: number; text: string; source: 'file' | 'tts' | 'none'; status: 'playing' | 'done' | 'cut'; delay?: number }
 
 /** 녹음 묶음 받기 상태(5.1차: 시작 화면에 보여 준다) */
 export interface PackState {
@@ -72,8 +73,8 @@ class VoiceSystem {
   log: SpeechLog[] = [];
   private logListeners = new Set<(e: SpeechLog) => void>();
   onLog(fn: (e: SpeechLog) => void) { this.logListeners.add(fn); return () => { this.logListeners.delete(fn); }; }
-  private logStart(text: string, source: SpeechLog['source']): SpeechLog {
-    const e: SpeechLog = { at: Date.now(), text, source, status: 'playing' };
+  private logStart(text: string, source: SpeechLog['source'], t0?: number): SpeechLog {
+    const e: SpeechLog = { at: Date.now(), text, source, status: 'playing', ...(t0 ? { delay: Math.round(performance.now() - t0) } : {}) };
     this.log = [...this.log, e].slice(-30);
     this.logListeners.forEach(f => f(e));
     return e;
@@ -291,6 +292,7 @@ class VoiceSystem {
   /** 한 문장 재생(녹음 → 없으면 iPad 음성). 끝나면 풀린다. */
   private play(text: string, key: string, my: number, o: SayOpts): Promise<void> {
     if (my !== this.gen) return Promise.resolve();
+    const t0 = performance.now();
     const done = (async () => {
       let entry: SpeechLog | null = null;
       try {
@@ -300,9 +302,9 @@ class VoiceSystem {
           const inMemory = this.packDone.has(this.index[key][0]);
           const b = await (inMemory ? buf : Promise.race([buf, wait(PACK_WAIT_MS)])).catch(() => null);
           if (my !== this.gen) return;
-          if (b) { entry = this.logStart(text, 'file'); await this.playBuffer(b, my); return; }
+          if (b) { await this.playBuffer(b, my, () => { entry = this.logStart(text, 'file', t0); }); return; }
         }
-        entry = this.logStart(text, this.synth ? 'tts' : 'none');
+        entry = this.logStart(text, this.synth ? 'tts' : 'none', t0);
         await this.tts(text, my, o);
       } finally {
         if (entry) entry.status = my === this.gen ? 'done' : 'cut';
@@ -312,7 +314,7 @@ class VoiceSystem {
     return done;
   }
 
-  private async playBuffer(buf: AudioBuffer, my: number) {
+  private async playBuffer(buf: AudioBuffer, my: number, onStart?: () => void) {
     const a = audio();
     if (!a) throw new Error('no audio');
     // iOS는 다른 소리(iPad 음성, 전화, 백그라운드) 뒤에 오디오가 멈춰 있을 수 있다: 깨운 뒤 재생
@@ -332,6 +334,7 @@ class VoiceSystem {
       this.src = s; this.srcGain = g; this.lastSource = 'file';
       this.setSpeaking(true);
       s.start(t);
+      onStart?.();
     });
   }
 

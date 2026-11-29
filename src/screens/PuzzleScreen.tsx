@@ -1,4 +1,5 @@
 // 자석 퍼즐 화면. 규칙·출제·난이도는 engines/에, 이 파일은 화면과 터치만 다룬다.
+import { tapProps } from '../ui/tap';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useDogMood } from '../character/useDogMood';
 import { Voice } from '../audio/voice';
@@ -339,7 +340,7 @@ export function PuzzleScreen({ step, fastHints, paused, onResult, onHome, mem }:
       onPointerMove={inSlot ? undefined : onMove}
       onPointerUp={inSlot ? undefined : onUp}
       onPointerCancel={inSlot ? undefined : onUp}
-      onClick={inSlot ? () => { stats.current.listens++; void V.say(t.syllable); } : undefined}
+      {...(inSlot ? tapProps(() => { stats.current.listens++; void V.say(t.syllable); }) : {})}
     >{t.syllable}</div>
   );
 
@@ -349,7 +350,7 @@ export function PuzzleScreen({ step, fastHints, paused, onResult, onHome, mem }:
       <div className="stage">
         <div className="board" ref={boardRef} style={{ '--ts': `${ts}px` } as React.CSSProperties}>
           <div className="question">
-            <button type="button" key={round.word.id} className={`pic${fresh ? ' fresh-pop' : ''}`} onClick={hearWord} aria-label={`그림: ${round.word.text} 듣기`}>
+            <button type="button" key={round.word.id} className={`pic${fresh ? ' fresh-pop' : ''}`} {...tapProps(hearWord)} aria-label={`그림: ${round.word.text} 듣기`}>
               <img src={round.word.art} alt="" draggable={false} />
               <span className="speaker" aria-hidden="true">
                 <svg viewBox="0 0 32 32"><path d="M5 12 H10 L17 6 V26 L10 20 H5 Z" fill="currentColor" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" /><path d="M21 11 Q25 16 21 21 M24.5 8 Q31 16 24.5 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" /></svg>

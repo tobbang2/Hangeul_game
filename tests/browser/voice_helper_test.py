@@ -118,7 +118,7 @@ async def main():
         f0 = man[TEST[-1]['text'].strip()] if TEST[-1]['text'].strip() in man else next(iter(meta['elevenKeys']))
         f0 = man[meta['elevenKeys'][0]]
         info = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'stream=sample_rate,channels', '-of', 'csv=p=0', f'{tmp}/audio/{f0}'], capture_output=True, text=True).stdout.strip()
-        check(info == '24000,1' and '소리 다듬기' in r.stdout, f'소리 다듬기 후 24kHz 모노: {info}')
+        check(info == '44100,1' and '소리 다듬기' in r.stdout, f'소리 다듬기 후 44.1kHz 모노: {info}')
         lead = subprocess.run(['ffmpeg', '-hide_banner', '-i', f'{tmp}/audio/{f0}', '-af', 'silencedetect=n=-45dB:d=0.02', '-f', 'null', '-'], capture_output=True, text=True).stderr
         st0 = re.findall(r'silence_end: ([\d.]+)', lead)
         check(not st0 or float(st0[0]) < 0.08, f'앞 빈 시간이 잘림: {st0[:1]}')

@@ -1,4 +1,5 @@
 // 아이용 그림 액자: 색칠한 작품을 감상하고, 다시 열어 이어 칠할 수 있다.
+import { tapProps } from '../ui/tap';
 import { useEffect, useMemo, useState } from 'react';
 import { Dog, Cat } from '../character/Dog';
 import { useDogMood } from '../character/useDogMood';
@@ -54,7 +55,7 @@ export function GalleryScreen({ onHome, onResume, onColor }: { onHome: () => voi
 
       {arts && !arts.length && (
         <div className="g-empty">
-          <p onClick={() => void Voice.say(L.galleryEmpty)}>아직 그림이 없어요</p>
+          <p {...tapProps(() => void Voice.say(L.galleryEmpty))}>아직 그림이 없어요</p>
           <button type="button" className="toy g-go" onClick={() => { void Voice.say(L.goColor); onColor(); }}>
             <svg viewBox="0 0 48 48" aria-hidden="true"><g transform="rotate(-35 24 24)"><rect x="6" y="18" width="28" height="12" rx="3" fill="#74C0FC" stroke="currentColor" strokeWidth="3.5" /><path d="M34 18 L44 24 L34 30 Z" fill="#FFE3C2" stroke="currentColor" strokeWidth="3.5" strokeLinejoin="round" /></g></svg>
             색칠하러 가기

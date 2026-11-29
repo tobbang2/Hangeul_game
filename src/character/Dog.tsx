@@ -1,4 +1,5 @@
 // 캐릭터(강아지 멍이·고양이 냥이): 단일 SVG 원본(부위별 그룹, 같은 dg-* 이름)을 불러와 표정·동작 클래스를 바꾼다.
+import { tapProps } from '../ui/tap';
 import { useEffect, useMemo, useState } from 'react';
 import dogRaw from '../assets/art/dog.svg?raw';
 import catRaw from '../assets/art/cat.svg?raw';
@@ -21,7 +22,7 @@ export function Dog({ mood = 'idle', talkWithVoice = true, className = '', onTap
 
   const cls = `dog ${kind === 'cat' ? 'is-cat ' : ''}mood-${mood}${talking ? ' talking' : ''} ${className}`;
   return onTap
-    ? <button type="button" className={cls} aria-label={label} onClick={onTap} dangerouslySetInnerHTML={{ __html: html }} />
+    ? <button type="button" className={cls} aria-label={label} {...(onTap ? tapProps(onTap) : {})} dangerouslySetInnerHTML={{ __html: html }} />
     : <div className={cls} aria-hidden="true" dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
