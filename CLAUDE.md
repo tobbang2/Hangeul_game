@@ -24,7 +24,7 @@
 - 저장 형식을 바꾸면 schema 버전을 올리고 `migrate()`에 변환을 추가한다(테스트 포함). IndexedDB 구조를 바꾸면 `idb.ts`의 DB_VERSION과 upgrade 단계를 추가한다. 백업 형식은 backup.ts의 FORMAT.
 - 문서·주석은 한국어, 식별자는 영어.
 - 앱 업데이트(서비스 워커)는 놀이 중에 적용하지 않는다: 시작 화면 또는 보호자 버튼에서만.
-- 녹음 연출은 `src/audio/direction.ts` 한 곳: 태그는 [warmly]·[playfully]·[gently] 세 가지만, 글자·낱말·문장 퍼즐은 태그 없음, 문장부호 다듬기 없음. 바꾸면 전부 다시 녹음해야 하니 신중히.
+- 녹음 연출은 `src/audio/direction.ts` 한 곳: 태그는 [playfully] 하나만(수수께끼·인사·끝소리; [warmly]·[gently]는 2026-11-30 크레딧 절약으로 뺌), 나머지는 태그 없음, 문장부호 다듬기 없음. 바꾸면 전부 다시 녹음해야 하니 신중히.
 - 낱말·문장을 더한 뒤 녹음은 `npm run voice-helper -- --missing`(ElevenLabs 녹음이 없는 것만) → `import_audio.py --add`. 도우미는 시험 녹음(묶음마다 20개)·이어서 녹음(IndexedDB)·무음/잘림/429/일시 오류 처리·튀는 후보·태그 없이 다시를 한다. 템플릿을 고치면 `tests/browser/voice_helper_test.py`를 통과시킨다.
 - 들여오기(`import_audio.py`)는 ElevenLabs 녹음을 다듬는다: 앞뒤 빈 시간 자르기, -18 LUFS 크기 맞추기, 44.1kHz 모노 96kbps. Chirp 위에 섞으면 voice.json에 mixed·elevenKeys.
 - 언어 내용(뜻·수수께끼·문장)은 만 5~6세 수준, 글자 해독 과제는 게임 난이도가 따로 맞춘다.

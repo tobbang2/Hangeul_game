@@ -67,7 +67,7 @@ async def main():
         await pg.fill('#key', 'ELKEY'); await pg.click('#load')
         await pg.wait_for_selector('#s3:not(.off)', timeout=30000)
         sb = await pg.inner_text('#setbox'); cr = await pg.inner_text('#credit')
-        check('Sujin' in sb and 'eleven_v4_turbo' in sb and '0.6' in sb and '[warmly]' in sb, f'설정 표시: {sb[:120]}')
+        check('Sujin' in sb and 'eleven_v4_turbo' in sb and '0.6' in sb and '[playfully]' in sb, f'설정 표시: {sb[:120]}')
         check('119,000' in cr, f'남은 크레딧: {cr}')
 
         print('[2] 시험 녹음 — 중간에 새로고침')

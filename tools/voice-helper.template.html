@@ -239,7 +239,7 @@ function ready(id, label) {
   try { localStorage.setItem('hangul-eleven-voice', id); } catch (e) { /* 없어도 됨 */ }
   const n = t => LINES.filter(l => l.tag === t).length;
   $('#setbox').innerHTML = '<table class="kv"><tr><td>목소리</td><td><b>' + esc(voiceLabel) + '</b></td></tr><tr><td>모델</td><td><b>' + esc(E.model) + '</b></td></tr><tr><td>안정성</td><td><b>' + E.stability + '</b> · 비슷함 ' + E.similarity + ' · 줄마다 고정 seed</td></tr>' +
-    '<tr><td>감정 지시</td><td>[warmly] ' + fmt(n('[warmly]')) + ' · [playfully] ' + fmt(n('[playfully]')) + ' · [gently] ' + fmt(n('[gently]')) + ' · 없음(글자·낱말·문장 퍼즐) ' + fmt(n('')) + '</td></tr></table>';
+    '<tr><td>감정 지시</td><td>[playfully] ' + fmt(n('[playfully]')) + ' · 없음 ' + fmt(n('')) + '</td></tr></table>';
   $('#s2').classList.remove('off'); $('#s3').classList.remove('off');
   void restore().then(() => { stats(); if (results.size) showReview(); });
 }
