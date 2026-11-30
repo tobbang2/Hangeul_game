@@ -98,7 +98,10 @@ export function ChainScreen({ step, fastHints, paused, onResult, onHome, mem }: 
     setTimeout(() => { if (roundRef.current === r) void V.seq(intro, 260, { after: true }).then(() => { if (roundRef.current === r && !doneRef.current) hints.start(); }); }, 450);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [graph, pool, step]);
-  useEffect(() => { const t = setTimeout(newRound, 0); return () => clearTimeout(t); }, [newRound]);
+  // 첫 판은 화면이 열릴 때 한 번만. (예전에는 [newRound]에 걸려 있어서, 판을 끝내 난이도 단계가 바뀌면
+  // newRound가 새로 만들어지며 곧바로 다음 판이 시작돼 보상이 뜨지 않았다: 2026-11 보호자 발견)
+  const newRoundRef = useRef(newRound); newRoundRef.current = newRound;
+  useEffect(() => { const t = setTimeout(() => newRoundRef.current(), 0); return () => clearTimeout(t); }, []);
 
   /* ---------- 힌트 ---------- */
   const runHint = useCallback(async (level: number) => {
