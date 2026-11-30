@@ -44,6 +44,11 @@ for (const p of PROFILES) {
     }
   }
 }
+// 녹음 순서: 크레딧이 모자라 중간에 멈춰도 놀이의 뼈대(글자·낱말·문장 퍼즐)가 먼저 끝나도록, 짧고 중요한 것부터.
+// 긴 '설명'(뜻·수수께끼)이 맨 뒤: 남으면 다음 달 크레딧으로 '빠진 것만' 녹음(그동안은 예전 녹음·iPad 음성).
+const ORDER = ['글자', '낱말', '문장 퍼즐', '대사', '설명'];
+const rank = (l: typeof lines[number]) => { const i = ORDER.indexOf(profileOf(l)); return i < 0 ? ORDER.length : i; };
+lines.sort((x, y) => rank(x) - rank(y));   // 같은 묶음 안의 순서는 그대로(안정 정렬)
 const out = lines.map(l => ({ kind: l.kind, profile: profileOf(l), text: l.text, tag: director(l).tag, ...(testSet.has(norm(l.text)) ? { test: 1 } : {}) }));
 const build = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '') + '-' + createHash('sha1').update(JSON.stringify(out)).digest('hex').slice(0, 8);
 const meta = { name: NAME, build, mode: missing ? 'missing' : 'all', total: every.length, eleven: ELEVEN };
