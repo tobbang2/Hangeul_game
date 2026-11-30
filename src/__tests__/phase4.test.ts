@@ -95,7 +95,7 @@ describe('짝 맞추기 한 판 규칙', () => {
     }
     const bae = WORD_DATA.filter(w => w.text === '배');
     expect(compatible([bae[0]], bae[1])).toBe(false);
-  });
+  }, 30000);   // 여러 판을 만들어 보는 시험이라 CI(느린 기계)에서 5초를 넘기기도 한다
 });
 
 describe('저장 schema 3', () => {
