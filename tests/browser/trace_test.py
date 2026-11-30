@@ -38,6 +38,15 @@ async def trace_stroke(pg, path):
 async def trace_char(pg, ch):
     for p in strokes(ch): await trace_stroke(pg, p)
 
+async def last_stroke_colored(pg, ch):
+    """음절을 막 끝냈을 때 마지막 획 가운데가 칠해져 있는가(흰 길 #FFFDF7이 아님)"""
+    p = strokes(ch)[-1]; a, b = p[len(p) // 2 - 1] if len(p) > 2 else p[0], p[len(p) // 2]
+    mx, my = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
+    return await pg.evaluate("""([mx, my]) => { const c = document.querySelector('.t-wrap canvas'); const r = c.getBoundingClientRect();
+      const side = Math.min(r.width, r.height) * 0.94, s = side / 100, ox = (r.width - side) / 2, oy = (r.height - side) / 2, d = c.width / r.width;
+      const px = c.getContext('2d').getImageData(Math.round((ox + mx * s) * d), Math.round((oy + my * s) * d), 1, 1).data;
+      return !(px[0] > 240 && px[1] > 240 && px[2] > 230); }""", [mx, my])
+
 async def word_of(pg):
     return ''.join([(await s.inner_text()).strip() for s in await pg.locator('.t-word span').all()])
 
@@ -59,7 +68,9 @@ async def main():
                 c = await now_char(pg)
                 check(c == ch, f'{n + 1}번째 낱말 {w}: {i + 1}째 글자 차례({c})')
                 await trace_char(pg, ch)
-                await pg.wait_for_timeout(1500 if i + 1 < len(w) else 300)
+                await pg.wait_for_timeout(250)
+                check(await last_stroke_colored(pg, ch), f'{ch}: 다 그린 뒤 마지막 획도 칠해진 채')
+                await pg.wait_for_timeout(1300 if i + 1 < len(w) else 50)
             try:
                 await pg.wait_for_selector('.reward', timeout=6000); ok = True
             except Exception: ok = False

@@ -150,9 +150,9 @@ export function TraceBoard({ text, color, onSyllable, onDone, onStroke, paused }
     Sfx.snap(); onStroke?.();
     active.current = null;
     if (k + 1 < strokes.length) { setK(k + 1); return; }
-    // 글자 하나 끝
+    // 글자 하나 끝: 마지막 획까지 칠한 채로 보여 준다(k를 획 수로 올려 모든 획을 '다 그린 획'으로 그림)
     busy.current = true;
-    tr.current = null; draw();
+    tr.current = null; setK(strokes.length);
     onSyllable(si);
     if (si + 1 < chars.length) {
       timer.current = window.setTimeout(() => { fills.current = []; busy.current = false; setK(0); setSi(si + 1); Sfx.ting(); }, 1300);

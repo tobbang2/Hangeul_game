@@ -50,7 +50,8 @@ class VoiceSystem {
   private files: string[] = [];
   private sizes: number[] = [];
   private index: Record<string, [number, number, number]> = {};   // 문장 → [묶음 번호, 시작, 길이]
-  private packs = new Map<number, Promise<ArrayBuffer>>();
+  // 묶음은 Blob으로 둔다: 문장 하나를 쓸 때 그 부분만 잘라 읽는다(2026-11-30 전체 녹음 125MB를 통째로 메모리에 올리지 않게)
+  private packs = new Map<number, Promise<Blob>>();
   private packDone = new Set<number>();          // 메모리에 다 올라온 묶음
   private got = new Map<number, number>();       // 묶음별 받은 바이트(진행 표시)
   private version = '';
@@ -95,7 +96,7 @@ class VoiceSystem {
       .then((m: { version?: string; files?: string[]; sizes?: number[]; clips?: Record<string, [number, number, number]> }) => {
         this.files = m?.files ?? []; this.index = m?.clips ?? {}; this.sizes = m?.sizes ?? []; this.version = m?.version ?? 'v0';
         // 아직 녹음이 없는 놀이별 묶음(0바이트)은 받을 것이 없다
-        this.sizes.forEach((n, i) => { if (n === 0) { this.packDone.add(i); this.packs.set(i, Promise.resolve(new ArrayBuffer(0))); } });
+        this.sizes.forEach((n, i) => { if (n === 0) { this.packDone.add(i); this.packs.set(i, Promise.resolve(new Blob())); } });
       })
       .catch(() => {})
       .then(() => this.checkPacks());
@@ -163,29 +164,37 @@ class VoiceSystem {
       this.setPacks({ status: 'error' });
     }
   }
-  /** 묶음 하나: 메모리 → 기기 저장소 → 인터넷 순. 인터넷에서 받으면 진행을 알리고 저장해 둔다. */
-  private pack(i: number): Promise<ArrayBuffer> {
+  /** 묶음 하나: 기기 저장소 → 인터넷 순. 인터넷에서 받을 때는 메모리에 모으지 않고 곧장 저장소로 흘려 보낸다(진행만 센다).
+   *  저장소의 Blob은 기기 저장 공간을 가리키므로, 문장을 쓸 때 그 부분만 읽는다. */
+  private pack(i: number): Promise<Blob> {
     let p = this.packs.get(i);
     if (p) return p;
     p = (async () => {
       const url = `./audio/${this.files[i]}`;
       const c = await this.cache();
       const hit = await c?.match(url);
-      if (hit) return hit.arrayBuffer();
+      if (hit) return hit.blob();
       const r = await fetch(url, { cache: 'no-cache' });
       if (!r.ok || !r.body) throw new Error('pack');
-      const reader = r.body.getReader(), chunks: Uint8Array[] = [];
       let n = 0, last = 0;
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        chunks.push(value); n += value.length; this.got.set(i, n);
-        if (n - last > 256 * 1024) { last = n; this.progress(); }
+      const count = new TransformStream<Uint8Array, Uint8Array>({
+        transform: (chunk, ctl) => {
+          n += chunk.length; this.got.set(i, n);
+          if (n - last > 256 * 1024) { last = n; this.progress(); }
+          ctl.enqueue(chunk);
+        },
+      });
+      const body = r.body.pipeThrough(count);
+      if (c) {
+        try {
+          await c.put(url, new Response(body, { headers: { 'Content-Type': 'audio/mpeg' } }));
+          const saved = await c.match(url);
+          if (saved) { const b = await saved.blob(); if (!this.sizes[i] || b.size === this.sizes[i]) return b; }
+        } catch { /* 저장 공간 부족 등: 아래에서 메모리로 */ }
+        // 저장이 안 됐으면 다시 받아 이번에는 메모리로만
+        return (await fetch(url, { cache: 'no-cache' })).blob();
       }
-      const out = new Uint8Array(n);
-      let o = 0; for (const ch of chunks) { out.set(ch, o); o += ch.length; }
-      try { await c?.put(url, new Response(out, { headers: { 'Content-Type': 'audio/mpeg' } })); } catch { /* 저장 공간 부족: 이번에는 메모리로만 */ }
-      return out.buffer;
+      return new Response(body).blob();
     })();
     p.then(() => { this.packDone.add(i); this.got.set(i, this.sizes[i] ?? 0); this.progress(); }, () => { this.packs.delete(i); });
     this.packs.set(i, p);
@@ -213,7 +222,7 @@ class VoiceSystem {
     let p = this.buffers.get(key);
     if (p) { this.buffers.delete(key); this.buffers.set(key, p); return p; }   // 최근에 쓴 것으로 옮김
     const [f, off, len] = at;
-    p = this.pack(f).then(buf => a.ctx.decodeAudioData(buf.slice(off, off + len)));
+    p = this.pack(f).then(b => b.slice(off, off + len).arrayBuffer()).then(buf => a.ctx.decodeAudioData(buf));
     p.catch(() => this.buffers.delete(key));
     this.buffers.set(key, p);
     while (this.buffers.size > VoiceSystem.MAX_BUFFERS) this.buffers.delete(this.buffers.keys().next().value!);
