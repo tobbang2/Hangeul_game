@@ -165,7 +165,7 @@ export function ParentPanel({ data, onSettings, onReset, onClose, sylOf, onImpor
           {confirmReset
             ? <div className="p-row"><span>모든 게임의 기록·난이도·낱말 기억·놀이 시간을 지울까요?</span><button type="button" className="p-btn danger" onClick={() => { onReset(); setConfirmReset(false); }}>지우기</button><button type="button" className="p-btn" onClick={() => setConfirmReset(false)}>취소</button></div>
             : <button type="button" className="p-btn" onClick={() => setConfirmReset(true)}>기록 지우기</button>}
-          <p className="p-note">놀이 기록을 지워도 색칠 작품은 남습니다(작품은 '작품·백업'에서 지웁니다). 모든 데이터는 이 기기 안에만 있고 외부로 보내지 않습니다.</p>
+          <p className="p-note">놀이 기록을 지워도 색칠 놀이 작품은 남습니다(작품은 '작품·백업'에서 지웁니다). 모든 데이터는 이 기기 안에만 있고 외부로 보내지 않습니다.</p>
         </section>
         </>}
       </div>

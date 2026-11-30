@@ -31,7 +31,7 @@ export const L = {
   roomPuzzle: '자석 퍼즐!',
   roomMatch: '짝 맞추기!',
   roomChain: '끝말잇기!',
-  roomColor: '색칠하기!',
+  roomColor: '따라 그리기!',   // 2026-11: 색칠하기 → 따라 그리기(안에 '따라 그리기'·'색칠 놀이' 두 가지)
   roomGallery: '그림 액자!',
   dogHello: [`멍멍! ${NAME}야, 반가워!`, '같이 놀자, 멍멍!', `${NAME}야, 나 여기 있어!`, `나는 ${DOG}야! 우리 같이 놀자!`],
   catHello: [`야옹! 나는 ${CAT}야!`, `${NAME}야, 나랑도 놀자!`, '야옹, 반가워!'],
@@ -67,11 +67,16 @@ export const L = {
   // 이름 낱말은 "사과를 …", 움직임·느낌 낱말은 "굽다! …"("굽다를"은 어색해서)
   colorIntro: (w: string, noun = true) => [noun ? `${w}${obj(w)} 예쁘게 색칠해 볼까?` : `${w}! 예쁘게 색칠해 볼까?`],
   colorName: `${NAME} 이름이야! 예쁘게 색칠해 볼까?`,
+  // 따라 그리기 방 안의 두 가지 놀이(화면 위 단추로 바꾼다)
+  modeTrace: '따라 그리기!',
+  modeColor: '색칠 놀이!',
+  traceIntro: '숫자 순서대로 따라 그려 볼까?',
+  traceName: `${NAME} 이름이야! 숫자 순서대로 따라 그려 볼까?`,
   nameOnly: `세상에 하나뿐인 ${NAME} 이름이야!`,
   undo: '방금 칠한 거 지웠어.',
   galleryIntro: `${NAME}가 칠한 그림들이야!`,
-  galleryEmpty: '아직 그림이 없어. 색칠하러 가 볼까?',
-  goColor: '색칠하러 가기!',
+  galleryEmpty: '아직 그림이 없어. 색칠 놀이 하러 가 볼까?',
+  goColor: '색칠 놀이 하러 가기!',
   colors: COLOR_NAMES,
   toolNames: TOOL_NAMES,
 
@@ -110,7 +115,7 @@ export function allLines(words: WordData[]): { kind: string; text: string }[] {
   const add = (kind: string, text: string) => { if (text) list.push({ kind, text }); };
   [L.title, L.greet, L.roomPuzzle, L.roomMatch, L.roomChain, L.roomColor, L.roomGallery, ...L.dogHello, ...L.catHello, L.restAsk].forEach(t => add('안내', t));
   [L.hereThis, L.together].forEach(t => add('퍼즐', t));
-  [L.nameOnly, NAME, L.colorName, L.undo, L.galleryIntro, L.galleryEmpty, L.goColor, ...L.colors, ...L.toolNames].forEach(t => add('색칠', t));
+  [L.nameOnly, NAME, L.colorName, L.modeTrace, L.modeColor, L.traceIntro, L.traceName, L.undo, L.galleryIntro, L.galleryEmpty, L.goColor, ...L.colors, ...L.toolNames].forEach(t => add('색칠', t));
   [L.matchIntro, L.matchIntroRiddle, L.matchTapWords, L.riddleOpen].forEach(t => add('짝 맞추기', t));
   [L.chainIntro].forEach(t => add('끝말잇기', t));
   L.cheers.forEach(t => add('칭찬', t));

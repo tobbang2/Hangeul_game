@@ -121,8 +121,8 @@ export function HomeScreen({ onEnter, onOpenParent, stars = 0 }:
             <button type="button" className="room r-chain" onClick={() => enter('chain')} aria-label="끝말잇기 놀이">
               <span className="room-ic"><ChainIcon /></span><span className="room-name">끝말잇기</span>
             </button>
-            <button type="button" className="room r-color" onClick={() => enter('color')} aria-label="색칠 놀이">
-              <span className="room-ic"><ColorIcon /></span><span className="room-name">색칠하기</span>
+            <button type="button" className="room r-color" onClick={() => enter('color')} aria-label="따라 그리기 놀이">
+              <span className="room-ic"><ColorIcon /></span><span className="room-name">따라 그리기</span>
             </button>
           </div>
         </div>

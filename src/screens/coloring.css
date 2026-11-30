@@ -63,3 +63,18 @@
   background: radial-gradient(circle, #fff 0 18%, #FFD43B 19% 34%, transparent 36%); animation: cgap 1s ease-in-out infinite; }
 @keyframes cgap { 0%, 100% { transform: scale(.6); opacity: .5; } 50% { transform: scale(1.25); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .cgap { animation: none; } }
+
+/* ---------- 따라 그리기(2026-11) ---------- */
+.cstage { position: relative; }
+.cwrap.off { visibility: hidden; pointer-events: none; }
+.cmode { display: flex; gap: 4px; background: #fff; border: 4px solid var(--ink); border-radius: 22px; padding: 3px; }
+.cm { width: 62px; height: 62px; display: grid; place-items: center; border-radius: 16px; border: 0 !important; box-shadow: none !important; background: transparent; opacity: .55; }
+.cm svg { width: 44px; height: 44px; }
+.cm.sel { background: var(--sun); opacity: 1; }
+.trace { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.t-word { display: flex; gap: 6px; font-family: "Jua", sans-serif; font-size: clamp(30px, 4.4vmin, 46px); line-height: 1.1; }
+.t-word span { min-width: 1.4em; text-align: center; padding: 2px 8px; border-radius: 14px; background: #fff; border: 3px solid #E4DAEE; color: #B3A3C6; }
+.t-word span.now { border-color: var(--ink); color: var(--ink); background: var(--sun); }
+.t-word span.done { color: var(--ink); border-color: #CDEFD2; background: #E9F8EC; }
+.t-wrap { flex: 1; min-height: 0; width: 100%; position: relative; }
+.t-wrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }

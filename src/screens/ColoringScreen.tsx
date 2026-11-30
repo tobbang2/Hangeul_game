@@ -1,4 +1,5 @@
-// 색칠 놀이 화면. 칠하기·실행 취소·완성도는 engines/coloring/engine.ts가 맡는다.
+// 따라 그리기 방: '따라 그리기'(획 순서 점선 길, TraceBoard)와 '색칠 놀이'(자유 색칠) 두 가지. 위 막대 단추로 바꾼다.
+// 색칠 놀이의 칠하기·실행 취소·완성도는 engines/coloring/engine.ts가 맡는다.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DogStrip } from '../character/DogStrip';
 import { ToneSlider } from '../ui/ToneSlider';
@@ -13,7 +14,14 @@ import { ColoringEngine, FONT, type Stroke } from '../engines/coloring/engine';
 import { createDeck } from '../engines/puzzle/round';
 import { saveArtwork, type ArtworkRec } from '../storage/artworks';
 import { Reward } from '../reward/Reward';
+import { TraceBoard } from './TraceBoard';
 import './coloring.css';
+
+export type DrawMode = 'trace' | 'color';
+const MODE_KEY = 'hangul-draw-mode';
+/** 마지막에 고른 놀이(기기 안에만 저장) */
+export function getDrawMode(): DrawMode { try { return localStorage.getItem(MODE_KEY) === 'color' ? 'color' : 'trace'; } catch { return 'trace'; } }
+export function setDrawMode(m: DrawMode) { try { localStorage.setItem(MODE_KEY, m); } catch { /* 무시 */ } }
 
 const POOL: WordEntry[] = [...WORDS.filter(w => w.games.coloring), NAME_ITEM];
 // 성공 2단계(5.1차 보호자 결정): 글자 하나는 안쪽 96%면 그 글자를 읽고,
@@ -47,6 +55,9 @@ export function ColoringScreen({ resume, onHome }: Props) {
   const [shine, setShine] = useState(false);
   const [gaps, setGaps] = useState<{ x: number; y: number }[]>([]);
   const { mood, flash, hold } = useDogMood();
+  // 작품을 이어 칠할 때는 언제나 색칠 놀이
+  const [mode, setMode] = useState<DrawMode>(() => (resume ? 'color' : getDrawMode()));
+  const modeRef = useRef(mode); modeRef.current = mode;
 
   const stageRef = useRef<HTMLDivElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -104,7 +115,9 @@ export function ColoringScreen({ resume, onHome }: Props) {
     setWord(next); setReward(false); setShine(false); setGaps([]); hold('idle');
     requestAnimationFrame(() => void setup(next, strokes ?? [], prev));
     // 안내는 이 방에 들어와 첫 낱말에만, 다음부터는 낱말만
-    const intro = next.id === NAME_ITEM.id ? [L.colorName] : firstWord.current ? L.colorIntro(next.text, next.pos === 'noun') : [next.text];
+    const isName = next.id === NAME_ITEM.id, trace = modeRef.current === 'trace';
+    const intro = isName ? [trace ? L.traceName : L.colorName]
+      : firstWord.current ? (trace ? [next.text, L.traceIntro] : L.colorIntro(next.text, next.pos === 'noun')) : [next.text];
     firstWord.current = false;
     void Voice.seq(intro, 120, { after: true });
   }, [deck, setup, hold]);
@@ -227,6 +240,30 @@ export function ColoringScreen({ resume, onHome }: Props) {
   const pickTexture = (t: Texture) => { setTool('draw'); setTexture(t); void Voice.say(TEXTURES.find(x => x.id === t)!.n); };
   const pickStamp = (t: Stamp) => { setTool('stamp'); setStamp(t); void Voice.say(STAMPS.find(x => x.id === t)!.n); };
 
+  /* ---------- 따라 그리기 ---------- */
+  const switchMode = (m: DrawMode) => {
+    if (m === mode || state.current.done) return;
+    Sfx.pop(); setDrawMode(m); setMode(m); modeRef.current = m;
+    Voice.stop();
+    void Voice.say(m === 'trace' ? L.modeTrace : L.modeColor);
+    firstWord.current = true;
+    const w = wordRef.current;
+    if (w) setTimeout(() => start(w), 50);   // 같은 낱말로 새로 시작
+  };
+  const traceSyllable = (i: number) => {
+    const w = wordRef.current; if (!w) return;
+    const syl = Array.from(w.text);
+    flash('happy', 1100);
+    if (syl.length > 1) void Voice.say(syl[i]);   // 한 글자 낱말은 완성 때 낱말로만
+  };
+  const traceDone = () => {
+    const w = wordRef.current; if (!w || state.current.done) return;
+    state.current.done = true;
+    Sfx.sparkle(); hold('cheer');
+    void Voice.say(w.text, { after: true });
+    setTimeout(() => { if (wordRef.current === w) setReward(true); }, 1300);
+  };
+
   const stars = Math.floor(Math.min(1, ratio / AUTO_DONE) * 5 + 1e-6);
   const cur = curColor;
 
@@ -241,22 +278,33 @@ export function ColoringScreen({ resume, onHome }: Props) {
             <img src={word.art} alt="" draggable={false} />
           </button>
         )}
-        <div className="cstars" aria-label={`칠한 정도 별 ${stars}개`}>{[0, 1, 2, 3, 4].map(i => <span key={i} className={i < stars ? 'on' : ''}>★</span>)}</div>
+        <div className="cmode" role="group" aria-label="놀이 고르기">
+          <button type="button" className={`toy cm${mode === 'trace' ? ' sel' : ''}`} aria-label="따라 그리기" aria-pressed={mode === 'trace'} onClick={() => switchMode('trace')}>
+            <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 38 C14 22 22 30 26 18 S36 10 40 12" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeDasharray="1 7" /><circle cx="10" cy="38" r="5" fill="#FF7A6B" /><path d="M34 6 l8 8 l-4 4 l-8 -8 z" fill="currentColor" /></svg>
+          </button>
+          <button type="button" className={`toy cm${mode === 'color' ? ' sel' : ''}`} aria-label="색칠 놀이" aria-pressed={mode === 'color'} onClick={() => switchMode('color')}>
+            <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6 C12 6 5 15 5 24 c0 10 8 17 16 17 c4 0 4-4 2-6 c-2-3 0-6 4-6 h6 c6 0 10-4 10-10 C43 12 34 6 24 6 z" fill="#FFF5E1" stroke="currentColor" strokeWidth="3.5" /><circle cx="15" cy="20" r="3.5" fill="#FF6B6B" /><circle cx="24" cy="14" r="3.5" fill="#FFC93C" /><circle cx="33" cy="19" r="3.5" fill="#4DB6FF" /><circle cx="14" cy="30" r="3.5" fill="#6BCB77" /></svg>
+          </button>
+        </div>
+        {mode === 'color' && <div className="cstars" aria-label={`칠한 정도 별 ${stars}개`}>{[0, 1, 2, 3, 4].map(i => <span key={i} className={i < stars ? 'on' : ''}>★</span>)}</div>}
         <DogStrip mood={mood} onTap={() => { Sfx.woof(); flash('happy', 1200); if (word) void Voice.say(word.text); }} />
+        {mode === 'color' && <>
         <button type="button" className="toy tool-btn" aria-label="방금 칠한 것 지우기" disabled={!canUndo} onClick={undo}>
           <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M18 12 L8 22 L18 32" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" /><path d="M9 22 H28 a11 11 0 0 1 0 22 H22" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" /></svg>
         </button>
         <button type="button" className="toy tool-btn" aria-label="모두 지우기" onClick={clearAll}>
           <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 16 H36 L33 40 H15 Z" fill="#FFE3E0" stroke="currentColor" strokeWidth="4.5" strokeLinejoin="round" /><path d="M9 16 H39 M19 16 V10 H29 V16" fill="none" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </button>
-        <button type="button" className="toy skip" aria-label="다른 낱말" onClick={() => { Sfx.pop(); start(); }}>
+        </>}
+        <button type="button" className="toy skip" aria-label="다른 낱말" onClick={() => { if (state.current.done) return; Sfx.pop(); Voice.stop(); start(); }}>
           <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 10 L34 24 L14 38 Z" fill="currentColor" stroke="currentColor" strokeWidth="6" strokeLinejoin="round" /><rect x="36" y="10" width="6" height="28" rx="3" fill="currentColor" /></svg>
         </button>
       </header>
 
       <div className="cbody">
         <div className="cstage" ref={stageRef}>
-          <div className={`cwrap${shine ? ' shine' : ''}`} ref={wrapRef}>
+          {mode === 'trace' && word && <TraceBoard text={word.text} color={cur} paused={reward} onSyllable={traceSyllable} onDone={traceDone} onStroke={() => flash('happy', 600)} />}
+          <div className={`cwrap${shine ? ' shine' : ''}${mode === 'trace' ? ' off' : ''}`} ref={wrapRef}>
             <canvas ref={baseRef} />
             <canvas ref={paintRef} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} />
             {gaps.map((g, i) => (
@@ -266,6 +314,7 @@ export function ColoringScreen({ resume, onHome }: Props) {
         </div>
 
         <div className="dock">
+          {mode === 'color' && <>
           <div className="tool-row">
             {TOOLS.map(t => (
               <button type="button" key={t.id} className={`toy tb${tool === t.id ? ' sel' : ''}`} onClick={() => pickTool(t.id)} aria-label={toolName(t.id)}>
@@ -293,6 +342,7 @@ export function ColoringScreen({ resume, onHome }: Props) {
               </div>
             );
           })()}
+          </>}
           <div className="colors">
             <div className="presets" aria-label="색깔">
               {PRESETS.map((p, i) => (
