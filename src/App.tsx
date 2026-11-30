@@ -1,3 +1,4 @@
+import { SafeScreen } from './ui/SafeScreen';
 import { useEffect, useRef, useState } from 'react';
 import { StartScreen } from './screens/StartScreen';
 import { HomeScreen, type Room } from './screens/HomeScreen';
@@ -92,6 +93,7 @@ export default function App() {
         void Voice.say(L.greet);
       }} />}
       {screen === 'home' && <HomeScreen stars={stars} onEnter={r => setScreen(r)} onOpenParent={() => { Voice.stop(); setParent(true); }} />}
+      <SafeScreen key={screen} where={screen} onHome={goHome}>
       {screen === 'puzzle' && (() => {
         // 자석 퍼즐 입구: 보호자 설정이 '아이가 고르기'면 카드 두 장, 아니면 바로 정해진 퍼즐로
         const mode = data.settings.puzzleMode === 'choose' ? puzzleSub : data.settings.puzzleMode;
@@ -105,6 +107,7 @@ export default function App() {
       {screen === 'color' && <ColoringScreen key={resume?.id ?? 'new'} resume={resume} onHome={goHome} />}
       {screen === 'gallery' && <GalleryScreen onHome={goHome} onColor={() => setScreen('color')}
         onResume={a => { setResume(a); setScreen('color'); }} />}
+      </SafeScreen>
       {parent && <ParentPanel data={data} sylOf={sylOf} onSettings={onSettings} onImported={d => setData(d)}
         onReset={() => setData(d => ({ ...defaultData(), settings: d.settings }))} onClose={() => setParent(false)} />}
     </>

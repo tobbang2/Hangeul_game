@@ -53,5 +53,5 @@
 
 ## 명령
 - `npm run dev` / `npm run build` / `npm test` / `npm run art`
-- 음성: 녹음 원본은 `audio/`, 앱은 묶음(`npm run audio:pack`, build에 포함). 녹음은 `tools/voice-helper.html` 또는 `npm run audio`. 들여오기 `python3 scripts/import_audio.py <zip>` (README)
+- 음성: 녹음 원본은 `audio/`, 앱은 묶음(`npm run audio:pack`, build에 포함). 녹음은 `tools/voice-helper.html`(ElevenLabs). 들여오기 `python3 scripts/import_audio.py <zip>`. 운영 안내 `docs/ops-guide.md`
 - 목소리: ElevenLabs Sujin(v4 Turbo). 예전 녹음은 ko-KR-Chirp3-HD-Gacrux(전체 녹음 뒤 교체). 견본 비교는 `npm run voice-demo`(-- --tags), 대본 검수표는 `npm run script-review`.

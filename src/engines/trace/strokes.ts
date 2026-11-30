@@ -89,8 +89,8 @@ function cons(j: string, box: Box): Path[] {
 
 export interface Jamo { cho: string; jung: string; jong: string }
 export function split(ch: string): Jamo | null {
-  const c = ch.charCodeAt(0) - 0xac00;
-  if (c < 0 || c > 11171) return null;
+  const c = (ch ?? '').charCodeAt(0) - 0xac00;
+  if (!(c >= 0 && c <= 11171)) return null;   // 빈 글자(NaN)도 여기서 걸러진다
   return { cho: CHO[Math.floor(c / 588)], jung: JUNG[Math.floor((c % 588) / 28)], jong: JONG[c % 28] };
 }
 

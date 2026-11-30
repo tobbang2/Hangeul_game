@@ -58,6 +58,7 @@ export function ColoringScreen({ resume, onHome }: Props) {
   // 작품을 이어 칠할 때는 언제나 색칠 놀이
   const [mode, setMode] = useState<DrawMode>(() => (resume ? 'color' : getDrawMode()));
   const modeRef = useRef(mode); modeRef.current = mode;
+  const [roundKey, setRoundKey] = useState(0);   // 판마다 따라 그리기 판을 새로 만든다
 
   const stageRef = useRef<HTMLDivElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -112,6 +113,7 @@ export function ColoringScreen({ resume, onHome }: Props) {
     const next = w ?? deck.take(POOL);
     wordRef.current = next;
     state.current = { done: false, sylDone: new Set(), lastCheck: 0, artId, cleared: null };
+    setRoundKey(n => n + 1);
     setWord(next); setReward(false); setShine(false); setGaps([]); hold('idle');
     requestAnimationFrame(() => void setup(next, strokes ?? [], prev));
     // 안내는 이 방에 들어와 첫 낱말에만, 다음부터는 낱말만
@@ -303,7 +305,7 @@ export function ColoringScreen({ resume, onHome }: Props) {
 
       <div className="cbody">
         <div className="cstage" ref={stageRef}>
-          {mode === 'trace' && word && <TraceBoard text={word.text} color={cur} paused={reward} onSyllable={traceSyllable} onDone={traceDone} onStroke={() => flash('happy', 600)} />}
+          {mode === 'trace' && word && <TraceBoard key={`${word.id}:${roundKey}`} text={word.text} color={cur} paused={reward} onSyllable={traceSyllable} onDone={traceDone} onStroke={() => flash('happy', 600)} />}
           <div className={`cwrap${shine ? ' shine' : ''}${mode === 'trace' ? ' off' : ''}`} ref={wrapRef}>
             <canvas ref={baseRef} />
             <canvas ref={paintRef} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} />

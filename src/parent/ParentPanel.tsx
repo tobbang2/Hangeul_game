@@ -1,4 +1,5 @@
 // 보호자 패널(시험판): 게임별 난이도·기록, 음성, 힌트 속도. 아이에게는 보이지 않는다.
+import { errorLog, ERROR_LOG_KEY } from '../ui/SafeScreen';
 import { useEffect, useState } from 'react';
 import type { SaveData, Settings, DifficultyMode, GameId, PuzzleMode } from '../storage/store';
 import { STEPS } from '../engines/puzzle/difficulty';
@@ -141,6 +142,7 @@ export function ParentPanel({ data, onSettings, onReset, onClose, sylOf, onImpor
             <span className="p-note">iPad 음성: {Voice.voice ? `${Voice.voice.name} (${Voice.voice.lang})` : '한국어 음성을 찾지 못함'} · 한국어 음성 {Voice.koreanVoices().length}개</span>
           </div>
           <SpeechLogView />
+          <ErrorLogView />
         </section>
 
         <section>
@@ -176,6 +178,18 @@ export function ParentPanel({ data, onSettings, onReset, onClose, sylOf, onImpor
 const SRC_NAME: Record<SpeechLog['source'], string> = { file: '녹음', tts: 'iPad 음성', none: '소리 없음' };
 const STATUS_NAME: Record<SpeechLog['status'], string> = { playing: '나오는 중', done: '끝까지', cut: '중간에 끊김' };
 /** 최근 말 기록 30개(보호자 '소리 시험'): 언제, 무엇을, 어디서, 끝까지 나왔는지 */
+function ErrorLogView() {
+  const list = errorLog();
+  if (!list.length) return null;
+  return (
+    <div className="p-errors">
+      <h4>놀이 중 멈춘 기록(최근 {list.length}개, 기기 안에만 저장)</h4>
+      <ul>{list.map((e, i) => <li key={i}>{new Date(e.at).toLocaleString('ko-KR')} · {e.where} · {e.msg}</li>)}</ul>
+      <button type="button" className="p-btn" onClick={() => { localStorage.removeItem(ERROR_LOG_KEY); location.reload(); }}>기록 지우기</button>
+    </div>
+  );
+}
+
 function SpeechLogView() {
   const [rows, setRows] = useState<SpeechLog[]>(() => [...Voice.log].reverse());
   useEffect(() => {

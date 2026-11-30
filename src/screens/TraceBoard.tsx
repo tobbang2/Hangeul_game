@@ -35,6 +35,8 @@ export function TraceBoard({ text, color, onSyllable, onDone, onStroke, paused }
   const lastMove = useRef(performance.now());
   const demo = useRef<number | null>(null); // 시범 점의 진행(길이 단위)
   const colorRef = useRef(color); colorRef.current = color;
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);   // 닫히면(새 낱말·넘기기) 다음 글자 타이머도 취소
 
   /* ---------- 그리기 ---------- */
   const draw = useCallback(() => {
@@ -53,7 +55,7 @@ export function TraceBoard({ text, color, onSyllable, onDone, onStroke, paused }
     const t = tr.current; if (!t || cur >= strokes.length) return;
     const p = strokes[cur];
     // 지금 획: 점선 길
-    g.save(); g.setLineDash([2.4, 2.6]); g.strokeStyle = DASH; g.lineWidth = 1.6; line(p); g.restore();
+    g.save(); g.setLineDash([1.9, 2.3]); g.strokeStyle = DASH; g.lineWidth = 1.3; line(p); g.restore();
     // 그린 만큼 색칠
     if (t.progress > 0) {
       g.strokeStyle = colorRef.current; g.lineWidth = w * 0.82; g.beginPath();
@@ -64,15 +66,15 @@ export function TraceBoard({ text, color, onSyllable, onDone, onStroke, paused }
       }
       g.stroke();
     }
-    // 화살표(진행 방향): 곧은 획은 끝, 동그라미는 반쯤
+    // 화살표(진행 방향): 곧은 획은 점선 맨 끝 바깥에 걸쳐서, 동그라미는 반쯤(끝이 시작 번호와 겹치므로)
     const closed = Math.hypot(p[0][0] - p[p.length - 1][0], p[0][1] - p[p.length - 1][1]) < 1;
-    const at = closed ? t.total * 0.45 : Math.max(t.total * 0.6, t.total - w * 0.45);
-    if (t.progress < at) {
-      const e = pointAt(p, t.L, at), a = w * 0.48;
-      g.strokeStyle = NUM; g.lineWidth = 2;
+    if (t.progress < t.total - w * 0.6) {
+      const e = pointAt(p, t.L, closed ? t.total * 0.45 : t.total), a = w * 0.34;
+      const tx = e.x + e.dx * (closed ? 0 : a * 0.9), ty = e.y + e.dy * (closed ? 0 : a * 0.9);   // 끝점보다 조금 바깥이 뾰족한 끝
+      g.strokeStyle = NUM; g.lineWidth = 1.5;
       g.beginPath();
-      g.moveTo(e.x - e.dx * a - e.dy * a * 0.75, e.y - e.dy * a + e.dx * a * 0.75); g.lineTo(e.x, e.y);
-      g.lineTo(e.x - e.dx * a + e.dy * a * 0.75, e.y - e.dy * a - e.dx * a * 0.75); g.stroke();
+      g.moveTo(tx - e.dx * a - e.dy * a * 0.8, ty - e.dy * a + e.dx * a * 0.8); g.lineTo(tx, ty);
+      g.lineTo(tx - e.dx * a + e.dy * a * 0.8, ty - e.dy * a - e.dx * a * 0.8); g.stroke();
     }
     // 시범 점
     if (demo.current != null) {
@@ -116,8 +118,7 @@ export function TraceBoard({ text, color, onSyllable, onDone, onStroke, paused }
   }, [si, k, text]);
   useEffect(() => { draw(); }, [color, draw]);
 
-  // 새 낱말이면 처음부터
-  useEffect(() => { setSi(0); setK(0); fills.current = []; busy.current = false; }, [text]);
+  // 새 낱말은 화면 쪽에서 key를 바꿔 새로 만든다(앞 낱말의 글자 번호가 남아 없는 글자를 찾던 오류, 2026-11)
 
   // 가만히 있으면 시범 점이 길을 따라 한 번 지나간다
   useEffect(() => {
@@ -154,7 +155,7 @@ export function TraceBoard({ text, color, onSyllable, onDone, onStroke, paused }
     tr.current = null; draw();
     onSyllable(si);
     if (si + 1 < chars.length) {
-      setTimeout(() => { fills.current = []; busy.current = false; setK(0); setSi(si + 1); Sfx.ting(); }, 1300);
+      timer.current = window.setTimeout(() => { fills.current = []; busy.current = false; setK(0); setSi(si + 1); Sfx.ting(); }, 1300);
     } else onDone();
   };
   const onDown = (ev: React.PointerEvent<HTMLCanvasElement>) => {

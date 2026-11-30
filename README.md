@@ -1,22 +1,49 @@
-# 연아의 한글 놀이집 (2세대) — 2차 시험판
+# 연아의 한글 놀이집 (2세대)
 
-글자를 읽지 못해도 소리만으로 혼자 놀 수 있는 유아용 한글 놀이 앱. 홈 화면, 자석 퍼즐, 짝 맞추기가 들어 있다.
+글자를 아직 못 읽어도 **소리만 듣고 혼자 놀 수 있는** 유아용 한글 놀이 앱(PWA). iPad Pro 12.9형 3세대에서 손가락으로 쓰는 것을 기준으로 만들었다.
 
-- 요구사항: `docs/prompt-v2.md` · 단계별 결정: `docs/design/` · 작업 원칙: `CLAUDE.md`
-- 실행: `npm install` → `npm run dev` / 배포용 빌드 `npm run build` (dist/, 상대 경로라 GitHub Pages 하위 경로에서도 동작)
-- 테스트: `npm test` · 그림 확인용 이미지: `npm run art`
-- 보호자 설정: 화면 왼쪽 위 톱니를 2초 동안 누르기
+- 주소: https://tobbang2.github.io/Hangeul_game/ (Safari → 공유 → 홈 화면에 추가)
+- 서버 없음: 놀이 기록·작품은 iPad 안(IndexedDB)에만 저장되고 밖으로 보내지 않는다.
+- 운영 안내(설치·업데이트·백업·녹음·낱말 추가·문제 해결): [`docs/ops-guide.md`](docs/ops-guide.md)
+- 작업 원칙과 확정 사항: [`CLAUDE.md`](CLAUDE.md) · 요구사항: `docs/prompt-v2.md` · 단계별 결정: `docs/design/`
 
-## 녹음 음성 만들기 (Google Cloud Text-to-Speech)
-**기본: 녹음 도우미 v2(설치 없음)**
-1. `npm run voice-helper -- --missing` → `tools/voice-helper-missing.html`(아직 녹음이 없는 문장만). 전체를 새로 녹음할 때는 `npm run voice-helper` → `tools/voice-helper.html`.
-2. 컴퓨터의 Chrome으로 열고 API 키를 붙여 넣는다(Text-to-Speech 전용 키, 애플리케이션 제한 '없음'). 키는 파일에도 브라우저에도 저장되지 않는다.
-3. 목소리·속도는 지난번 녹음(`audio/voice.json`)에 고정되어 있다. 녹음 시작 → 끝나면 들어 보고 압축 파일 내려받기.
-   - 녹음마다 이 컴퓨터(IndexedDB)에 저장: 창이 닫히거나 컴퓨터가 잠들어도 다시 열면 이어서 녹음. 언제든 '지금까지 녹음한 것만' 내려받기 가능.
-   - 무음(단독 음절) → 표기 바꾸기·예비 목소리로 다시 녹음, 잘림·이상한 길이 → 한 번 더 받고 표시, Google 1분 한도(429) → 쉬었다 자동으로 이어감, 일시 오류·끊김 → 기다렸다 다시(계속 실패하면 그 문장만 실패 목록).
-4. `python3 scripts/import_audio.py --add <압축 파일>` (빠진 것만) — 목소리·속도가 다르거나 파일이 덜 받아진 압축은 거부, 무음·잘림 의심은 빼고, 끝에 남은 빠진 문장 수를 알려 준다.
-5. `npm run build`(녹음 묶음 포함) → 배포.
-- 시험: `python3 -I tests/browser/voice_helper_test.py`(가짜 Google로 위 상황을 모두 재현), `tests/browser/speech_script.py`(앱이 실제로 하는 말이 모두 녹음 목록에 있는지 포함).
+## 놀이
+| 방 | 내용 |
+|---|---|
+| 자석 퍼즐 | 낱말 퍼즐(글자 조각을 칸에 끌어 붙이기)과 문장 퍼즐(낱말 블록으로 문장 만들기) |
+| 짝 맞추기 | 그림·뜻·수수께끼와 낱말 카드 짝짓기 |
+| 끝말잇기 | 소리 기준으로 이어지는 낱말 고르기 |
+| 따라 그리기 | **따라 그리기**(획 순서 점선 길·번호·화살표)와 **색칠 놀이**(자유 색칠, 그림 액자에 저장). 화면 위 단추로 바꾼다 |
+| 그림 액자 | 색칠 놀이 작품 모음 |
 
-**대안: Node 스크립트** (`GOOGLE_TTS_API_KEY` 또는 gcloud 로그인)
-`npm run audio:voices` / `npm run audio:sample` / `TTS_VOICE=... npm run audio` → 결과는 `audio/` → `npm run audio:pack`
+난이도는 놀이마다 자동으로 오르내리고, 보호자 화면(홈 왼쪽 위 '보호자'를 2초 동안 꾹 누르기)에서 고정할 수 있다.
+
+## 개발
+```bash
+npm install
+npm run dev        # 개발 서버
+npm run build      # 녹음 묶음 + 타입 검사 + 배포용 빌드(dist/, 상대 경로)
+npm test           # 단위 테스트(vitest)
+npm run validate   # 낱말·문장 데이터 검사
+npm run art        # 그림 선화·확인 시트
+```
+`main`에 올리면 GitHub Actions(`.github/workflows/deploy.yml`)가 빌드해서 GitHub Pages에 배포한다.
+
+### 구조
+- `src/engines/` 게임 규칙·출제·난이도·힌트·따라 그리기 판정(순수 TypeScript, 단위 테스트 대상)
+- `src/screens/` 화면과 터치(React) · `src/reward/` 보상 화면 · `src/parent/` 보호자 화면
+- `src/audio/` 녹음 재생(`voice.ts`), 앱이 하는 **모든 말**(`lines.ts`), 녹음 연출(`direction.ts`), 효과음
+- `src/content/` 낱말(`words/*.ts`)·문장(`sentenceList.ts`)·색 · `src/assets/art/` SVG 그림
+- `src/storage/` 저장(IndexedDB, schema 버전·migrate)·백업
+- `audio/` 녹음 원본(mp3 + manifest/voice.json) → 빌드 때 `public/audio/pack-*.mp3` 묶음
+- `scripts/` 녹음 도우미 만들기·들여오기·묶기·검사 · `tools/` 녹음 도우미 HTML
+
+### 브라우저 시험(Playwright, `npm run build && npx vite preview --port 4173` 띄운 뒤)
+| 시험 | 보는 것 |
+|---|---|
+| `tests/browser/speech_script.py` | 네 놀이의 대사 순서, 보상·넘기기·집으로 나가기, 앱이 한 말이 모두 녹음 목록에 있는지 |
+| `tests/browser/trace_test.py` | 따라 그리기 낱말 연달아 끝까지, 글자 사이 넘기기, 놀이 바꾸기 |
+| `tests/browser/soak_test.py [바퀴]` | 모든 방을 여러 바퀴 돌며 아무 데나 두드리기: 집으로 나온 뒤 조용한지, 메모리, 멈춤 기록 |
+| `tests/browser/voice_helper_test.py` | 녹음 도우미(가짜 ElevenLabs로 오류 상황 재현)와 들여오기 |
+
+대사를 바꾸면 `speech_script.py`, 녹음 도우미를 고치면 `voice_helper_test.py`를 통과시킨 뒤 배포한다.
