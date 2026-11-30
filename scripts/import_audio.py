@@ -61,7 +61,7 @@ from concurrent.futures import ThreadPoolExecutor
 TARGET = {'I': -18.0, 'TP': -1.5, 'LRA': 11.0}
 TRIM = 'silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.03,areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.12,areverse'
 def polish(path):
-    """앞뒤 빈 시간 자르기 + 소리 크기 맞추기 + 24kHz 모노 40kbps. 실패하면 원본 그대로 두고 False."""
+    """앞뒤 빈 시간 자르기 + 소리 크기 맞추기 + 44.1kHz 모노 96kbps. 실패하면 원본 그대로 두고 False."""
     try:
         o = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', path, '-af', f"{TRIM},loudnorm=I={TARGET['I']}:TP={TARGET['TP']}:LRA={TARGET['LRA']}:print_format=json", '-f', 'null', '-'], capture_output=True, text=True).stderr
         m = json.loads(o[o.rindex('{'):o.rindex('}') + 1])

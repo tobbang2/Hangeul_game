@@ -233,7 +233,7 @@ async def chain(pg):
     print('[끝말잇기]')
     await mark(pg, 'c-enter')
     await pg.click('.r-chain')
-    await pg.wait_for_timeout(7000)
+    await pg.wait_for_timeout(10000)   # ElevenLabs 녹음은 Chirp보다 길어 여유를 둔다
     s = await said(pg, 'c-enter')
     check(len(s) >= 3 and '끝말잇기 하자' in s[1 if s[0] == '끝말잇기!' else 0] and '끝소리는' in s[-2] and '찾아볼까' in s[-1], f'첫 판: 안내 + 끝소리 + 찾아볼까: {s}')
 
