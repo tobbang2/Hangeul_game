@@ -53,6 +53,11 @@ const VERT: Record<string, Path[]> = {
   'ㅒ': [[[0.24, 0], [0.24, 1]], [[0.24, 0.38], [0.6, 0.38]], [[0.24, 0.62], [0.6, 0.62]], [[0.78, 0], [0.78, 1]]],
   'ㅖ': [[[0.06, 0.38], [0.42, 0.38]], [[0.06, 0.62], [0.42, 0.62]], [[0.42, 0], [0.42, 1]], [[0.8, 0], [0.8, 1]]],
 };
+/** 겹모음 ㅝ·ㅞ 안의 ㅓ·ㅔ: 짧은 가로획을 위쪽(0.36)에 두어 ㅜ 가로획과 떨어지게 */
+const VERT_LOW_STUB: Record<string, Path[]> = {
+  'ㅓ': [[[0.16, 0.36], [0.66, 0.36]], [[0.66, 0], [0.66, 1]]],
+  'ㅔ': [[[0.1, 0.36], [0.44, 0.36]], [[0.44, 0], [0.44, 1]], [[0.82, 0], [0.82, 1]]],
+};
 /** 가로 모음 틀(칸 0~1, 긴 가로획이 좌우를 다 쓴다) */
 const HORZ: Record<string, Path[]> = {
   'ㅗ': [[[0.5, 0.08], [0.5, 0.62]], [[0, 0.62], [1, 0.62]]],
@@ -114,10 +119,19 @@ export function syllableStrokes(ch: string): Syllable {
     out.push(...cons(j.cho, ib), ...place(HORZ[j.jung], vb));
   } else {
     const [h, v] = COMP[j.jung];
-    const ib: Box = fin ? [8, 3, 50, 30] : [8, 6, 52, 40];
-    const hb: Box = fin ? [4, 28, 64, 60] : [4, 40, 66, 84];
-    const vb: Box = fin ? [62, 2, 95, 62] : [62, 2, 95, 98];
-    out.push(...cons(j.cho, ib), ...place(HORZ[h], hb), ...place(VERT[v], vb));
+    if (v === 'ㅓ' || v === 'ㅔ') {
+      // ㅝ·ㅞ: ㅓ의 짧은 획은 ㅜ 가로획보다 위(세로획 왼쪽 가운데보다 조금 위)에, ㅜ 가로획은 그 앞에서 끝난다.
+      // (예전 배치는 두 가로획이 거의 같은 높이에서 맞붙어 한 덩어리로 보였다, 2026-12)
+      const ib: Box = fin ? [8, 3, 48, 28] : [8, 5, 50, 38];
+      const hb: Box = fin ? [4, 30, 58, 60] : [4, 44, 58, 88];
+      const vb: Box = fin ? [52, 2, 95, 62] : [52, 2, 95, 98];
+      out.push(...cons(j.cho, ib), ...place(HORZ[h], hb), ...place(VERT_LOW_STUB[v], vb));
+    } else {
+      const ib: Box = fin ? [8, 3, 50, 30] : [8, 6, 52, 40];
+      const hb: Box = fin ? [4, 28, 64, 60] : [4, 40, 66, 84];
+      const vb: Box = fin ? [62, 2, 95, 62] : [62, 2, 95, 98];
+      out.push(...cons(j.cho, ib), ...place(HORZ[h], hb), ...place(VERT[v], vb));
+    }
   }
   if (fin) out.push(...cons(j.jong, finBox));
   // 칸이 작아지는 받침 글자·복잡한 글자는 길을 조금 가늘게
