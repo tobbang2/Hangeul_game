@@ -43,8 +43,27 @@ export async function registerPwa() {
   if (hadController) reg.update().catch(() => {});
 }
 
-/** 대기 중인 새 버전 적용(시작 화면 또는 보호자 버튼에서만 부른다) */
+export type CheckResult = 'latest' | 'found' | 'offline' | 'unsupported';
+/** 새 버전이 있는지 지금 확인(시작 화면의 업데이트 단추). 찾으면 받기 시작하고, 시작 화면이면 받는 대로 적용된다 */
+export async function checkUpdate(): Promise<CheckResult> {
+  if (!reg) return 'unsupported';
+  if (reg.waiting) return 'found';
+  if (!navigator.onLine) return 'offline';
+  try {
+    await reg.update();
+  } catch { return 'offline'; }
+  // 새 서비스 워커가 생겼으면 updatefound가 이미 불렸다
+  return reg.installing || reg.waiting ? 'found' : 'latest';
+}
+const JUST_KEY = 'hangul-just-updated';
+/** 업데이트로 새로 고쳐진 직후인가(한 번만 참) */
+export function justUpdated(): boolean {
+  try { const v = sessionStorage.getItem(JUST_KEY); sessionStorage.removeItem(JUST_KEY); return !!v; } catch { return false; }
+}
+
+/** 대기 중인 새 버전 적용(시작 화면에서만 부른다) */
 export function applyUpdate() {
+  try { if (reg?.waiting) sessionStorage.setItem(JUST_KEY, '1'); } catch { /* 무시 */ }
   reg?.waiting?.postMessage({ type: 'SKIP_WAITING' });
   // 앱이 막 열리는 순간(이전 문서가 아직 정리 중)에는 전환이 미뤄질 때가 있어 한 번 더 보낸다(놀이 전 화면일 때만)
   setTimeout(() => { if (idleScreen && reg?.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' }); }, 2500);

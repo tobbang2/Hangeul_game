@@ -4,6 +4,7 @@ import { unlockAudio } from '../audio/context';
 import { L } from '../audio/lines';
 import { VoicePackStatus } from '../ui/VoicePackStatus';
 import { ParentGate } from '../parent/ParentGate';
+import { UpdateCheck } from '../ui/UpdateCheck';
 import './start.css';
 
 const TITLE = L.title;
@@ -33,6 +34,7 @@ export function StartScreen({ onStart, onOpenParent }: { onStart: () => void; on
         <p className="start-note">소리를 켜 주세요 · 글자를 누르면 읽어 줘요</p>
         <VoicePackStatus />
       </div>
+      <UpdateCheck />
     </section>
   );
 }
