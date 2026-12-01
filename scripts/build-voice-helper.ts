@@ -6,7 +6,7 @@
 // (예전 Google Chirp 도우미는 git 기록에 있음: 2026-11-29 이전 tools/voice-helper.template.html)
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { allLines, norm, NAME, profileOf, PROFILES } from '../src/audio/lines';
+import { allLines, norm, NAME, profileOf, PROFILES, SPEAKER } from '../src/audio/lines';
 import { WORD_DATA } from '../src/content/wordData';
 import { makeDirector, ELEVEN } from '../src/audio/direction';
 
@@ -17,7 +17,8 @@ const voiceMeta = existsSync('audio/voice.json') ? JSON.parse(readFileSync('audi
 // ElevenLabs 녹음이 있는 문장: 전체가 ElevenLabs면 목록 전부, 섞여 있으면 elevenKeys에 적힌 것만
 const elevenKeys = new Set<string>(voiceMeta.engine === 'elevenlabs' && !voiceMeta.mixed ? Object.keys(manifest).map(norm) : (voiceMeta.elevenKeys ?? []).map(norm));
 const director = makeDirector(WORD_DATA);
-const every = allLines(WORD_DATA);
+// 멍이·냥이 대사(SPEAKER)는 캐릭터 목소리 도우미(npm run char-voice)에서 따로 녹음한다
+const every = allLines(WORD_DATA).filter(l => !SPEAKER.has(l.text));
 const lines = every.filter(l => !missing || !elevenKeys.has(norm(l.text)));
 
 if (check) {

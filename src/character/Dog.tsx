@@ -18,7 +18,8 @@ export function Dog({ mood = 'idle', talkWithVoice = true, className = '', onTap
   // 한 화면에 강아지가 여럿이어도 clipPath id가 겹치지 않게
   const html = useMemo(() => { const p = `d${++seq}-`; return raw.replace(/id="/g, `id="${p}`).replace(/url\(#/g, `url(#${p}`); }, [raw]);
   const [talking, setTalking] = useState(false);
-  useEffect(() => (talkWithVoice ? Voice.onSpeaking(setTalking) : undefined), [talkWithVoice]);
+  // 입: 멍이는 진행 목소리와 멍이 말에, 냥이는 냥이 말에만 움직인다(2026-12 캐릭터 목소리)
+  useEffect(() => (talkWithVoice ? Voice.onTalk(w => setTalking(w != null && (kind === 'cat' ? w === 'cat' : w !== 'cat'))) : undefined), [talkWithVoice, kind]);
 
   const cls = `dog ${kind === 'cat' ? 'is-cat ' : ''}mood-${mood}${talking ? ' talking' : ''} ${className}`;
   return onTap
@@ -26,7 +27,7 @@ export function Dog({ mood = 'idle', talkWithVoice = true, className = '', onTap
     : <div className={cls} aria-hidden="true" dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
-/** 고양이 냥이: 강아지와 같은 몸짓. 말은 녹음 목소리 하나가 하므로 입은 움직이지 않는다(누가 말하는지 헷갈리지 않게). */
+/** 고양이 냥이: 강아지와 같은 몸짓. 냥이 목소리로 말할 때만 입이 움직인다. */
 export function Cat(props: Omit<Parameters<typeof Dog>[0], 'kind' | 'talkWithVoice'>) {
-  return <Dog {...props} kind="cat" talkWithVoice={false} label={props.label ?? '고양이 친구'} />;
+  return <Dog {...props} kind="cat" talkWithVoice label={props.label ?? '고양이 친구'} />;
 }

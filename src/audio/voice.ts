@@ -1,7 +1,8 @@
 // 음성 안내: 1순위 사전 녹음 음성(audio/pack-*.mp3 묶음, 종류별 5개) → 2순위 iPad 내장 음성.
 // 실시간 클라우드 TTS는 쓰지 않는다. (음성 파일은 개발 단계 스크립트로 생성)
 import { audio } from './context';
-import { norm } from './lines';
+import { norm, SPEAKER, type Speaker } from './lines';
+export type Talker = Speaker | 'narrator';
 
 type Listener = (speaking: boolean) => void;
 
@@ -236,7 +237,14 @@ class VoiceSystem {
   }
 
   onSpeaking(fn: Listener) { this.listeners.add(fn); return () => { this.listeners.delete(fn); }; }
-  private setSpeaking(v: boolean) { if (v === this.speaking) return; this.speaking = v; this.listeners.forEach(f => f(v)); }
+  /** 누가 말하는 중인가(멍이·냥이·진행 목소리, 말이 없으면 null): 캐릭터 입 움직임용 */
+  private talkers = new Set<(w: Talker | null) => void>();
+  private who: Talker = 'narrator';
+  onTalk(fn: (w: Talker | null) => void) { this.talkers.add(fn); return () => { this.talkers.delete(fn); }; }
+  private setSpeaking(v: boolean) {
+    if (v === this.speaking) { if (v) this.talkers.forEach(f => f(this.who)); return; }
+    this.speaking = v; this.listeners.forEach(f => f(v)); this.talkers.forEach(f => f(v ? this.who : null));
+  }
 
   /** 지금 소리와 대기 중인 소리를 모두 멈춘다(짧게 줄여 끄므로 '툭' 끊기는 소리가 나지 않는다). */
   stop() {
@@ -300,6 +308,7 @@ class VoiceSystem {
 
   /** 한 문장 재생(녹음 → 없으면 iPad 음성). 끝나면 풀린다. */
   private play(text: string, key: string, my: number, o: SayOpts): Promise<void> {
+    this.who = SPEAKER.get(text) ?? 'narrator';
     if (my !== this.gen) return Promise.resolve();
     const t0 = performance.now();
     const done = (async () => {

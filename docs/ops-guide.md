@@ -37,6 +37,12 @@
 4. `python3 scripts/import_audio.py <zip>` (통째 교체). 들여오기가 앞뒤 빈 시간을 자르고 크기를 맞춘 뒤 44.1kHz 96kbps로 저장한다.
 5. `npm run build`로 확인 → `git push`(자동 배포).
 
+**멍이·냥이 캐릭터 목소리**
+1. `npm run char-voice` → `tools/char-voice.html`을 컴퓨터 Chrome으로 연다.
+2. 키 연결 → '한국어 목소리 찾기'(보관함 견본 ▶는 무료) → 마음에 드는 목소리를 '멍이로'/'냥이로'.
+3. '한 줄 들어보기'로 확인 → '모두 녹음'(15줄, 약 160자) → 압축 파일 내려받기.
+4. `python3 scripts/import_audio.py --add <zip>` → 빌드·배포. 고른 목소리는 voice.json의 characters에 남는다.
+
 **문장을 조금 더했을 때(빠진 것만)**
 1. `npm run voice-helper -- --missing` → `tools/voice-helper-missing.html`
 2. 녹음 → zip → `python3 scripts/import_audio.py --add <zip>` → 빌드·배포.

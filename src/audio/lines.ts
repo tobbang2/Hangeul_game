@@ -81,11 +81,24 @@ export const L = {
   toolNames: TOOL_NAMES,
 
   // 보상
-  cheers: [`우와! ${NAME} 최고야!`, `정말 잘했어, ${NAME}!`, '짝짝짝! 멋지다!', `${NAME} 대단해!`, '다 맞혔다! 만세!'],
+  cheers: [`우와! ${NAME} 최고야!`, `정말 잘했어, ${NAME}!`, '짝짝짝! 멋지다!', `${NAME} 대단해!`, '다 맞혔다! 만세!'],   // 멍이 목소리
+  catCheers: ['야옹! 정말 멋지다!', '냥이도 깜짝 놀랐어!', `${NAME}야, 최고야옹!`],   // 냥이 목소리(보상 화면에서 냥이를 누르면)
 
   // 보호자 음성 테스트
   test: ['가방', '가', '방', `${NAME}야, 안녕!`],
 };
+
+/**
+ * 캐릭터 목소리(2026-12): 대부분은 진행 목소리(Sujin) 그대로, 캐릭터가 '직접 하는 말'만 멍이·냥이 목소리로.
+ * - 멍이: 홈에서 멍이를 누를 때 인사, 칭찬(보상 말풍선·보상 화면의 멍이)
+ * - 냥이: 홈에서 냥이를 누를 때 인사, 보상 화면의 냥이
+ * 글이 진행 목소리 대사와 겹치지 않으므로 녹음 목록(manifest)은 글 그대로 쓴다. 말하는 동안 그 캐릭터의 입이 움직인다.
+ */
+export type Speaker = 'dog' | 'cat';
+export const SPEAKER: ReadonlyMap<string, Speaker> = new Map<string, Speaker>([
+  ...L.dogHello.map(t => [t, 'dog'] as const), ...L.cheers.map(t => [t, 'dog'] as const),
+  ...L.catHello.map(t => [t, 'cat'] as const), ...L.catCheers.map(t => [t, 'cat'] as const),
+]);
 
 /** 퍼즐에 나오는 낱말(발음 일치, 2음절 이상). 퍼즐 화면과 녹음 목록이 같은 기준을 쓴다. */
 export const puzzleWords = <W extends WordData>(words: W[]) => words.filter(w => w.games.puzzle && w.pronunciationMatches && syllables(w.text).length >= 2);
@@ -119,6 +132,7 @@ export function allLines(words: WordData[]): { kind: string; text: string }[] {
   [L.matchIntro, L.matchIntroRiddle, L.matchTapWords, L.riddleOpen].forEach(t => add('짝 맞추기', t));
   [L.chainIntro].forEach(t => add('끝말잇기', t));
   L.cheers.forEach(t => add('칭찬', t));
+  L.catCheers.forEach(t => add('칭찬', t));
   L.test.forEach(t => add('테스트', t));
   for (const w of words) {
     add('낱말', w.text);

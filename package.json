@@ -18,7 +18,8 @@
     "script-review": "tsx scripts/build-script-review.ts",
     "audio:pack": "tsx scripts/pack-audio.ts",
     "audio:check": "tsx scripts/check-audio.ts",
-    "validate": "tsx scripts/validate-content.ts"
+    "validate": "tsx scripts/validate-content.ts",
+    "char-voice": "tsx scripts/build-char-voice.ts"
   },
   "dependencies": {
     "react": "^19.3.1",

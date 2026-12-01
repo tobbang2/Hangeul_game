@@ -37,7 +37,8 @@ if lost:
 
 old_man = json.load(open(f'{dst}/manifest.json')) if add and os.path.exists(f'{dst}/manifest.json') else {}
 old_meta = json.load(open(f'{dst}/voice.json')) if add and os.path.exists(f'{dst}/voice.json') else {}
-if add and old_meta.get('voice'):
+is_char = 'characters' in meta   # 멍이·냥이 캐릭터 목소리 압축(char-voice 도우미): 목소리가 다른 게 정상
+if add and old_meta.get('voice') and not is_char:
     diff = [(k, old_meta.get(k), meta.get(k)) for k in ('engine', 'voice', 'model', 'stability', 'rate', 'syllableRate') if old_meta.get(k) != meta.get(k)]
     if diff and not force:
         sys.exit('기존 녹음과 설정이 다릅니다: ' + ', '.join(f'{k} 기존 {a} → 새 {b}' for k, a, b in diff)
@@ -110,6 +111,7 @@ for f in set(man.values()) - set(keep.values()):
         os.remove(p)
 
 new_meta_engine = meta.get('engine')
+char_meta = meta.get('characters')
 if add:
     new_count = len(keep)
     replaced = sorted(set(keep) & set(old_man))
@@ -123,6 +125,8 @@ if add:
     if new_meta_engine == 'elevenlabs' and old_meta.get('engine') != 'elevenlabs':
         meta['mixed'] = True
         meta['elevenKeys'] = sorted(set(old_meta.get('elevenKeys', [])) | set(t for t in man if t not in bad))
+    if char_meta:
+        meta['characters'] = {**old_meta.get('characters', {}), **char_meta}
     print(f'더한 녹음: {new_count}개' + (f' (기존 것을 새로 바꾼 것 {len(replaced)}개)' if replaced else ''))
 meta['excludedSilent'] = bad
 json.dump(keep, open(f'{dst}/manifest.json', 'w'), ensure_ascii=False, separators=(',', ':'))

@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>멍이·냥이 목소리 고르기·녹음</title>
+<style>
+  :root { --ink: #3B2A4F; --soft: #7A6A8C; --line: #E4DAEE; --sun: #FFD36B; --dog: #F4A64A; --cat: #6C6AA8; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; color: var(--ink); background: #FFF8EC; }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 18px 80px; }
+  h1 { margin: 0 0 4px; font-size: 26px; } h2 { font-size: 19px; margin: 28px 0 10px; }
+  p.note, .note { color: var(--soft); font-size: 14px; line-height: 1.5; }
+  .card { background: #fff; border: 2px solid var(--line); border-radius: 16px; padding: 16px; margin: 12px 0; }
+  input, select, button { font: inherit; }
+  input[type=password], input[type=text], select { padding: 8px 10px; border: 2px solid var(--line); border-radius: 10px; }
+  button { padding: 8px 14px; border: 2px solid var(--ink); border-radius: 12px; background: #fff; color: var(--ink); font-weight: 700; cursor: pointer; }
+  button.primary { background: var(--sun); } button:disabled { opacity: .45; cursor: default; }
+  button.dog { border-color: var(--dog); color: #A45E10; } button.cat { border-color: var(--cat); color: var(--cat); }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .msg { font-size: 14px; margin-top: 8px; } .msg.err { color: #C0392B; } .msg.ok { color: #1E8449; }
+  .picks { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .pick { border-radius: 14px; padding: 12px 14px; border: 3px solid var(--line); background: #fff; }
+  .pick.dog { border-color: var(--dog); } .pick.cat { border-color: var(--cat); }
+  .pick b.big { font-size: 18px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  td, th { border-bottom: 1px solid var(--line); padding: 7px 6px; text-align: left; vertical-align: middle; }
+  th { color: var(--soft); font-weight: 700; }
+  .tags { color: var(--soft); font-size: 12.5px; }
+  .who { font-weight: 800; } .who.dog { color: #A45E10; } .who.cat { color: var(--cat); }
+</style>
+</head>
+<body>
+<main>
+  <h1>🐶🐱 멍이·냥이 목소리 고르기·녹음</h1>
+  <p class="note">진행 목소리(Sujin)는 그대로 두고, 캐릭터가 직접 하는 말 <b id="nlines"></b>줄만 멍이·냥이 목소리로 녹음합니다.
+    목소리를 찾고 미리 듣는 동안에는 크레딧이 들지 않습니다(보관함 견본). '한 줄 들어보기'와 '녹음'만 크레딧을 씁니다(전부 약 <b id="nchars"></b>자).</p>
+
+  <div class="card">
+    <div class="row"><label>ElevenLabs API 키 <input type="password" id="key" size="40" autocomplete="off" placeholder="sk_… (저장하지 않아요)"></label>
+      <button id="go" class="primary">연결</button></div>
+    <div class="msg" id="m1"></div>
+  </div>
+
+  <h2>1. 목소리 찾기</h2>
+  <div class="card">
+    <div class="row">
+      <label>찾는 말 <input type="text" id="q" size="16" placeholder="예: cute, child, cartoon"></label>
+      <label>성별 <select id="gender"><option value="">상관없음</option><option value="female">여자</option><option value="male">남자</option><option value="neutral">중성</option></select></label>
+      <label>나이 <select id="age"><option value="">상관없음</option><option value="young" selected>어림</option><option value="middle_aged">중년</option><option value="old">노년</option></select></label>
+      <label>쓰임 <select id="usecase"><option value="">상관없음</option><option value="characters_animation" selected>캐릭터·애니메이션</option><option value="narrative_story">이야기</option><option value="conversational">대화</option></select></label>
+      <button id="search" disabled>한국어 목소리 찾기</button>
+    </div>
+    <p class="note">한국어(ko) 목소리 보관함에서 찾아요. 결과가 적으면 '쓰임'이나 '나이'를 '상관없음'으로 바꿔 보세요. ▶는 보관함 견본(무료)이에요.</p>
+    <div class="msg" id="m2"></div>
+    <table id="list"><thead><tr><th></th><th>이름</th><th>특징</th><th>고르기</th></tr></thead><tbody></tbody></table>
+    <div class="row" style="margin-top:8px"><button id="more" disabled>더 보기</button></div>
+  </div>
+
+  <h2>2. 고른 목소리</h2>
+  <div class="picks">
+    <div class="pick dog"><span class="who dog">멍이</span> · <b class="big" id="p-dog">아직 안 골랐어요</b>
+      <div class="note">밝고 씩씩한 아이 목소리를 추천해요.</div>
+      <div class="row"><button id="hear-dog" class="dog" disabled>멍이 대사 한 줄 들어보기</button></div></div>
+    <div class="pick cat"><span class="who cat">냥이</span> · <b class="big" id="p-cat">아직 안 골랐어요</b>
+      <div class="note">멍이와 확실히 다르게(조금 새침하거나 나긋하게).</div>
+      <div class="row"><button id="hear-cat" class="cat" disabled>냥이 대사 한 줄 들어보기</button></div></div>
+  </div>
+  <div class="msg" id="m3"></div>
+
+  <h2>3. 녹음</h2>
+  <div class="card">
+    <div class="row"><button id="rec" class="primary" disabled>멍이·냥이 대사 모두 녹음</button><button id="dl" disabled>압축 파일 내려받기</button></div>
+    <p class="note">모델 <b id="model"></b> · 안정성 <b id="stab"></b> · 줄마다 고정 seed. 마음에 안 드는 줄은 '다시'(seed를 바꿔 다시 녹음).
+      다 되면 압축 파일을 그대로 올려 주세요(<code>import_audio.py --add</code>).</p>
+    <div class="msg" id="m4"></div>
+    <table id="out"><thead><tr><th>누구</th><th>대사</th><th></th></tr></thead><tbody></tbody></table>
+  </div>
+</main>
+<script>
+const LINES = /*LINES*/[];
+const META = /*META*/{};
+const API = 'https://api.elevenlabs.io';
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const WHO = { dog: '멍이', cat: '냥이' };
+let key = '', page = 0;
+const pick = { dog: null, cat: null };       // { name, voiceId(보관함), ownerId, libId(내 목소리에 더한 id) }
+const results = new Map();                    // text → { who, bytes, seed, file }
+$('#nlines').textContent = LINES.length;
+$('#nchars').textContent = LINES.reduce((a, l) => a + l.text.length, 0).toLocaleString();
+$('#model').textContent = META.model; $('#stab').textContent = META.stability;
+
+const seedOf = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return (h >>> 0) % 4294967295; };
+function hash(str) {
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16).padStart(14, '0');
+}
+async function call(path, opt = {}, audio = false) {
+  let r;
+  try { r = await fetch(API + path, { ...opt, headers: { 'xi-api-key': key, 'Content-Type': 'application/json', ...(opt.headers || {}) } }); }
+  catch { throw new Error('인터넷 연결을 확인해 주세요'); }
+  if (!r.ok) {
+    const t = await r.text(); let why = t; try { const j = JSON.parse(t); why = j.detail?.message || j.detail?.status || j.detail || t; } catch {}
+    if (r.status === 401) throw new Error('키가 맞지 않거나 이 기능 권한이 없어요(401): ' + why);
+    if (r.status === 402) throw new Error('요금제·크레딧 문제(402): ' + why);
+    if (r.status === 429) throw new Error('잠시 뒤 다시 해 주세요(429): ' + why);
+    throw new Error('요청 실패(' + r.status + '): ' + why);
+  }
+  return audio ? new Uint8Array(await r.arrayBuffer()) : r.json();
+}
+let audioEl = null;
+function playUrl(u) { if (audioEl) audioEl.pause(); audioEl = new Audio(u); audioEl.play().catch(() => {}); }
+const playBytes = b => playUrl(URL.createObjectURL(new Blob([b], { type: 'audio/mpeg' })));
+
+$('#go').onclick = async () => {
+  key = $('#key').value.trim(); $('#m1').className = 'msg'; $('#m1').textContent = '확인 중…';
+  try {
+    const u = await call('/v1/user/subscription');
+    $('#m1').className = 'msg ok';
+    $('#m1').textContent = '연결됨 · 남은 크레딧 ' + ((u.character_limit ?? 0) - (u.character_count ?? 0)).toLocaleString() + ' · 내 목소리 칸 ' + (u.voice_slots_used ?? '?') + '/' + (u.voice_limit ?? '?');
+  } catch (e) {
+    // 구독 정보 권한이 없는 키여도 목소리 찾기·녹음은 될 수 있다
+    $('#m1').className = 'msg'; $('#m1').textContent = '키를 받았어요(구독 정보는 볼 수 없음: ' + e.message + ')';
+  }
+  $('#search').disabled = false;
+};
+
+function voiceRow(v) {
+  const ko = (v.verified_languages || []).find(x => x.language === 'ko');
+  const prev = (ko && ko.preview_url) || v.preview_url;
+  const feat = [v.gender, v.age, v.use_case, v.descriptive, v.accent].filter(Boolean).join(' · ');
+  const tr = document.createElement('tr');
+  tr.innerHTML = '<td>' + (prev ? '<button class="pl">▶</button>' : '') + '</td><td><b>' + esc(v.name) + '</b><div class="tags">' + esc((v.description || '').slice(0, 90)) + '</div></td>' +
+    '<td class="tags">' + esc(feat) + (v.cloned_by_count ? '<br>쓴 사람 ' + v.cloned_by_count.toLocaleString() : '') + '</td>' +
+    '<td><div class="row"><button class="dog">멍이로</button><button class="cat">냥이로</button></div></td>';
+  if (prev) tr.querySelector('.pl').onclick = () => playUrl(prev);
+  tr.querySelector('button.dog').onclick = () => choose('dog', v);
+  tr.querySelector('button.cat').onclick = () => choose('cat', v);
+  return tr;
+}
+async function search(more) {
+  if (!more) { page = 0; $('#list tbody').innerHTML = ''; }
+  const p = new URLSearchParams({ language: 'ko', page_size: '30', page: String(page), sort: 'trending' });
+  if ($('#q').value.trim()) p.set('search', $('#q').value.trim());
+  if ($('#gender').value) p.set('gender', $('#gender').value);
+  if ($('#age').value) p.set('age', $('#age').value);
+  if ($('#usecase').value) p.set('use_cases', $('#usecase').value);
+  $('#m2').className = 'msg'; $('#m2').textContent = '찾는 중…';
+  try {
+    const r = await call('/v1/shared-voices?' + p);
+    r.voices.forEach(v => $('#list tbody').appendChild(voiceRow(v)));
+    $('#m2').textContent = (r.total_count ? '모두 ' + r.total_count + '개 중 ' : '') + $('#list tbody').children.length + '개 보는 중';
+    $('#more').disabled = !r.has_more; page++;
+  } catch (e) { $('#m2').className = 'msg err'; $('#m2').textContent = e.message; }
+}
+$('#search').onclick = () => search(false);
+$('#more').onclick = () => search(true);
+
+function choose(who, v) {
+  pick[who] = { name: v.name, voiceId: v.voice_id, ownerId: v.public_owner_id, libId: null };
+  $('#p-' + who).textContent = v.name;
+  $('#hear-' + who).disabled = false;
+  $('#rec').disabled = !(pick.dog && pick.cat);
+  $('#m3').className = 'msg'; $('#m3').textContent = WHO[who] + ' 목소리를 ' + v.name + '(으)로 골랐어요.';
+}
+/** 보관함 목소리는 '내 목소리'에 더해야 소리를 만들 수 있다(한 번만) */
+async function libId(who) {
+  const p = pick[who];
+  if (p.libId) return p.libId;
+  try {
+    const r = await call('/v1/voices/add/' + encodeURIComponent(p.ownerId) + '/' + encodeURIComponent(p.voiceId), { method: 'POST', body: JSON.stringify({ new_name: WHO[who] + ' - ' + p.name }) });
+    p.libId = r.voice_id;
+  } catch (e) {
+    if (/already|exists/i.test(e.message)) p.libId = p.voiceId; else throw new Error('내 목소리에 더하지 못했어요(목소리 칸이 꽉 찼는지 확인): ' + e.message);
+  }
+  return p.libId;
+}
+async function synth(who, text, seed) {
+  const id = await libId(who);
+  const body = { text, model_id: META.model, language_code: 'ko', seed, voice_settings: { stability: META.stability, similarity_boost: META.similarity } };
+  return call('/v1/text-to-speech/' + encodeURIComponent(id) + '?output_format=mp3_44100_128', { method: 'POST', body: JSON.stringify(body) }, true);
+}
+for (const who of ['dog', 'cat']) {
+  $('#hear-' + who).onclick = async () => {
+    const l = LINES.find(x => x.who === who);
+    $('#m3').className = 'msg'; $('#m3').textContent = WHO[who] + ': "' + l.text + '" 만드는 중…';
+    try { playBytes(await synth(who, l.text, seedOf(l.text))); $('#m3').textContent = WHO[who] + ': "' + l.text + '"'; }
+    catch (e) { $('#m3').className = 'msg err'; $('#m3').textContent = e.message; }
+  };
+}
+
+function render() {
+  const tb = $('#out tbody'); tb.innerHTML = '';
+  for (const l of LINES) {
+    const r = results.get(l.text);
+    const tr = document.createElement('tr');
+    tr.innerHTML = '<td class="who ' + l.who + '">' + WHO[l.who] + '</td><td>' + esc(l.text) + '</td><td><div class="row">' +
+      (r ? '<button class="pl">▶</button><button class="redo">다시</button>' : '<span class="tags">아직</span>') + '</div></td>';
+    if (r) { tr.querySelector('.pl').onclick = () => playBytes(r.bytes); tr.querySelector('.redo').onclick = () => recOne(l, (r.seed - seedOf(l.text)) + 1); }
+    tb.appendChild(tr);
+  }
+  $('#dl').disabled = !results.size;
+}
+async function recOne(l, bump = 0) {
+  const seed = seedOf(l.text) + bump;
+  const bytes = await synth(l.who, l.text, seed);
+  const p = pick[l.who];
+  results.set(l.text, { who: l.who, bytes, seed, file: hash([p.voiceId, META.model, META.stability, l.text, seed].join('|')) + '.mp3' });
+  render();
+  if (bump) playBytes(bytes);
+}
+$('#rec').onclick = async () => {
+  $('#rec').disabled = true; $('#m4').className = 'msg';
+  let n = 0;
+  try {
+    for (const l of LINES) { $('#m4').textContent = '녹음 중 ' + (++n) + '/' + LINES.length + ' · ' + WHO[l.who] + ': ' + l.text; await recOne(l); }
+    $('#m4').className = 'msg ok'; $('#m4').textContent = '다 녹음했어요. ▶로 들어 보고, 다 좋으면 압축 파일을 내려받으세요.';
+  } catch (e) { $('#m4').className = 'msg err'; $('#m4').textContent = e.message + ' (다시 누르면 처음부터 다시 녹음해요)'; }
+  $('#rec').disabled = false;
+};
+render();
+
+/* 압축 파일(무압축 ZIP) */
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function zip(files) {
+  const enc = new TextEncoder(), parts = [], central = []; let off = 0;
+  for (const f of files) {
+    const name = enc.encode(f.name), data = f.data, crc = crc32(data);
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true);
+    h.setUint32(14, crc, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, name.length, true);
+    parts.push(new Uint8Array(h.buffer), name, data);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true);
+    c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, name.length, true); c.setUint32(42, off, true);
+    central.push(new Uint8Array(c.buffer), name); off += 30 + name.length + data.length;
+  }
+  const size = central.reduce((a, p) => a + p.length, 0), e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, size, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...central, new Uint8Array(e.buffer)], { type: 'application/zip' });
+}
+$('#dl').onclick = () => {
+  const enc = new TextEncoder(), manifest = {}, files = [];
+  for (const [text, r] of results) { manifest[text] = r.file; files.push({ name: 'audio/' + r.file, data: r.bytes }); }
+  files.push({ name: 'audio/manifest.json', data: enc.encode(JSON.stringify(manifest)) });
+  const ch = {};
+  for (const w of ['dog', 'cat']) if (pick[w]) ch[w] = { name: pick[w].name, voiceId: pick[w].voiceId, libraryId: pick[w].libId, keys: LINES.filter(l => l.who === w && results.has(l.text)).map(l => l.text) };
+  files.push({ name: 'audio/voice.json', data: enc.encode(JSON.stringify({
+    engine: 'elevenlabs', model: META.model, stability: META.stability, characters: ch,
+    lines: results.size, ofLines: LINES.length, helperBuild: META.build, createdAt: new Date().toISOString() }, null, 2)) });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(zip(files));
+  a.download = 'hangul-audio-characters-' + new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '') + '.zip';
+  a.click();
+};
+</script>
+</body>
+</html>

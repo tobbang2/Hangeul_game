@@ -13,6 +13,8 @@ import { runConfetti } from './confetti';
 import { rewardLines } from './rewardLines';
 import './reward.css';
 
+const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)];
+
 export function Reward({ words, onNext, onHome, extra, say, skipWord = false }: { words: WordEntry[]; onNext: () => void; onHome: () => void; extra?: string; say?: string[]; skipWord?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [cheer] = useState(() => L.cheers[Math.floor(Math.random() * L.cheers.length)]);
@@ -54,8 +56,9 @@ export function Reward({ words, onNext, onHome, extra, say, skipWord = false }: 
         {/* 칭찬은 글자로만. 눌렀을 때만 읽는다 */}
         <button type="button" className="rw-bubble" {...tapProps(() => { if (!left.current) void Voice.say(cheer); })}>{cheer}</button>
         <div className="rw-pets">
-          <Dog mood="cheer" className={`rw-dog${single ? '' : ' small'}`} />
-          <Cat mood="cheer" className={`rw-dog rw-cat${single ? '' : ' small'}`} />
+          {/* 누르면 그 캐릭터 목소리로 칭찬(2026-12) */}
+          <Dog mood="cheer" className={`rw-dog${single ? '' : ' small'}`} label="멍이" onTap={() => { if (!left.current) { Sfx.woof(); void Voice.say(pick(L.cheers)); } }} />
+          <Cat mood="cheer" className={`rw-dog rw-cat${single ? '' : ' small'}`} label="냥이" onTap={() => { if (!left.current) { Sfx.meow(); void Voice.say(pick(L.catCheers)); } }} />
         </div>
         <div className={`rw-words${single ? '' : ' many'}`}>
           {words.map(w => (

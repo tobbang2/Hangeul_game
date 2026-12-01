@@ -45,6 +45,7 @@ npm run art        # 그림 선화·확인 시트
 | `tests/browser/trace_test.py` | 따라 그리기 낱말 연달아 끝까지, 글자 사이 넘기기, 놀이 바꾸기 |
 | `tests/browser/sentence_rounds_test.py [판]` | 문장 퍼즐 여러 판 연달아: 난이도가 바뀌는 판에서도 보상이 뜨는지 |
 | `tests/browser/soak_test.py [바퀴]` | 모든 방을 여러 바퀴 돌며 아무 데나 두드리기: 집으로 나온 뒤 조용한지, 메모리, 멈춤 기록 |
+| `tests/browser/char_voice_test.py` | 멍이·냥이 목소리 도우미(가짜 ElevenLabs): 찾기·고르기·녹음·들여오기 |
 | `tests/browser/voice_helper_test.py` | 녹음 도우미(가짜 ElevenLabs로 오류 상황 재현)와 들여오기 |
 
 대사를 바꾸면 `speech_script.py`, 녹음 도우미를 고치면 `voice_helper_test.py`를 통과시킨 뒤 배포한다.
