@@ -75,3 +75,15 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .fresh-pop { animation: fresh-pop .55s cubic-bezier(.3, 1.6, .5, 1) both; }
 @keyframes fresh-pop { 0% { scale: .4; opacity: 0; } 60% { scale: 1.12; opacity: 1; } 100% { scale: 1; } }
 @media (prefers-reduced-motion: reduce) { .fresh-pop { animation: none; } }
+
+/* 시작·놀이 고르기 화면 배경(2026-12): 장승업(오원, 1843–1897) 〈새·짐승·정물 8폭 병풍〉 19세기 후반,
+   The Metropolitan Museum of Art 929265, Open Access(CC0 퍼블릭 도메인). 화면 아래쪽에 옅게 깔고 위로 갈수록 바탕색에 녹인다. */
+.painted { isolation: isolate; }
+.painted::before {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; z-index: -1; pointer-events: none;
+  height: min(62vh, calc(100vw / 2.5));
+  background: url('./assets/bg/jang-seungeop-screen.webp') center bottom / cover no-repeat;
+  opacity: .55;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 38%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 38%);
+}

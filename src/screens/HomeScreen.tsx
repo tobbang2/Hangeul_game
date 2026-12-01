@@ -105,7 +105,7 @@ export function HomeScreen({ onEnter, onOpenParent, stars = 0 }:
     onEnter(r);
   };
   return (
-    <section className="screen home">
+    <section className="screen home painted">
       <header className="bar"><ParentGate onOpen={onOpenParent} /></header>
       <div className="house-wrap">
         <div className="house">

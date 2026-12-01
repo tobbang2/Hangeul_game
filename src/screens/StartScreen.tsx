@@ -15,7 +15,7 @@ const COLORS = ['#FF8A7A', '#4FD1AE', '#FFB938', '#74C0FC', '#B9A2FF', '#FF9FCB'
 export function StartScreen({ onStart, onOpenParent }: { onStart: () => void; onOpenParent: () => void }) {
   let i = 0;
   return (
-    <section className="screen start">
+    <section className="screen start painted">
       <header className="start-bar"><ParentGate onOpen={onOpenParent} /></header>
       <div className="start-in">
         <div className="start-pets">

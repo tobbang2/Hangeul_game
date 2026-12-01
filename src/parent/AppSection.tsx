@@ -34,6 +34,7 @@ export function AppSection() {
       <VoicePackStatus compact />
       <VoiceRedownload />
       <p className="p-note">업데이트 확인·적용은 <b>시작 화면 오른쪽 아래</b> 단추에서 해요(최신인지 바로 보여요).</p>
+      <p className="p-note">시작·놀이 고르기 화면 배경: 장승업(오원, 1843–1897) 〈새·짐승·정물〉 8폭 병풍, 19세기 후반 · 메트로폴리탄 미술관 소장(퍼블릭 도메인, CC0)</p>
       <h4>홈 화면 앱으로 쓰기(권장)</h4>
       <ol className="p-list">
         <li>iPad 사파리에서 이 앱 주소를 열고, 위쪽 <b>공유</b> 단추 → <b>홈 화면에 추가</b>.</li>

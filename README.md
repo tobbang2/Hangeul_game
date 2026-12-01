@@ -18,6 +18,9 @@
 
 난이도는 놀이마다 자동으로 오르내리고, 보호자 화면(홈 왼쪽 위 '보호자'를 2초 동안 꾹 누르기)에서 고정할 수 있다.
 
+## 배경 그림
+시작·놀이 고르기 화면 배경은 장승업(오원, 1843–1897)의 〈Birds, Animals, and Still-lifes〉 8폭 병풍(19세기 후반), The Metropolitan Museum of Art 929265, Open Access(CC0). `src/assets/bg/`
+
 ## 개발
 ```bash
 npm install
