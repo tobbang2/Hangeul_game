@@ -6,7 +6,7 @@
   "stability": 0.6,
   "similarity": 0.75,
   "tags": "src/audio/direction.ts",
-  "lines": 4728,
+  "lines": 4731,
   "ofLines": 4728,
   "scope": "all",
   "helperBuild": "202611300806-e85e5a34",
@@ -411,10 +411,59 @@
     "ok": 4728,
     "of": 4728
   },
-  "excludedSilent": [
-    "읨"
-  ],
+  "excludedSilent": [],
   "notes": [
     "읨: 짧다고 빠졌으나(0.52초, 최대 -12dB) 소리가 있어 손으로 넣음(2026-11-30)"
-  ]
+  ],
+  "fixes": {},
+  "addedAt": "2026-12-01T14:25:01.910Z",
+  "lastAdd": {
+    "engine": "elevenlabs",
+    "model": "eleven_v4_turbo",
+    "helperBuild": "202612011353-1085e499",
+    "lines": 15,
+    "ofLines": 15,
+    "polished": {
+      "loudness": {
+        "I": -18.0,
+        "TP": -1.5,
+        "LRA": 11.0
+      },
+      "trim": "앞 0.03초·뒤 0.12초",
+      "mp3": "44.1kHz mono 96kbps",
+      "ok": 15,
+      "of": 15
+    }
+  },
+  "characters": {
+    "dog": {
+      "name": "Taemin - Melancholic, Clear and Steady",
+      "voiceId": "Ir7oQcBXWiq4oFGROCfj",
+      "libraryId": "Ir7oQcBXWiq4oFGROCfj",
+      "keys": [
+        "멍멍! 연아야, 반가워!",
+        "같이 놀자, 멍멍!",
+        "연아야, 나 여기 있어!",
+        "나는 멍이야! 우리 같이 놀자!",
+        "우와! 연아 최고야!",
+        "정말 잘했어, 연아!",
+        "짝짝짝! 멋지다!",
+        "연아 대단해!",
+        "다 맞혔다! 만세!"
+      ]
+    },
+    "cat": {
+      "name": "Aria - Bright & Youthful Korean",
+      "voiceId": "O2KReOFLpoR65nz6C9Se",
+      "libraryId": "O2KReOFLpoR65nz6C9Se",
+      "keys": [
+        "야옹! 나는 냥이야!",
+        "연아야, 나랑도 놀자!",
+        "야옹, 반가워!",
+        "야옹! 정말 멋지다!",
+        "냥이도 깜짝 놀랐어!",
+        "연아야, 최고야옹!"
+      ]
+    }
+  }
 }
