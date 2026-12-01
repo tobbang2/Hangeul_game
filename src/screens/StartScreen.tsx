@@ -5,6 +5,8 @@ import { L } from '../audio/lines';
 import { VoicePackStatus } from '../ui/VoicePackStatus';
 import { ParentGate } from '../parent/ParentGate';
 import { UpdateCheck } from '../ui/UpdateCheck';
+import { VoiceUpdate } from '../ui/VoiceUpdate';
+import { usePackState } from '../ui/usePackState';
 import './start.css';
 
 const TITLE = L.title;
@@ -14,6 +16,7 @@ const COLORS = ['#FF8A7A', '#4FD1AE', '#FFB938', '#74C0FC', '#B9A2FF', '#FF9FCB'
 
 export function StartScreen({ onStart, onOpenParent }: { onStart: () => void; onOpenParent: () => void }) {
   let i = 0;
+  const packs = usePackState();
   return (
     <section className="screen start painted">
       <header className="start-bar"><ParentGate onOpen={onOpenParent} /></header>
@@ -32,9 +35,10 @@ export function StartScreen({ onStart, onOpenParent }: { onStart: () => void; on
           놀이 시작
         </button>
         <p className="start-note">소리를 켜 주세요 · 글자를 누르면 읽어 줘요</p>
-        <VoicePackStatus />
+        {/* 가운데에는 처음 받을 때(진행 막대)·실패만 크게. 다 받은 뒤 상태는 오른쪽 아래 녹음 단추에서 */}
+        {packs.status !== 'ready' && <VoicePackStatus />}
       </div>
-      <UpdateCheck />
+      <div className="start-corner"><VoiceUpdate /><UpdateCheck /></div>
     </section>
   );
 }

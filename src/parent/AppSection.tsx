@@ -2,8 +2,6 @@
 import { useEffect, useState } from 'react';
 import { onPwa, offlineStatus, buildTime, type PwaState } from '../pwa';
 import { VoicePackStatus } from '../ui/VoicePackStatus';
-import { usePackState } from '../ui/usePackState';
-import { Voice } from '../audio/voice';
 
 const STATE: Record<PwaState, string> = {
   unsupported: '이 환경에서는 오프라인 저장을 쓸 수 없어요(미리보기 화면 등). 홈 화면 앱으로 열면 동작합니다.',
@@ -32,7 +30,7 @@ export function AppSection() {
       {prog && <p className="p-note">저장한 파일 <b>{prog.cached} / {prog.total}</b> · 버전 {prog.version}{built ? ` · 만든 때 ${built}` : ''}</p>}
       <h4>녹음 음성</h4>
       <VoicePackStatus compact />
-      <VoiceRedownload />
+      <p className="p-note">녹음 다시 받기는 <b>시작 화면 오른쪽 아래</b> 녹음 단추에서 해요(두 번 누르기).</p>
       <p className="p-note">업데이트 확인·적용은 <b>시작 화면 오른쪽 아래</b> 단추에서 해요(최신인지 바로 보여요).</p>
       <p className="p-note">시작·놀이 고르기 화면 배경: 장승업(오원, 1843–1897) 〈새·짐승·정물〉 8폭 병풍, 19세기 후반 · 메트로폴리탄 미술관 소장(퍼블릭 도메인, CC0)</p>
       <h4>홈 화면 앱으로 쓰기(권장)</h4>
@@ -43,16 +41,4 @@ export function AppSection() {
       </ol>
     </section>
   );
-}
-
-/** 녹음을 처음부터 다시 받기(소리가 이상할 때) */
-function VoiceRedownload() {
-  const s = usePackState();
-  const [ask, setAsk] = useState(false);
-  if (s.status === 'none' || s.status === 'downloading') return null;
-  return ask
-    ? <div className="p-row"><span>저장한 녹음을 지우고 다시 받을까요?(약 {(s.total / 1024 / 1024).toFixed(0)}MB)</span>
-        <button type="button" className="p-btn primary" onClick={() => { setAsk(false); void Voice.downloadPacks(true); }}>다시 받기</button>
-        <button type="button" className="p-btn" onClick={() => setAsk(false)}>취소</button></div>
-    : <div className="p-row"><button type="button" className="p-btn" onClick={() => setAsk(true)}>녹음 다시 받기</button><span className="p-note">소리가 끊기거나 이상할 때. 놀이 기록과 작품은 그대로예요.</span></div>;
 }

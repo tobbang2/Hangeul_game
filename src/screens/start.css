@@ -34,8 +34,9 @@
 .start-bar { position: absolute; top: calc(env(safe-area-inset-top) + 14px); left: calc(env(safe-area-inset-left) + 18px); z-index: 5; }
 
 /* 업데이트 확인(2026-12): 오른쪽 아래 작은 알림 단추 */
+.start-corner { position: absolute; right: calc(env(safe-area-inset-right) + 18px); bottom: calc(env(safe-area-inset-bottom) + 16px); z-index: 5; display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
 .upd {
-  position: absolute; right: calc(env(safe-area-inset-right) + 18px); bottom: calc(env(safe-area-inset-bottom) + 16px); z-index: 5;
+  position: relative; overflow: hidden;
   display: flex; align-items: center; gap: 10px; padding: 10px 16px 10px 14px; border-radius: 18px;
   background: #fff; border: 3px solid #E4DAEE; font-family: var(--ui); color: var(--ink); text-align: left;
   box-shadow: 0 4px 0 #E4DAEE;
@@ -53,3 +54,6 @@
 .upd-offline .upd-dot { background: #B9B0C6; }
 @keyframes upd-blink { 50% { opacity: .3; } }
 @media (prefers-reduced-motion: reduce) { .upd-dot { animation: none !important; } }
+
+.upd-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: #F3EEF8; }
+.upd-bar i { display: block; height: 100%; background: #FFB938; transition: width .3s; }

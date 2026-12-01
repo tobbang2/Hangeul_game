@@ -23,7 +23,7 @@
 - 낱말이 들어간 대사는 조각을 이어 붙이지 않고 낱말마다 통째 문장으로 만든다(놀이별 녹음 묶음). 화면이 스스로 하는 말(안내·칭찬)은 `Voice.say(..., { after: true })`로 앞 말이 끝난 뒤에, 아이가 누른 것에 대한 소리는 기본(끊고 바로)으로.
 - 저장 형식을 바꾸면 schema 버전을 올리고 `migrate()`에 변환을 추가한다(테스트 포함). IndexedDB 구조를 바꾸면 `idb.ts`의 DB_VERSION과 upgrade 단계를 추가한다. 백업 형식은 backup.ts의 FORMAT.
 - 문서·주석은 한국어, 식별자는 영어.
-- 앱 업데이트(서비스 워커)는 놀이 중에 적용하지 않는다: 시작 화면에서만. 시작 화면 오른쪽 아래 `UpdateCheck`가 최신 여부 표시·다시 확인(2026-12, 보호자 화면에서 옮김).
+- 앱 업데이트(서비스 워커)는 놀이 중에 적용하지 않는다: 시작 화면에서만. 시작 화면 오른쪽 아래 `UpdateCheck`가 최신 여부 표시·다시 확인, 그 위 `VoiceUpdate`가 녹음 상태·다시 받기(두 번 누르기)(2026-12, 보호자 화면에서 옮김). 가운데 녹음 표시는 다 받기 전·실패일 때만.
 - 녹음 연출은 `src/audio/direction.ts` 한 곳: 태그는 [playfully] 하나만(수수께끼·인사·끝소리; [warmly]·[gently]는 2026-11-30 크레딧 절약으로 뺌), 나머지는 태그 없음, 문장부호 다듬기 없음. 바꾸면 전부 다시 녹음해야 하니 신중히.
 - 캐릭터 대사는 `npm run char-voice` → `tools/char-voice.html`(보관함에서 한국어 목소리 찾기·고르기·녹음) → `import_audio.py --add`. 진행 목소리 도우미는 SPEAKER 줄을 빼고 만든다. 템플릿을 고치면 `tests/browser/char_voice_test.py`.
 - 낱말·문장을 더한 뒤 녹음은 `npm run voice-helper -- --missing`(ElevenLabs 녹음이 없는 것만) → `import_audio.py --add`. 도우미는 시험 녹음(묶음마다 20개)·이어서 녹음(IndexedDB)·무음/잘림/429/일시 오류 처리·튀는 후보·태그 없이 다시를 한다. 템플릿을 고치면 `tests/browser/voice_helper_test.py`를 통과시킨다.
