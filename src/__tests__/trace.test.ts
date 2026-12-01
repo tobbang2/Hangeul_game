@@ -47,4 +47,20 @@ describe('따라 그리기 획', () => {
     walk(t, t.total * 0.3);
     expect(t.done).toBe(true);
   });
+  it('ㅇ은 시계 방향으로 돌아도 된다(2026-12), 곧은 획은 거꾸로 안 된다', () => {
+    const p = syllableStrokes('아').strokes[0];
+    const t = new StrokeTracker(p, 9);
+    const rev = [...p].reverse();
+    expect(t.down(rev[0][0], rev[0][1])).toBe(true);
+    const r = new StrokeTracker(rev, 9);   // 거꾸로 길을 따라 손가락을 움직인다
+    for (let s2 = 0; s2 <= r.total; s2 += 1.5) {
+      let i = 1; while (i < rev.length - 1 && r.L[i] < s2) i++;
+      const a = rev[i - 1], b = rev[i], k = (s2 - r.L[i - 1]) / ((r.L[i] - r.L[i - 1]) || 1);
+      t.move(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k);
+    }
+    expect(t.done).toBe(true);
+    const line = syllableStrokes('나').strokes[0];
+    const u = new StrokeTracker(line, 9);
+    expect(u.down(line[line.length - 1][0], line[line.length - 1][1])).toBe(false);
+  });
 });

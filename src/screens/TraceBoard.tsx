@@ -2,7 +2,7 @@
 // 지금 획만 번호와 점선이 보이고, 다 그리면 다음 번호가 나타난다(보호자 결정 2026-11).
 // 판정은 engines/trace/strokes.ts(StrokeTracker), 여기는 그리기와 터치만.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { syllableStrokes, StrokeTracker, pointAt, type Syllable } from '../engines/trace/strokes';
+import { syllableStrokes, StrokeTracker, pointAt, isClosed, type Syllable } from '../engines/trace/strokes';
 import { Sfx } from '../audio/sfx';
 
 const INK = '#3B2A4F', ROAD = '#FFFDF7', DASH = '#9C88B5', NUM = '#FF7A6B';
@@ -57,19 +57,20 @@ export function TraceBoard({ text, color, onSyllable, onDone, onStroke, paused }
     // 지금 획: 점선 길
     g.save(); g.setLineDash([1.9, 2.3]); g.strokeStyle = DASH; g.lineWidth = 1.3; line(p); g.restore();
     // 그린 만큼 색칠
+    const tp = t.path;   // 동그라미는 아이가 고른 방향의 길
     if (t.progress > 0) {
       g.strokeStyle = colorRef.current; g.lineWidth = w * 0.82; g.beginPath();
       let first = true;
-      for (let i = 0; i < p.length; i++) {
-        if (t.L[i] > t.progress) { const e = pointAt(p, t.L, t.progress); g.lineTo(e.x, e.y); break; }
-        if (first) { g.moveTo(p[i][0], p[i][1]); first = false; } else g.lineTo(p[i][0], p[i][1]);
+      for (let i = 0; i < tp.length; i++) {
+        if (t.L[i] > t.progress) { const e = pointAt(tp, t.L, t.progress); g.lineTo(e.x, e.y); break; }
+        if (first) { g.moveTo(tp[i][0], tp[i][1]); first = false; } else g.lineTo(tp[i][0], tp[i][1]);
       }
       g.stroke();
     }
     // 화살표(진행 방향): 곧은 획은 점선 맨 끝 바깥에 걸쳐서, 동그라미는 반쯤(끝이 시작 번호와 겹치므로)
-    const closed = Math.hypot(p[0][0] - p[p.length - 1][0], p[0][1] - p[p.length - 1][1]) < 1;
+    const closed = isClosed(p);
     if (t.progress < t.total - w * 0.6) {
-      const e = pointAt(p, t.L, closed ? t.total * 0.45 : t.total), a = w * 0.34;
+      const e = pointAt(tp, t.L, closed ? t.total * 0.45 : t.total), a = w * 0.34;
       const tx = e.x + e.dx * (closed ? 0 : a * 0.9), ty = e.y + e.dy * (closed ? 0 : a * 0.9);   // 끝점보다 조금 바깥이 뾰족한 끝
       g.strokeStyle = NUM; g.lineWidth = 1.5;
       g.beginPath();
@@ -78,7 +79,7 @@ export function TraceBoard({ text, color, onSyllable, onDone, onStroke, paused }
     }
     // 시범 점
     if (demo.current != null) {
-      const e = pointAt(p, t.L, demo.current);
+      const e = pointAt(tp, t.L, demo.current);
       g.fillStyle = 'rgba(255,122,107,.85)'; g.beginPath(); g.arc(e.x, e.y, w * 0.36, 0, Math.PI * 2); g.fill();
     }
     // 시작 번호 동그라미(그리기 시작하면 감춘다)

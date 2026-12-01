@@ -160,26 +160,18 @@ export function project(p: Path, L: number[], x: number, y: number, lo = 0, hi =
   return best;
 }
 
-/**
- * 획 하나 따라 그리기 판정. 손가락이 길 위에 있으면서 시작 쪽부터 이어서 나아갈 때만 앞으로 간다.
- * 길을 벗어나면 멈추고(벌 없음), 다시 길 위 지금 자리 근처로 오면 이어 간다.
- */
-export class StrokeTracker {
+/** 한 방향으로 길 하나를 따라가는 판정(손가락이 길 위에서 시작 쪽부터 이어서 나아갈 때만 앞으로 간다) */
+class PathTracker {
   readonly L: number[];
   readonly total: number;
   progress = 0;
-  private on = false;
+  on = false;
   readonly path: Path;
   readonly w: number;
   constructor(path: Path, w: number) { this.path = path; this.w = w; this.L = lengths(path); this.total = this.L[this.L.length - 1]; }
-
   get done() { return this.progress >= this.total - this.w * 0.5; }
-  get tracking() { return this.on; }
-
-  /** 손가락을 댔다: 시작점(또는 이어서 할 자리) 근처의 길 위여야 한다 */
   down(x: number, y: number): boolean {
-    const hi = this.progress + this.w * 1.6;
-    const q = project(this.path, this.L, x, y, Math.max(0, this.progress - this.w), hi);
+    const q = project(this.path, this.L, x, y, Math.max(0, this.progress - this.w), this.progress + this.w * 1.6);
     this.on = q.d < this.w * 1.25;
     if (this.on && q.s > this.progress) this.progress = q.s;
     return this.on;
@@ -195,5 +187,48 @@ export class StrokeTracker {
     this.on = false;
     return false;
   }
-  up() { this.on = false; }
+}
+
+/** 시작점과 끝점이 만나는 길(ㅇ·ㅎ의 동그라미) */
+export const isClosed = (p: Path) => Math.hypot(p[0][0] - p[p.length - 1][0], p[0][1] - p[p.length - 1][1]) < 1;
+
+/**
+ * 획 하나 따라 그리기 판정. 길을 벗어나면 멈추고(벌 없음), 다시 길 위 지금 자리 근처로 오면 이어 간다.
+ * 동그라미(ㅇ)는 시계 방향·반대 방향 모두 된다(2026-12 보호자 결정): 두 방향을 함께 보다가 한쪽으로 한 굵기 넘게 나아가면 그 방향으로 정한다.
+ * path·L·progress는 지금 앞선 방향의 것(그리기용).
+ */
+export class StrokeTracker {
+  private dirs: PathTracker[];
+  readonly w: number;
+  readonly total: number;
+  constructor(path: Path, w: number) {
+    this.w = w;
+    this.dirs = [new PathTracker(path, w)];
+    if (isClosed(path)) this.dirs.push(new PathTracker([...path].reverse(), w));
+    this.total = this.dirs[0].total;
+  }
+  private get lead() { return this.dirs.reduce((a, b) => (b.progress > a.progress ? b : a)); }
+  get path() { return this.lead.path; }
+  get L() { return this.lead.L; }
+  get progress() { return this.lead.progress; }
+  get done() { return this.dirs.some(d => d.done); }
+  get tracking() { return this.dirs.some(d => d.on); }
+  private settle() {
+    if (this.dirs.length > 1) { const l = this.lead; if (this.dirs.every(d => d === l || l.progress - d.progress > this.w * 1.2)) this.dirs = [l]; }
+  }
+  /** 손가락을 댔다: 시작점(또는 이어서 할 자리) 근처의 길 위여야 한다 */
+  down(x: number, y: number): boolean {
+    let ok = false;
+    for (const d of this.dirs) if (d.down(x, y)) ok = true;
+    this.settle();
+    return ok;
+  }
+  move(x: number, y: number): boolean {
+    if (this.done) return false;
+    let moved = false;
+    for (const d of this.dirs) if (d.move(x, y)) moved = true;
+    this.settle();
+    return moved;
+  }
+  up() { for (const d of this.dirs) d.on = false; }
 }

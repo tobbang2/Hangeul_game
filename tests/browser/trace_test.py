@@ -35,8 +35,11 @@ async def trace_stroke(pg, path):
         for i in range(1, n + 1): await pg.mouse.move(ax + (bx - ax) * i / n, ay + (by - ay) * i / n)
     await pg.mouse.up(); await pg.wait_for_timeout(80)
 
+CW = {'on': False}   # 켜면 동그라미(ㅇ)를 시계 방향(교과서와 반대)으로 그린다
 async def trace_char(pg, ch):
-    for p in strokes(ch): await trace_stroke(pg, p)
+    for p in strokes(ch):
+        closed = abs(p[0][0] - p[-1][0]) + abs(p[0][1] - p[-1][1]) < 1
+        await trace_stroke(pg, list(reversed(p)) if closed and CW['on'] else p)
 
 async def last_stroke_colored(pg, ch):
     """음절을 막 끝냈을 때 마지막 획 가운데가 칠해져 있는가(흰 길 #FFFDF7이 아님)"""
@@ -63,6 +66,7 @@ async def main():
 
         # 1) 낱말 넷을 연달아 끝까지
         for n in range(4):
+            CW['on'] = n % 2 == 1   # 둘째·넷째 낱말은 ㅇ을 시계 방향으로
             w = await word_of(pg)
             for i, ch in enumerate(w):
                 c = await now_char(pg)
@@ -74,13 +78,14 @@ async def main():
             try:
                 await pg.wait_for_selector('.reward', timeout=6000); ok = True
             except Exception: ok = False
-            check(ok, f'{w}: 다 그리면 보상')
+            check(ok, f'{w}: 다 그리면 보상' + (' (ㅇ은 시계 방향)' if CW['on'] else ''))
             if not ok: break
             await pg.wait_for_selector('.rw-btns.show .rw-next'); await pg.wait_for_timeout(400)
             await pg.locator('.rw-next').click(); await pg.wait_for_timeout(1500)
             w2 = await word_of(pg)
             check(await now_char(pg) == w2[0] and await pg.locator('.t-word span.done').count() == 0, f'새 낱말 {w2}은 첫 글자부터')
 
+        CW['on'] = False
         # 2) 글자를 막 끝낸 뒤(다음 글자로 넘어가는 사이) 넘기기 → 새 낱말이 멋대로 둘째 글자로 가면 안 됨
         for _ in range(6):
             w = await word_of(pg)

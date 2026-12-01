@@ -42,7 +42,7 @@
 - 놀이 화면의 말은 `useScopedVoice()`(화면이 닫히면 침묵), 힌트 타이머는 닫힐 때 `dispose()`. 비동기 `.then`·타이머에서 `Voice.say`를 직접 부르지 않는다(집으로 나간 뒤 소리가 이어지던 원인).
 - 놀이 화면의 첫 판은 열릴 때 한 번만 시작한다(`useEffect(..., [])` + ref). `[newRound]`에 걸면 난이도 단계가 바뀔 때 새 판이 저절로 시작돼 보상이 사라진다(2026-11).
 - 대사를 바꾸면 `tests/browser/speech_script.py`(대사 순서 자동 시험)를 돌려 통과시킨 뒤 배포한다. 대사 표는 `docs/design/06-slice5-1.md` 4차.
-- 따라 그리기 방(`ColoringScreen`): 위 막대 단추로 놀이를 바꾸고 마지막 선택은 localStorage `hangul-draw-mode`. 따라 그리기는 `src/engines/trace/strokes.ts`(교과서 필순 획 길·StrokeTracker)와 `TraceBoard.tsx`: 낱말을 한 글자씩, 지금 획만 번호·점선·화살표, 다 그리면 다음 번호. 길에서 벗어나면 멈출 뿐 벌 없음, 6초 가만히 있으면 점이 길을 한 번 보여 줌. 작품 저장은 색칠 놀이만.
+- 따라 그리기 방(`ColoringScreen`): 위 막대 단추로 놀이를 바꾸고 마지막 선택은 localStorage `hangul-draw-mode`. 따라 그리기는 `src/engines/trace/strokes.ts`(교과서 필순 획 길·StrokeTracker)와 `TraceBoard.tsx`: 낱말을 한 글자씩, 지금 획만 번호·점선·화살표, 다 그리면 다음 번호. 길에서 벗어나면 멈출 뿐 벌 없음, 동그라미(ㅇ)는 시계·반대 방향 모두 정답(2026-12), 6초 가만히 있으면 점이 길을 한 번 보여 줌. 작품 저장은 색칠 놀이만.
 - 색칠 놀이 성공 2단계: 글자 안쪽 96%면 그 글자를 읽고, 모든 글자 96% 이상 + 전체 97% 이상이면 완성(빈 곳 반짝임 94%부터).
 - 보호자 '소리 시험'(설정·앱): 녹음 우선/iPad 음성만, 말 확인 자막(`src/ui/Captions.tsx`), 최근 말 기록(`Voice.log`).
 
