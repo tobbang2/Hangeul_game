@@ -6,6 +6,7 @@ import { VoicePackStatus } from '../ui/VoicePackStatus';
 import { ParentGate } from '../parent/ParentGate';
 import { UpdateCheck } from '../ui/UpdateCheck';
 import { VoiceUpdate } from '../ui/VoiceUpdate';
+import { InstallHint } from '../ui/InstallHint';
 import { usePackState } from '../ui/usePackState';
 import './start.css';
 
@@ -38,6 +39,7 @@ export function StartScreen({ onStart, onOpenParent }: { onStart: () => void; on
         {/* 가운데에는 처음 받을 때(진행 막대)·실패만 크게. 다 받은 뒤 상태는 오른쪽 아래 녹음 단추에서 */}
         {packs.status !== 'ready' && <VoicePackStatus />}
       </div>
+      <InstallHint />
       <div className="start-corner"><VoiceUpdate /><UpdateCheck /></div>
     </section>
   );

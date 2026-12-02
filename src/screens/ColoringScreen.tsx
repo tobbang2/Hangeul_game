@@ -263,7 +263,8 @@ export function ColoringScreen({ resume, onHome }: Props) {
     state.current.done = true;
     Sfx.sparkle(); hold('cheer');
     void Voice.say(w.text, { after: true });
-    setTimeout(() => { if (wordRef.current === w) setReward(true); }, 1300);
+    // 다 쓴 낱말을 나란히 보여 주는 동안(TraceBoard) 기다렸다가 보상
+    setTimeout(() => { if (wordRef.current === w) setReward(true); }, 2800);
   };
 
   const stars = Math.floor(Math.min(1, ratio / AUTO_DONE) * 5 + 1e-6);

@@ -23,7 +23,7 @@
 - 낱말이 들어간 대사는 조각을 이어 붙이지 않고 낱말마다 통째 문장으로 만든다(놀이별 녹음 묶음). 화면이 스스로 하는 말(안내·칭찬)은 `Voice.say(..., { after: true })`로 앞 말이 끝난 뒤에, 아이가 누른 것에 대한 소리는 기본(끊고 바로)으로.
 - 저장 형식을 바꾸면 schema 버전을 올리고 `migrate()`에 변환을 추가한다(테스트 포함). IndexedDB 구조를 바꾸면 `idb.ts`의 DB_VERSION과 upgrade 단계를 추가한다. 백업 형식은 backup.ts의 FORMAT.
 - 문서·주석은 한국어, 식별자는 영어.
-- 앱 업데이트(서비스 워커)는 놀이 중에 적용하지 않는다: 시작 화면에서만. 시작 화면 오른쪽 아래 `UpdateCheck`가 최신 여부 표시·다시 확인, 그 위 `VoiceUpdate`가 녹음 상태·다시 받기(두 번 누르기)(2026-12, 보호자 화면에서 옮김). 가운데 녹음 표시는 다 받기 전·실패일 때만.
+- 앱 업데이트(서비스 워커)는 놀이 중에 적용하지 않는다: 시작 화면에서만. 시작 화면 오른쪽 아래 `UpdateCheck`가 최신 여부 표시·다시 확인, 그 위 `VoiceUpdate`가 녹음 상태·다시 받기(두 번 누르기)(2026-12, 보호자 화면에서 옮김). 가운데 녹음 표시는 다 받기 전·실패일 때만. Safari 탭으로 열면(홈 화면 앱이 아니면) 시작 화면 위에 '홈 화면에 추가' 안내(`InstallHint`).
 - 녹음 연출은 `src/audio/direction.ts` 한 곳: 태그는 [playfully] 하나만(수수께끼·인사·끝소리; [warmly]·[gently]는 2026-11-30 크레딧 절약으로 뺌), 나머지는 태그 없음, 문장부호 다듬기 없음. 바꾸면 전부 다시 녹음해야 하니 신중히.
 - 캐릭터 대사는 `npm run char-voice` → `tools/char-voice.html`(보관함에서 한국어 목소리 찾기·고르기·녹음) → `import_audio.py --add`. 진행 목소리 도우미는 SPEAKER 줄을 빼고 만든다. 템플릿을 고치면 `tests/browser/char_voice_test.py`.
 - 낱말·문장을 더한 뒤 녹음은 `npm run voice-helper -- --missing`(ElevenLabs 녹음이 없는 것만) → `import_audio.py --add`. 도우미는 시험 녹음(묶음마다 20개)·이어서 녹음(IndexedDB)·무음/잘림/429/일시 오류 처리·튀는 후보·태그 없이 다시를 한다. 템플릿을 고치면 `tests/browser/voice_helper_test.py`를 통과시킨다.
@@ -44,7 +44,7 @@
 - 놀이 화면의 말은 `useScopedVoice()`(화면이 닫히면 침묵), 힌트 타이머는 닫힐 때 `dispose()`. 비동기 `.then`·타이머에서 `Voice.say`를 직접 부르지 않는다(집으로 나간 뒤 소리가 이어지던 원인).
 - 놀이 화면의 첫 판은 열릴 때 한 번만 시작한다(`useEffect(..., [])` + ref). `[newRound]`에 걸면 난이도 단계가 바뀔 때 새 판이 저절로 시작돼 보상이 사라진다(2026-11).
 - 대사를 바꾸면 `tests/browser/speech_script.py`(대사 순서 자동 시험)를 돌려 통과시킨 뒤 배포한다. 대사 표는 `docs/design/06-slice5-1.md` 4차.
-- 따라 그리기 방(`ColoringScreen`): 위 막대 단추로 놀이를 바꾸고 마지막 선택은 localStorage `hangul-draw-mode`. 따라 그리기는 `src/engines/trace/strokes.ts`(교과서 필순 획 길·StrokeTracker)와 `TraceBoard.tsx`: 낱말을 한 글자씩, 지금 획만 번호·점선·화살표, 다 그리면 다음 번호. 길에서 벗어나면 멈출 뿐 벌 없음, 동그라미(ㅇ)는 시계·반대 방향 모두 정답(2026-12), 6초 가만히 있으면 점이 길을 한 번 보여 줌. 작품 저장은 색칠 놀이만.
+- 따라 그리기 방(`ColoringScreen`): 위 막대 단추로 놀이를 바꾸고 마지막 선택은 localStorage `hangul-draw-mode`. 따라 그리기는 `src/engines/trace/strokes.ts`(교과서 필순 획 길·StrokeTracker)와 `TraceBoard.tsx`: 낱말을 한 글자씩, 지금 획만 번호·점선·화살표, 다 그리면 다음 번호. 길에서 벗어나면 멈출 뿐 벌 없음, 동그라미(ㅇ)는 시계·반대 방향 모두 정답(2026-12), 6초 가만히 있으면 점이 길을 한 번 보여 줌. 낱말을 다 쓰면 글자들을 칠한 색 그대로 나란히 보여 주고 낱말을 읽은 뒤 보상(2026-12). 작품 저장은 색칠 놀이만.
 - 색칠 놀이 성공 2단계: 글자 안쪽 96%면 그 글자를 읽고, 모든 글자 96% 이상 + 전체 97% 이상이면 완성(빈 곳 반짝임 94%부터).
 - 보호자 '소리 시험'(설정·앱): 녹음 우선/iPad 음성만, 말 확인 자막(`src/ui/Captions.tsx`), 최근 말 기록(`Voice.log`).
 

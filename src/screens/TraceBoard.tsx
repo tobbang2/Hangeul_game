@@ -29,6 +29,8 @@ export function TraceBoard({ text, color, onSyllable, onDone, onStroke, paused }
   const syl = useRef<Syllable>(syllableStrokes(chars[0] ?? ''));
   const tr = useRef<StrokeTracker | null>(null);
   const fills = useRef<string[]>([]);       // 다 그린 획의 색
+  const done = useRef<string[][]>([]);      // 글자마다 다 그린 획의 색(낱말을 다 쓰면 한꺼번에 보여 준다)
+  const [whole, setWhole] = useState(false); // 낱말을 다 써서 전체를 보여 주는 중
   const geo = useRef({ s: 1, ox: 0, oy: 0, dpr: 1 });
   const active = useRef<number | null>(null);
   const busy = useRef(false);               // 글자 넘어가는 중에는 입력을 받지 않는다
@@ -43,6 +45,21 @@ export function TraceBoard({ text, color, onSyllable, onDone, onStroke, paused }
     const c = cv.current; if (!c) return;
     const g = c.getContext('2d')!; const { s, ox, oy, dpr } = geo.current;
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height);
+    if (whole) {
+      // 다 쓴 낱말: 글자들을 칠한 색 그대로 나란히(2026-12 보호자 결정)
+      const W = c.width / dpr, H = c.height / dpr, n = chars.length;
+      const side = Math.min(W / n, H) * 0.94, k2 = side / 100, x0 = (W - side * n) / 2, y0 = (H - side) / 2;
+      chars.forEach((ch, ci) => {
+        const sy = syllableStrokes(ch);
+        g.setTransform(k2 * dpr, 0, 0, k2 * dpr, (x0 + ci * side) * dpr, y0 * dpr);
+        g.lineCap = 'round'; g.lineJoin = 'round';
+        const ln = (p: number[][]) => { g.beginPath(); p.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); };
+        g.strokeStyle = INK; g.lineWidth = sy.width + 2.6; sy.strokes.forEach(ln);
+        g.strokeStyle = ROAD; g.lineWidth = sy.width; sy.strokes.forEach(ln);
+        sy.strokes.forEach((p, i) => { g.strokeStyle = done.current[ci]?.[i] ?? colorRef.current; g.lineWidth = sy.width * 0.82; ln(p); });
+      });
+      return;
+    }
     g.setTransform(s * dpr, 0, 0, s * dpr, ox * dpr, oy * dpr);
     const { strokes, width: w } = syl.current, cur = k;
     g.lineCap = 'round'; g.lineJoin = 'round';
@@ -90,7 +107,8 @@ export function TraceBoard({ text, color, onSyllable, onDone, onStroke, paused }
       g.fillStyle = '#fff'; g.font = `700 ${r * 1.25}px "Jua", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText(String(cur + 1), x, y + r * 0.08);
     }
-  }, [k]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [k, whole, text]);
 
   /** 캔버스 크기와 글자 칸(정사각형) 맞추기 */
   const fit = useCallback(() => {
@@ -154,10 +172,15 @@ export function TraceBoard({ text, color, onSyllable, onDone, onStroke, paused }
     // 글자 하나 끝: 마지막 획까지 칠한 채로 보여 준다(k를 획 수로 올려 모든 획을 '다 그린 획'으로 그림)
     busy.current = true;
     tr.current = null; setK(strokes.length);
+    done.current[si] = [...fills.current];
     onSyllable(si);
     if (si + 1 < chars.length) {
       timer.current = window.setTimeout(() => { fills.current = []; busy.current = false; setK(0); setSi(si + 1); Sfx.ting(); }, 1300);
-    } else onDone();
+    } else {
+      // 마지막 글자: 잠깐 그 글자를 보여 준 뒤 낱말 전체를 나란히
+      timer.current = window.setTimeout(() => setWhole(true), 700);
+      onDone();
+    }
   };
   const onDown = (ev: React.PointerEvent<HTMLCanvasElement>) => {
     const t = tr.current;
@@ -185,7 +208,7 @@ export function TraceBoard({ text, color, onSyllable, onDone, onStroke, paused }
   return (
     <div className="trace">
       <div className="t-word" aria-hidden="true">
-        {chars.map((c, i) => <span key={i} className={i < si ? 'done' : i === si ? 'now' : ''}>{c}</span>)}
+        {chars.map((c, i) => <span key={i} className={i < si || whole ? 'done' : i === si ? 'now' : ''}>{c}</span>)}
       </div>
       <div className="t-wrap" ref={wrap}>
         <canvas ref={cv} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} aria-label={`${chars[si] ?? ''} 따라 그리기`} />
