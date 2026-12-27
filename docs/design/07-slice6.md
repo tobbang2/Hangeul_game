@@ -29,3 +29,15 @@
 - iPad 확인: `docs/ipad-checklist.md`(30분 이상 놀기·발열은 iPad에서만 알 수 있다).
 - 시작·집·보호자 화면에도 오류 복구 장치(`SafeScreen`은 놀이 화면만 감싼다).
 - 브라우저 시험(`tests/browser/`)을 자동 배포에서도 돌릴지 정하기.
+
+## 주제 낱말 40개 추가(2026-12, 보호자 요청)
+- 442개 → 482개. 비어 있던 주제 네 가지에 10개씩: 전통·명절, 흉내말, 반대말·성질, 부엌·욕실 물건.
+- 표 `src/content/words/theme-extra.ts`, 그림 `art-src/t-theme.mjs`(흉내말 도우미는 `art-src/remix.mjs`로 나눔).
+- 반대말 짝 6개를 더하고, 그림이나 뜻이 겹치는 짝은 `AVOID_TOGETHER`에 넣어 한 판에 함께 나오지 않게 했다.
+- 문장 퍼즐의 문장은 늘리지 않았다.
+- 녹음은 `npm run voice-helper -- --missing`으로 새 문장만 받는다. 받기 전에는 새 낱말만 iPad 내장 음성으로 읽는다.
+
+## 두 번째 주제 낱말 50개(2026-12, 보호자 요청)
+- 482개 → 532개. 새 주제 다섯 가지에 10개씩: 동물 친구, 자연·우주, 맛있는 음식, 악기, 옷·꾸미기.
+- 표 `src/content/words/theme-more.ts`, 그림 `art-src/u-theme-more.mjs`. 겹치는 짝은 `AVOID_TOGETHER`에 더했다.
+- 녹음은 앞의 40개와 함께 `npm run voice-helper -- --missing` 한 번으로 받는다.

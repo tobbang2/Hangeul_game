@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <defs></defs>
+  <g id="ground"><ellipse cx="120" cy="230" rx="36" ry="7" fill="#3B2A4F" opacity="0.12"/></g>
+  <g id="body" stroke="#3B2A4F" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"><path d="M108 150 L 132 150 L 122 226 L 118 226 Z" fill="#FFFFFF" /><path d="M120.0 34.0 Q 146.0 19.8 158.8 45.5 Q 188.0 48.2 182.8 75.5 Q 204.0 94.0 182.8 112.5 Q 188.0 139.8 158.8 142.5 Q 146.0 168.2 120.0 154.0 Q 94.0 168.2 81.2 142.5 Q 52.0 139.8 57.2 112.5 Q 36.0 94.0 57.2 75.5 Q 52.0 48.2 81.2 45.5 Q 94.0 19.8 120.0 34.0 Z" fill="#FFB3D9" /></g>
+  <g id="shade"><ellipse cx="88" cy="60" rx="9" ry="18" fill="#fff" transform="rotate(40 88 60)" opacity="0.7"/></g>
+  <g id="detail" stroke="#3B2A4F" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M78 104 q 14 -14 28 0 M124 72 q 14 -14 28 0 M122 126 q 14 -14 28 0" fill="none" stroke="#FF7EB6" stroke-width="6" opacity=".7"/><path d="M212 32 Q 213.6 38.4 220 40 Q 213.6 41.6 212 48 Q 210.4 41.6 204 40 Q 210.4 38.4 212 32 Z" fill="#FFD43B" stroke="#3B2A4F" stroke-width="3"/><path d="M28 153 Q 29.4 158.6 35 160 Q 29.4 161.4 28 167 Q 26.6 161.4 21 160 Q 26.6 158.6 28 153 Z" fill="#FFD43B" stroke="#3B2A4F" stroke-width="3"/></g>
+</svg>

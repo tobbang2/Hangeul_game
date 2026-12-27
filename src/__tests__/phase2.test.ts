@@ -30,8 +30,9 @@ describe('음성 문장 목록', () => {
   it('퍼즐에서 나올 수 있는 음절이 모두 녹음 목록에 있음', () => {
     const sy = new Set(puzzleSyllables(WORD_DATA));
     const pw = puzzleWords(WORD_DATA);   // 퍼즐 화면과 같은 기준(발음 일치·2음절 이상)
+    const pool = pw.flatMap(x => syllables(x.text));   // 낱말이 늘어도 느려지지 않게 한 번만 만든다
     for (const w of pw) for (const p of STEPS) for (let i = 0; i < 20; i++) {
-      createRound(w, p, rng, pw.flatMap(x => syllables(x.text))).tiles.forEach(t => { expect(sy.has(t.syllable)).toBe(true); expect(lines.has(t.syllable)).toBe(true); });
+      createRound(w, p, rng, pool).tiles.forEach(t => { expect(sy.has(t.syllable)).toBe(true); expect(lines.has(t.syllable)).toBe(true); });
     }
   });
   it('낱말별 문장·뜻·수수께끼 포함', () => {

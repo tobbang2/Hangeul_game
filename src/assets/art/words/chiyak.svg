@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <defs></defs>
+  <g id="ground"><ellipse cx="120" cy="214" rx="76" ry="7" fill="#3B2A4F" opacity="0.12"/></g>
+  <g id="body" stroke="#3B2A4F" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"><g transform="rotate(-24 120 130)"><path d="M22 92 L 40 92 L 40 172 L 22 172 Z" fill="#5C9BF5" /><path d="M38 94 C 90 92 130 98 168 112 L 168 152 C 130 166 90 172 38 170 Z" fill="#FFFFFF" /><path d="M62 94 C 96 94 116 96 134 101 L 134 163 C 116 168 96 170 62 170 Z" fill="#69DB7C" stroke-width="5"/><rect x="166" y="108" width="30" height="48" rx="6" fill="#5C9BF5" /></g><path d="M206 80 C 214 66 230 72 226 84 C 238 90 232 106 220 104 C 212 110 200 102 206 80 Z" fill="#E7F5FF" stroke-width="5"/></g>
+  <g id="shade"><g transform="rotate(-24 120 130)"><rect x="70" y="104" width="56" height="6" rx="3" fill="#fff" opacity=".6"/></g></g>
+  <g id="detail" stroke="#3B2A4F" stroke-linecap="round" stroke-linejoin="round" fill="none"><g transform="rotate(-24 120 130)"><path d="M84 122 C 90 116 96 122 99 124 C 102 122 108 116 114 122 C 118 130 112 140 109 148 C 106 152 103 146 99 140 C 95 146 92 152 89 148 C 86 140 80 130 84 122 Z" fill="#FFFFFF" stroke-width="4"/><path d="M174 118 V 146 M184 118 V 146 M28 100 V 164" fill="none" stroke-width="3" opacity=".4"/></g></g>
+</svg>

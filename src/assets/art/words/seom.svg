@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <defs></defs>
+  <g id="ground"></g>
+  <g id="body" stroke="#3B2A4F" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"><ellipse cx="120" cy="186" rx="112" ry="34" fill="#74C0FC" /><path d="M44 180 C 60 142 180 142 196 180 C 180 198 60 198 44 180 Z" fill="#FFE066" /><g class="tube"><path d="M126 160 C 122 126 126 100 138 78" fill="none" stroke="#3B2A4F" stroke-width="24"/><path d="M126 160 C 122 126 126 100 138 78" fill="none" stroke="#A86B43" stroke-width="12"/></g><path d="M138 78 C 118 48 86 52 74 78 C 96 72 118 74 138 78 Z M138 78 C 152 44 188 48 200 78 C 178 70 158 72 138 78 Z M138 78 C 118 84 104 104 106 124 C 122 116 134 100 138 78 Z M138 78 C 158 84 174 102 172 122 C 156 114 142 100 138 78 Z" fill="#51CF66" stroke-width="6"/><circle cx="130" cy="88" r="7" fill="#8B5A3C" stroke-width="4"/><circle cx="145" cy="90" r="7" fill="#8B5A3C" stroke-width="4"/></g>
+  <g id="shade"></g>
+  <g id="detail" stroke="#3B2A4F" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M22 188 q 8 -7 16 0 M202 190 q 8 -7 16 0 M96 208 q 8 -7 16 0 M130 210 q 8 -7 16 0" fill="none" stroke="#FFFFFF" stroke-width="5" /><path d="M76 176 l 6 -8 l 6 8 l -6 4 Z" fill="#FF8787" stroke-width="3"/></g>
+</svg>

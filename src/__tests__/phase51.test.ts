@@ -17,8 +17,8 @@ const seeded = (seed: number) => () => { seed = (seed * 1103515245 + 12345) % 21
 const g = buildGraph(WORD_DATA), pool = cardWords(WORD_DATA);
 
 describe('낱말 99개 추가', () => {
-  it('442개, 새 낱말 모두 그림 범주가 명사', () => {
-    expect(WORD_DATA.length).toBe(442);
+  it('99개를 더해 442개 이상, 새 낱말 모두 명사', () => {
+    expect(WORD_DATA.length).toBeGreaterThanOrEqual(442);
     for (const t of ['리본', '소나기', '박수', '라디오', '유치원', '주전자', '산타', '고릴라']) expect(byText(t)?.pos).toBe('noun');
   });
   it('가족 낱말 원칙: 누나·오빠·동생·가족은 넣지 않음', () => {

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <defs><clipPath id="clip"><rect x="50" y="126" width="140" height="78" rx="3"  /></clipPath></defs>
+  <g id="ground"><ellipse cx="120" cy="224" rx="92" ry="7" fill="#3B2A4F" opacity="0.12"/></g>
+  <g id="body" stroke="#3B2A4F" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"><rect x="50" y="126" width="140" height="78" rx="3" fill="#FFF6EC" /><g><rect x="50" y="126" width="12" height="78" rx="2" fill="#A86B43" stroke-width="5"/><rect x="178" y="126" width="12" height="78" rx="2" fill="#A86B43" stroke-width="5"/><rect x="88" y="140" width="64" height="64" rx="2" fill="#E9B97A" stroke-width="5"/></g><path d="M120 140 V 204 M104 140 V 204 M136 140 V 204 M88 162 H 152 M88 184 H 152" fill="none" stroke-width="3.5"/><path d="M70 52 L 170 52 C 182 84 200 104 228 108 Q 224 128 206 132 Q 120 114 34 132 Q 16 128 12 108 C 40 104 58 84 70 52 Z" fill="#5C6378" /><rect x="62" y="40" width="116" height="16" rx="7" fill="#4A5068" stroke-width="6"/><rect x="30" y="202" width="180" height="16" rx="4" fill="#CED4DA" stroke-width="6"/></g>
+  <g id="shade"><g clip-path="url(#clip)"><circle cx="206" cy="200" r="60" fill="#3B2A4F" opacity="0.12"/></g></g>
+  <g id="detail" stroke="#3B2A4F" stroke-linecap="round" stroke-linejoin="round" fill="none"><g stroke-width="4" opacity=".5"><path d="M88 60 C 82 90 66 108 54 122 M106 60 C 104 90 98 108 92 118 M134 60 C 136 90 142 108 148 118 M152 60 C 158 90 174 108 186 122" fill="none" /></g></g>
+</svg>

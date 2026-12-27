@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <defs></defs>
+  <g id="ground"></g>
+  <g id="body" stroke="#3B2A4F" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"><g class="tube"><path d="M62 196 V 160 M172 196 V 164" fill="none" stroke="#3B2A4F" stroke-width="21"/><path d="M62 196 V 160 M172 196 V 164" fill="none" stroke="#A86B43" stroke-width="9"/></g><path d="M62 46 L 98 104 H 84 L 106 156 H 18 L 40 104 H 26 Z" fill="#8CC9A0" /><path d="M172 62 L 204 114 H 192 L 212 160 H 132 L 152 114 H 140 Z" fill="#8CC9A0" /><rect x="22" y="82" width="132" height="18" rx="9" fill="#F1F3F5" stroke-width="5"/><rect x="92" y="108" width="134" height="18" rx="9" fill="#F1F3F5" stroke-width="5"/><rect x="8" y="136" width="150" height="18" rx="9" fill="#F1F3F5" stroke-width="5"/><rect x="66" y="164" width="162" height="18" rx="9" fill="#F1F3F5" stroke-width="5"/><rect x="20" y="192" width="180" height="18" rx="9" fill="#F1F3F5" stroke-width="5"/></g>
+  <g id="shade"></g>
+  <g id="detail" stroke="#3B2A4F" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M168 40 h 40 M184 26 h 34 M20 58 h 14" fill="none" stroke-width="5" opacity=".35"/></g>
+</svg>
