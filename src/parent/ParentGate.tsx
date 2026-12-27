@@ -2,12 +2,14 @@
 // 5.1차: 시작 화면·집 화면 왼쪽 위. iPad에서 길게 누르면 Safari가 메뉴·글자 선택을 띄우며 터치를 가로채서
 // 중간에 취소되던 문제 → 터치를 붙잡고(pointer capture), 길게 누르기 메뉴·확대·스크롤을 막고, 손가락이 조금 움직여도 계속 센다.
 import { useEffect, useRef, useState } from 'react';
+import { useSaveNotices } from '../ui/SaveNotice';
 import './parent.css';
 
 export const HOLD_MS = 2000;
 const SLOP = 24;   // 이만큼(px)까지 손가락이 움직여도 취소하지 않는다
 
 export function ParentGate({ onOpen }: { onOpen: () => void }) {
+  const alert = useSaveNotices().length > 0;   // 저장하지 못한 것이 있음(6차)
   const [holding, setHolding] = useState(false);
   const [tip, setTip] = useState(false);
   const t = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -38,7 +40,7 @@ export function ParentGate({ onOpen }: { onOpen: () => void }) {
   const up = (e: React.PointerEvent) => { if (press.current?.id === e.pointerId) cancel(true); };
 
   return (
-    <button type="button" className={`gate${holding ? ' holding' : ''}${tip ? ' tip' : ''}`} aria-label="보호자 설정 (2초 동안 꾹 누르기)"
+    <button type="button" className={`gate${holding ? ' holding' : ''}${tip ? ' tip' : ''}`} aria-label={`보호자 설정 (2초 동안 꾹 누르기)${alert ? ' · 알림 있음' : ''}`}
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => cancel(false)}
       onContextMenu={e => e.preventDefault()} onClick={e => e.preventDefault()}>
       <svg viewBox="0 0 44 44" aria-hidden="true">
@@ -48,6 +50,7 @@ export function ParentGate({ onOpen }: { onOpen: () => void }) {
         <circle cx="22" cy="22" r="3.6" fill="#FFFFFF" />
       </svg>
       <span className="gate-label">보호자</span>
+      {alert && <span className="gate-alert" aria-hidden="true">!</span>}
       <span className="gate-tip" aria-hidden="true">2초 꾹 눌러 주세요</span>
     </button>
   );

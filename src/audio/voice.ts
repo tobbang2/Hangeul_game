@@ -17,6 +17,8 @@ export interface PackState {
   total: number;     // 전체 바이트
   clips: number;     // 녹음 문장 수
   version: string;
+  /** 다시 받기에 실패함(있던 녹음은 그대로, 6차) */
+  refreshFailed?: boolean;
 }
 const VOICE_CACHE = 'hangul-voice-';
 /** 묶음이 아직 없을 때 이만큼 기다려도 안 오면 그 문장만 iPad 음성으로(아이가 기다리지 않게) */
@@ -101,6 +103,10 @@ class VoiceSystem {
       })
       .catch(() => {})
       .then(() => this.checkPacks());
+    // 받다가 끊겼으면 인터넷이 돌아오거나 앱으로 돌아왔을 때 저절로 이어서 받는다(6차)
+    const resume = () => { if (!document.hidden && this.packState.status === 'error' && this.autoDownload) void this.downloadPacks(); };
+    window.addEventListener('online', resume);
+    document.addEventListener('visibilitychange', resume);
   }
 
   /* ---------- 녹음 묶음 받기(5.1차) ---------- */
@@ -143,14 +149,11 @@ class VoiceSystem {
   }
   /** 시험·특수 환경에서 자동 받기를 끌 수 있게 */
   autoDownload = true;
-  /** 녹음 묶음을 모두 받아 기기에 저장하고 바로 쓸 수 있게 올린다(작은 것부터). */
+  /** 녹음 묶음을 모두 받아 기기에 저장하고 바로 쓸 수 있게 올린다(작은 것부터). force: 다 있어도 새로 받는다. */
   async downloadPacks(force = false) {
     await this.manifest;
     if (!this.files.length || this.packState.status === 'downloading') return;
-    if (force) {
-      try { for (const k of await caches.keys()) if (k.startsWith(VOICE_CACHE)) await caches.delete(k); } catch { /* 무시 */ }
-      this.packs.clear(); this.packDone.clear(); this.got.clear(); this.buffers.clear();
-    }
+    if (force && this.packState.status === 'ready') return this.refreshPacks();
     this.setPacks({ status: 'downloading' });
     this.progress();
     const order = this.files.map((_, i) => i).filter(i => (this.sizes[i] ?? 1) > 0).sort((a, b) => (this.sizes[a] ?? 0) - (this.sizes[b] ?? 0));
@@ -165,6 +168,45 @@ class VoiceSystem {
       this.setPacks({ status: 'error' });
     }
   }
+  /** 다시 받기: 묶음마다 새것을 끝까지 받아 크기를 확인한 뒤에만 바꾼다. 중간에 실패해도 있던 녹음은 그대로 쓴다(6차). */
+  private async refreshPacks() {
+    this.setPacks({ status: 'downloading', loaded: 0, refreshFailed: false });
+    const tmpName = `${VOICE_CACHE}new`, order = this.files.map((_, i) => i).filter(i => (this.sizes[i] ?? 1) > 0).sort((a, b) => (this.sizes[a] ?? 0) - (this.sizes[b] ?? 0));
+    let done = 0, refreshFailed = false;
+    try {
+      const c = await this.cache(), tmp = c ? await caches.open(tmpName) : null;
+      for (const i of order) {
+        const url = `./audio/${this.files[i]}`;
+        const r = await fetch(url, { cache: 'reload' });   // 서비스 워커도 저장된 것을 주지 않는다(sw-template.js)
+        if (!r.ok || !r.body) throw new Error('pack');
+        const body = this.counted(r.body, n => this.setPacks({ loaded: done + n }));
+        let b: Blob | undefined;
+        if (c && tmp) {
+          await tmp.put(url, new Response(body, { headers: { 'Content-Type': 'audio/mpeg' } }));
+          b = await (await tmp.match(url))?.blob();
+        } else b = await new Response(body).blob();
+        if (!b || (this.sizes[i] && b.size !== this.sizes[i])) throw new Error('pack size');
+        if (c && tmp) {
+          await c.put(url, new Response(b, { headers: { 'Content-Type': 'audio/mpeg' } }));
+          b = await (await c.match(url))?.blob() ?? b;
+          await tmp.delete(url);
+        }
+        this.packs.set(i, Promise.resolve(b)); this.packDone.add(i);
+        done += this.sizes[i] ?? b.size;
+      }
+      this.buffers.clear();
+    } catch { refreshFailed = true; }
+    try { await caches.delete(tmpName); } catch { /* 무시 */ }
+    this.progress();
+    this.setPacks({ status: 'ready', refreshFailed });
+  }
+  /** 받은 바이트를 세면서 그대로 흘려 보낸다 */
+  private counted(body: ReadableStream<Uint8Array<ArrayBuffer>>, on: (n: number) => void) {
+    let n = 0, last = 0;
+    return body.pipeThrough(new TransformStream<Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>>({
+      transform: (chunk, ctl) => { n += chunk.length; if (n - last > 256 * 1024) { last = n; on(n); } ctl.enqueue(chunk); },
+    }));
+  }
   /** 묶음 하나: 기기 저장소 → 인터넷 순. 인터넷에서 받을 때는 메모리에 모으지 않고 곧장 저장소로 흘려 보낸다(진행만 센다).
    *  저장소의 Blob은 기기 저장 공간을 가리키므로, 문장을 쓸 때 그 부분만 읽는다. */
   private pack(i: number): Promise<Blob> {
@@ -173,31 +215,25 @@ class VoiceSystem {
     p = (async () => {
       const url = `./audio/${this.files[i]}`;
       const c = await this.cache();
-      const hit = await c?.match(url);
-      if (hit) return hit.blob();
-      const r = await fetch(url, { cache: 'no-cache' });
-      if (!r.ok || !r.body) throw new Error('pack');
-      let n = 0, last = 0;
-      const count = new TransformStream<Uint8Array, Uint8Array>({
-        transform: (chunk, ctl) => {
-          n += chunk.length; this.got.set(i, n);
-          if (n - last > 256 * 1024) { last = n; this.progress(); }
-          ctl.enqueue(chunk);
-        },
-      });
-      const body = r.body.pipeThrough(count);
+      const whole = (b: Blob) => !this.sizes[i] || b.size === this.sizes[i];
+      const hit = await (await c?.match(url))?.blob();
+      if (hit) { if (whole(hit)) return hit; await c?.delete(url); }   // 덜 받은 채 저장된 것은 버리고 다시
+      const get = async () => { const r = await fetch(url, { cache: 'no-cache' }); if (!r.ok || !r.body) throw new Error('pack'); return r.body; };
+      const body = this.counted(await get(), n => { this.got.set(i, n); this.progress(); });
       if (c) {
         try {
           await c.put(url, new Response(body, { headers: { 'Content-Type': 'audio/mpeg' } }));
-          const saved = await c.match(url);
-          if (saved) { const b = await saved.blob(); if (!this.sizes[i] || b.size === this.sizes[i]) return b; }
+          const b = await (await c.match(url))?.blob();
+          if (b && whole(b)) return b;
+          await c.delete(url);
         } catch { /* 저장 공간 부족 등: 아래에서 메모리로 */ }
         // 저장이 안 됐으면 다시 받아 이번에는 메모리로만
-        return (await fetch(url, { cache: 'no-cache' })).blob();
       }
-      return new Response(body).blob();
+      const b = await new Response(c ? await get() : body).blob();
+      if (!whole(b)) throw new Error('pack size');
+      return b;
     })();
-    p.then(() => { this.packDone.add(i); this.got.set(i, this.sizes[i] ?? 0); this.progress(); }, () => { this.packs.delete(i); });
+    p.then(() => { this.packDone.add(i); this.got.set(i, this.sizes[i] ?? 0); this.progress(); }, () => { this.packs.delete(i); this.got.delete(i); });
     this.packs.set(i, p);
     return p;
   }

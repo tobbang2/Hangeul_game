@@ -1,6 +1,6 @@
 // 아이용 그림 액자: 색칠한 작품을 감상하고, 다시 열어 이어 칠할 수 있다.
 import { setDrawMode } from './ColoringScreen';
-import { tapProps } from '../ui/tap';
+import { releaseProps, tapProps } from '../ui/tap';
 import { useEffect, useMemo, useState } from 'react';
 import { Dog, Cat } from '../character/Dog';
 import { useDogMood } from '../character/useDogMood';
@@ -21,13 +21,13 @@ export function GalleryScreen({ onHome, onResume, onColor }: { onHome: () => voi
   const { mood, flash } = useDogMood('wave');
 
   useEffect(() => {
-    let live = true;
+    let live = true, t: ReturnType<typeof setTimeout> | undefined;
     listArtworks().then(a => {
       if (!live) return;
       setArts(a);
-      setTimeout(() => void Voice.say(a.length ? L.galleryIntro : L.galleryEmpty, { after: true }), 500);
+      t = setTimeout(() => void Voice.say(a.length ? L.galleryIntro : L.galleryEmpty, { after: true }), 500);
     }).catch(() => setArts([]));
-    return () => { live = false; };
+    return () => { live = false; clearTimeout(t); };   // 바로 나가면 집 화면에서 액자 안내가 나오지 않게(6차)
   }, []);
 
   // 그림 주소는 화면에 있는 동안만 만들고, 나가면 정리
@@ -45,7 +45,7 @@ export function GalleryScreen({ onHome, onResume, onColor }: { onHome: () => voi
   return (
     <section className="screen gallery">
       <header className="bar">
-        <button type="button" className="toy home-btn" aria-label="집으로" onClick={() => { Sfx.pop(); Voice.stop(); onHome(); }}>
+        <button type="button" className="toy home-btn" aria-label="집으로" {...releaseProps(() => { Sfx.pop(); Voice.stop(); onHome(); })}>
           <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 23 L24 9 L40 23" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" /><path d="M13 21 V38 H35 V21" fill="#FFF5E1" stroke="currentColor" strokeWidth="5" strokeLinejoin="round" /><rect x="20" y="27" width="8" height="11" rx="2" fill="currentColor" /></svg>
         </button>
         <div className="g-title">연아 그림 액자{arts?.length ? <small>{arts.length}</small> : null}</div>

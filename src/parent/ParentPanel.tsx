@@ -14,6 +14,7 @@ import { L, puzzleWords } from '../audio/lines';
 import { ArtPanel } from './ArtPanel';
 import { Overview } from './Overview';
 import { AppSection } from './AppSection';
+import { SaveNotice } from '../ui/SaveNotice';
 import { boxCounts, SCHEDULE } from '../engines/schedule';
 import './parent.css';
 
@@ -103,9 +104,10 @@ export function ParentPanel({ data, onSettings, onReset, onClose, sylOf, onImpor
     <div className="panel-wrap" role="dialog" aria-label="보호자 설정">
       <div className="panel scrollable">
         <header className="panel-head">
-          <h2>보호자 설정 <small>5.1차</small></h2>
+          <h2>보호자 설정 <small>6차</small></h2>
           <button type="button" className="p-btn primary" onClick={onClose}>닫기</button>
         </header>
+        <SaveNotice />
 
         <div className="seg tabs">
           <button type="button" className={tab === 'overview' ? 'on' : ''} onClick={() => setTab('overview')}>한눈에</button>

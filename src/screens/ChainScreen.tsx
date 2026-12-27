@@ -60,7 +60,7 @@ export function ChainScreen({ step, fastHints, paused, onResult, onHome, mem }: 
   const busy = useRef(false);                            // 카드가 붙는 연출 중에는 입력을 받지 않음
   const doneRef = useRef(false), firstRound = useRef(true), hintToken = useRef(0);
   const slotEl = useRef<HTMLDivElement | null>(null);
-  const active = useRef<{ id: string; x0: number; y0: number; moved: boolean; rect: DOMRect | null } | null>(null);
+  const active = useRef<{ pid: number; id: string; x0: number; y0: number; moved: boolean; rect: DOMRect | null } | null>(null);
   const stats = useRef({ start: 0, wrong: 0, wrongRow: 0, listens: 0, firstPick: undefined as boolean | undefined, stageWrong: 0, clean: 0, byHint: false });
   const { mood, flash: flashMood } = useDogMood();
   const s = CHAIN_STEPS[Math.min(step, CHAIN_STEPS.length - 1)];
@@ -79,6 +79,9 @@ export function ChainScreen({ step, fastHints, paused, onResult, onHome, mem }: 
     return kind === 'full' ? [lead, find] : kind === 'lead' ? [lead] : [find];
   };
 
+  /** 끌던 카드 놓기(카드가 화면에서 사라지면 손 뗌 신호가 오지 않으므로 판·단계가 바뀔 때도) */
+  const dropDrag = () => { active.current = null; setDrag(null); setHot(false); };
+
   /* ---------- 판 시작 ---------- */
   const newRound = useCallback(() => {
     const st = CHAIN_STEPS[Math.min(step, CHAIN_STEPS.length - 1)];
@@ -87,7 +90,7 @@ export function ChainScreen({ step, fastHints, paused, onResult, onHome, mem }: 
     doneRef.current = false; busy.current = false; hintToken.current++;
     stats.current = { start: performance.now(), wrong: 0, wrongRow: 0, listens: 0, firstPick: undefined, stageWrong: 0, clean: 0, byHint: false };
     roundRef.current = r; idxRef.current = 0;
-    setRound(r); setIdx(0); setLanded(null); setSel(null); setGuide(null); setPulse(null); setReward(false);
+    setRound(r); setIdx(0); setLanded(null); setSel(null); setGuide(null); setPulse(null); setReward(false); dropDrag();
     Voice.preload([L.chainIntro, L.together, ...r.words.map(w => w.text),
       ...r.stages.flatMap((x, i) => [L.chainLead(r.words[i].text, x.target), L.chainFind(x.target), ...x.options.map(o => o.text), ...x.options.map(o => L.chainStartsWith(o.text, spokenFirst(o)))])]);
     // 첫 판만 안내 + 끝소리 + 찾아볼까. 다음 판부터는 띠링 + "사과! 끝소리는 과!"만
@@ -171,7 +174,7 @@ export function ChainScreen({ step, fastHints, paused, onResult, onHome, mem }: 
         // 다음 칸으로: 붙은 낱말이 새 "지금 낱말"이 된다
         setTimeout(() => {
           if (roundRef.current !== r) return;
-          idxRef.current = i + 1; setIdx(i + 1); setLanded(null); busy.current = false;
+          idxRef.current = i + 1; setIdx(i + 1); setLanded(null); dropDrag(); busy.current = false;
           void V.seq(prompt(r, i + 1, 'lead'), 220);
           hints.progress();
         }, 350);
@@ -194,21 +197,22 @@ export function ChainScreen({ step, fastHints, paused, onResult, onHome, mem }: 
   const inSlot = (x: number, y: number, rc: DOMRect | null) => !!rc && x > rc.left - 40 && x < rc.right + 40 && y > rc.top - 50 && y < rc.bottom + 50;
   const onDown = (e: React.PointerEvent, w: WordEntry) => {
     if (doneRef.current || busy.current) return;
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    active.current = { id: w.id, x0: e.clientX, y0: e.clientY, moved: false, rect: slotEl.current?.getBoundingClientRect() ?? null };
+    // 한 번에 한 손가락만. 다만 isPrimary(화면에 다른 손가락이 없음)면 앞의 끌기가 끝을 못 받은 것이므로 새로 시작한다(6차)
+    if (active.current && !e.isPrimary) return;
+    try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch { /* 무시 */ }
+    active.current = { pid: e.pointerId, id: w.id, x0: e.clientX, y0: e.clientY, moved: false, rect: slotEl.current?.getBoundingClientRect() ?? null };
     hints.touch();
   };
   const onMove = (e: React.PointerEvent) => {
-    const a = active.current; if (!a) return;
+    const a = active.current; if (!a || a.pid !== e.pointerId) return;
     const dx = e.clientX - a.x0, dy = e.clientY - a.y0;
     if (!a.moved && Math.hypot(dx, dy) < 10) return;
     a.moved = true; setDrag({ id: a.id, dx, dy });
     setHot(inSlot(e.clientX, e.clientY, a.rect));
   };
   const onUp = (e: React.PointerEvent, w: WordEntry) => {
-    const a = active.current; active.current = null;
-    setDrag(null); setHot(false);
-    if (!a) return;
+    const a = active.current; if (!a || a.pid !== e.pointerId) return;
+    dropDrag();
     if (!a.moved) {
       // 누르기: 소리 듣고 고르기
       stats.current.listens++; void V.say(w.text);
@@ -248,7 +252,7 @@ export function ChainScreen({ step, fastHints, paused, onResult, onHome, mem }: 
         className={`ccard${d ? ' drag' : ''}${sel === w.id ? ' sel' : ''}${shake === w.id ? ' shake' : ''}${pulse === w.id ? ' pulse' : ''}${guide === w.id ? ' nudge' : ''}${s.cardText ? '' : ' ponly'}`}
         style={{ '--c': CARD_COLORS[(i + idx) % CARD_COLORS.length], transform: d ? `translate(${d.dx}px, ${d.dy}px)` : undefined } as React.CSSProperties}
         onPointerDown={e => onDown(e, w)} onPointerMove={onMove} onPointerUp={e => onUp(e, w)}
-        onPointerCancel={() => { active.current = null; setDrag(null); setHot(false); }}
+        onPointerCancel={e => { if (active.current?.pid === e.pointerId) dropDrag(); }}
         role="button" aria-label={`낱말 카드 ${w.text}`}>
         <img src={w.art} alt="" draggable={false} />
         {s.cardText ? <WordText text={w.text} mark={s.colorHint ? 'first' : undefined} /> : <span className="cw-speak"><Speaker /></span>}

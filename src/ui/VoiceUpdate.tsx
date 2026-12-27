@@ -25,6 +25,7 @@ export function VoiceUpdate() {
   else if (s.status === 'error') { view = 'offline'; title = '녹음을 다 받지 못했어요'; sub = `${pct}% · 눌러서 다시 받기`; }
   else if (ask) { view = 'ready'; title = '녹음을 다시 받을까요?'; sub = `한 번 더 누르면 ${mb(s.total)}MB를 새로 받아요`; }
   else if (pwa === 'update' || pwa === 'installing') { view = 'getting'; title = '새 녹음은 앱과 함께 와요'; sub = `지금 ${s.clips.toLocaleString('ko-KR')}개 · 아래에서 앱을 바꾸면 이어서 받아요`; }
+  else if (s.refreshFailed) { view = 'offline'; title = '새로 받지 못했어요'; sub = '있던 녹음은 그대로예요 · 눌러서 다시'; }
   else { view = 'latest'; title = '녹음 음성 최신이에요'; sub = `${s.clips.toLocaleString('ko-KR')}개 · ${mb(s.total)}MB · 눌러서 다시 받기`; }
 
   const onTap = () => {

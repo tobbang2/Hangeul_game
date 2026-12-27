@@ -2,7 +2,7 @@
 // 구성: backup.json(형식 버전, 저장 데이터, 작품 목록) + art/<id>.jpg + art/<id>-t.jpg
 import { makeZip, readZip } from './zip';
 import { artAll, artPut, kvSet, type ArtworkRec } from './idb';
-import { migrate, type SaveData } from './store';
+import { adoptSave, migrate, type SaveData } from './store';
 
 const FORMAT = 1;
 
@@ -40,5 +40,6 @@ export async function importBackup(file: File, sylOf: (id: string) => number): P
     n++;
   }
   await kvSet('save', save);
+  adoptSave();
   return { save, artworks: n };
 }

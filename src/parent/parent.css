@@ -8,6 +8,7 @@
 .gate .ring-bg { fill: none; stroke: #3B2A4F1f; stroke-width: 4; }
 .gate .ring { fill: none; stroke: var(--hint); stroke-width: 4; stroke-dasharray: 120; stroke-dashoffset: 120; transform: rotate(-90deg); transform-origin: 22px 22px; }
 .gate-label { pointer-events: none; }
+.gate-alert { position: absolute; top: -8px; right: -6px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--sun); border: 3px solid var(--ink); color: var(--ink); font-size: 14px; line-height: 1; pointer-events: none; }
 .gate.holding { border-color: var(--hint); background: #fff; }
 .gate.holding svg { color: var(--ink); }
 .gate .gate-tip { position: absolute; left: 0; top: calc(100% + 8px); white-space: nowrap; padding: 4px 10px; border-radius: 10px; background: #3B2A4F; color: #fff; font-size: 14px;
@@ -27,6 +28,8 @@
 .panel h2 { font-size: 24px; } .panel h2 small { font-size: 14px; color: var(--ink-soft); font-weight: 600; margin-left: 6px; }
 .panel h3 { font-size: 19px; margin: 22px 0 8px; } .panel h4 { font-size: 16px; margin: 14px 0 6px; }
 .panel section { border-bottom: 2px solid #F3EEF8; padding-bottom: 14px; }
+.panel section.p-alert { margin-top: 16px; padding: 4px 16px 14px; border: 3px solid var(--sun); border-radius: 16px; background: #FFF9E6; }
+.p-alert h3 { margin-top: 10px; }
 .p-note { color: var(--ink-soft); font-size: 15px; margin: 6px 0; }
 .p-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-height: 44px; }
 .p-row input[type=checkbox] { width: 24px; height: 24px; accent-color: var(--mint); }

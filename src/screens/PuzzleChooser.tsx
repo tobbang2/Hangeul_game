@@ -2,6 +2,7 @@
 import { useEffect, useRef } from 'react';
 import { Voice } from '../audio/voice';
 import { Sfx } from '../audio/sfx';
+import { releaseProps } from '../ui/tap';
 import { L } from '../audio/lines';
 import './sentence.css';
 
@@ -18,7 +19,7 @@ export function PuzzleChooser({ onPick, onHome }: { onPick: (m: 'word' | 'senten
   return (
     <section className="screen pchooser">
       <header className="bar">
-        <button type="button" className="toy home-btn" aria-label="집으로" onClick={() => { Sfx.pop(); Voice.stop(); onHome(); }}>
+        <button type="button" className="toy home-btn" aria-label="집으로" {...releaseProps(() => { Sfx.pop(); Voice.stop(); onHome(); })}>
           <svg viewBox="0 0 48 48" aria-hidden="true">
             <path d="M8 23 L24 9 L40 23" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
             <path d="M13 21 V38 H35 V21" fill="#FFF5E1" stroke="currentColor" strokeWidth="5" strokeLinejoin="round" />

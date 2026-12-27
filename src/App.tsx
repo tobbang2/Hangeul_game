@@ -15,7 +15,7 @@ import { Voice } from './audio/voice';
 import { Sfx, setSfxEnabled } from './audio/sfx';
 import { unlockAudio } from './audio/context';
 import { L } from './audio/lines';
-import { load, save, flush, defaultData, recordRound, GAME_OPTS, addUsage, starsToday, type SaveData, type Settings } from './storage/store';
+import { load, save, flush, defaultData, recordRound, GAME_OPTS, addUsage, starsToday, mergeSaves, adoptSave, type SaveData, type Settings } from './storage/store';
 import { setIdleScreen } from './pwa';
 import { persist } from './storage/idb';
 import type { ArtworkRec } from './storage/artworks';
@@ -35,7 +35,8 @@ export default function App() {
 
   useEffect(() => {
     Voice.init();
-    load(sylOf).then(d => { loaded.current = true; setData(d); });
+    // 저장소가 늦게 열리는 사이에 벌써 놀았으면 그 판도 합친다
+    load(sylOf).then(d => { loaded.current = true; setData(cur => mergeSaves(d, cur)); });
     const bye = () => { void flush(); };
     document.addEventListener('visibilitychange', bye);
     window.addEventListener('pagehide', bye);
@@ -109,7 +110,7 @@ export default function App() {
         onResume={a => { setResume(a); setScreen('color'); }} />}
       </SafeScreen>
       {parent && <ParentPanel data={data} sylOf={sylOf} onSettings={onSettings} onImported={d => setData(d)}
-        onReset={() => setData(d => ({ ...defaultData(), settings: d.settings }))} onClose={() => setParent(false)} />}
+        onReset={() => { adoptSave(); setData(d => ({ ...defaultData(), settings: d.settings })); }} onClose={() => setParent(false)} />}
     </>
   );
 }

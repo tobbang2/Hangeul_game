@@ -47,13 +47,16 @@ export function SentenceScreen({ step, fastHints, paused, onResult, onHome, mem 
   const placedRef = useRef<(string | undefined)[]>([]);
   useEffect(() => { roundRef.current = round; placedRef.current = placed; }, [round, placed]);
   const slotEls = useRef<(HTMLDivElement | null)[]>([]);
-  const active = useRef<{ key: string; x0: number; y0: number; moved: boolean; rects: DOMRect[] } | null>(null);
+  const active = useRef<{ pid: number; key: string; x0: number; y0: number; moved: boolean; rects: DOMRect[] } | null>(null);
   const stats = useRef({ start: 0, wrong: 0, listens: 0, firstPick: undefined as boolean | undefined, wrongRow: 0, oddSaid: false });
   const doneRef = useRef(false), firstRound = useRef(true), hintToken = useRef(0);
   const { mood, flash: flashMood } = useDogMood();
   const s = SENT_STEPS[Math.min(step, SENT_STEPS.length - 1)];
 
   const hints = useMemo(() => new HintScheduler(DEFAULT_HINTS, () => {}), []);
+
+  /** 끌던 덩어리 놓기(덩어리가 화면에서 사라지면 손 뗌 신호가 오지 않으므로 판이 바뀌거나 힌트가 대신 붙일 때도) */
+  const dropDrag = () => { active.current = null; setDrag(null); setHot(null); };
 
   /* ---------- 판 시작 ---------- */
   const newRound = useCallback(() => {
@@ -63,7 +66,7 @@ export function SentenceScreen({ step, fastHints, paused, onResult, onHome, mem 
     doneRef.current = false; hintToken.current++;
     stats.current = { start: performance.now(), wrong: 0, listens: 1, firstPick: undefined, wrongRow: 0, oddSaid: false };
     roundRef.current = r; placedRef.current = Array(sentence.size).fill(undefined);
-    setRound(r); setPlaced(Array(sentence.size).fill(undefined)); setSel(null); setGuide(null); setPulse(null); setWave(false); setReward(null);
+    setRound(r); setPlaced(Array(sentence.size).fill(undefined)); setSel(null); setGuide(null); setPulse(null); setWave(false); setReward(null); dropDrag();
     Voice.preload([sentence.text, ...r.tray.map(b => b.text), L.sentIntro, L.sentOdd]);
     // 첫 판만 안내 + 문장. 다음 판부터는 띠링 + 그림 카드가 톡 튀어나온 뒤 문장만
     const first = firstRound.current;
@@ -143,6 +146,7 @@ export function SentenceScreen({ step, fastHints, paused, onResult, onHome, mem 
       if (first && !byHint) stats.current.firstPick = true;
       const next = [...cur]; next[slot] = key;
       placedRef.current = next; setPlaced(next);
+      if (active.current?.key === key) dropDrag();
       Sfx.snap(); stats.current.wrongRow = 0; setGuide(null); setSel(null);
       hintToken.current++; setPulse(null); hints.progress();
       void V.say(b.text);
@@ -161,12 +165,14 @@ export function SentenceScreen({ step, fastHints, paused, onResult, onHome, mem 
   const slotAt = (x: number, y: number, rects: DOMRect[]) => rects.findIndex(rc => rc && x > rc.left - 20 && x < rc.right + 20 && y > rc.top - 30 && y < rc.bottom + 30);
   const onDown = (e: React.PointerEvent, b: TrayBlock) => {
     if (doneRef.current) return;
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    active.current = { key: b.key, x0: e.clientX, y0: e.clientY, moved: false, rects: slotEls.current.map(el => el?.getBoundingClientRect() as DOMRect) };
+    // 한 번에 한 손가락만. 다만 isPrimary(화면에 다른 손가락이 없음)면 앞의 끌기가 끝을 못 받은 것이므로 새로 시작한다(6차)
+    if (active.current && !e.isPrimary) return;
+    try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch { /* 무시 */ }
+    active.current = { pid: e.pointerId, key: b.key, x0: e.clientX, y0: e.clientY, moved: false, rects: slotEls.current.map(el => el?.getBoundingClientRect() as DOMRect) };
     hints.touch();
   };
   const onMove = (e: React.PointerEvent) => {
-    const a = active.current; if (!a) return;
+    const a = active.current; if (!a || a.pid !== e.pointerId) return;
     const dx = e.clientX - a.x0, dy = e.clientY - a.y0;
     if (!a.moved && Math.hypot(dx, dy) < 10) return;
     a.moved = true; setDrag({ key: a.key, dx, dy });
@@ -174,9 +180,8 @@ export function SentenceScreen({ step, fastHints, paused, onResult, onHome, mem 
     setHot(i >= 0 && placedRef.current[i] === undefined ? i : null);
   };
   const onUp = (e: React.PointerEvent, b: TrayBlock) => {
-    const a = active.current; active.current = null;
-    setDrag(null); setHot(null);
-    if (!a) return;
+    const a = active.current; if (!a || a.pid !== e.pointerId) return;
+    dropDrag();
     if (!a.moved) {
       // 누르기: 소리 듣고 고르기
       stats.current.listens++; void V.say(b.text);
@@ -221,7 +226,7 @@ export function SentenceScreen({ step, fastHints, paused, onResult, onHome, mem 
         onPointerDown={inSlot ? undefined : e => onDown(e, b)}
         onPointerMove={inSlot ? undefined : onMove}
         onPointerUp={inSlot ? undefined : e => onUp(e, b)}
-        onPointerCancel={inSlot ? undefined : () => { active.current = null; setDrag(null); setHot(null); }}
+        onPointerCancel={inSlot ? undefined : e => { if (active.current?.pid === e.pointerId) dropDrag(); }}
         aria-label={b.text}>
         {s.pictures && art && <img src={art} alt="" draggable={false} />}
         {!s.pictures && <span className="sb-speak"><Speaker /></span>}

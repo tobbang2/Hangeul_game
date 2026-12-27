@@ -1,5 +1,5 @@
 /* 연아의 한글 놀이집 서비스 워커(5차). 빌드 때 scripts/vite-pwa.ts가 아래 VERSION·FILES 자리를 채운다.
- * - 설치: 앱 파일·글꼴을 기기에 저장. 녹음 묶음(약 26MB)은 앱이 시작 화면에서 진행 상황을 보여 주며
+ * - 설치: 앱 파일·글꼴을 기기에 저장. 녹음 묶음(약 120MB)은 앱이 시작 화면에서 진행 상황을 보여 주며
  *   'hangul-voice-<녹음 버전>' 캐시에 따로 받는다(5.1차). 그 캐시는 여기서 지우지 않는다.
  * - 새 버전: 뒤에서 내려받아 "대기"만 한다. 놀이 중에는 절대 바꾸지 않고,
  *   앱이 시작 화면에 있을 때 또는 보호자 화면의 "지금 적용"에서 SKIP_WAITING을 보내야 바뀐다.
@@ -46,6 +46,11 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  // 녹음 '다시 받기'(앱이 cache: 'reload'로 부름): 저장된 것을 주지 않고 꼭 인터넷에서(6차)
+  if (req.cache === 'reload' && /\/audio\/pack-[^/]*\.mp3$/.test(url.pathname)) {
+    e.respondWith(fetch(req).catch(() => new Response('', { status: 504 })));
+    return;
+  }
   e.respondWith((async () => {
     const c = await caches.open(CACHE);
     if (req.mode === 'navigate') return (await c.match('./index.html', { ignoreVary: true })) || (await c.match('./', { ignoreVary: true })) || fetch(req);

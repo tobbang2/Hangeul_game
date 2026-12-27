@@ -12,6 +12,8 @@ import { WORDS, type WordEntry } from '../content/words';
 import { NAME_ITEM } from '../content/special';
 import { ColoringEngine, FONT, type Stroke } from '../engines/coloring/engine';
 import { createDeck } from '../engines/puzzle/round';
+import { releaseProps } from '../ui/tap';
+import { reportSaveFail } from '../storage/health';
 import { saveArtwork, type ArtworkRec } from '../storage/artworks';
 import { Reward } from '../reward/Reward';
 import { TraceBoard } from './TraceBoard';
@@ -154,7 +156,7 @@ export function ColoringScreen({ resume, onHome }: Props) {
     try {
       const rec = await saveArtwork({ id: state.current.artId, wordId: w.id, text: w.text, image: e.snapshot(1600), thumb: e.snapshot(360), strokes: e.strokes, canvas: { W: e.W, H: e.H, ver: e.layoutVer } });
       state.current.artId = rec.id;
-    } catch { /* 저장 실패해도 축하는 한다 */ }
+    } catch (err) { reportSaveFail('art', err, { kept: false, what: w.text }); }   // 축하는 그대로 하고, 보호자에게만 알린다
     setTimeout(() => setReward(true), 700);
   }, [hold]);
 
@@ -273,7 +275,7 @@ export function ColoringScreen({ resume, onHome }: Props) {
   return (
     <section className="screen play coloring" style={{ '--cur': cur } as React.CSSProperties}>
       <header className="bar game-bar">
-        <button type="button" className="toy home-btn" aria-label="집으로" onClick={() => { Sfx.pop(); Voice.stop(); onHome(); }}>
+        <button type="button" className="toy home-btn" aria-label="집으로" {...releaseProps(() => { Sfx.pop(); Voice.stop(); onHome(); })}>
           <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 23 L24 9 L40 23" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" /><path d="M13 21 V38 H35 V21" fill="#FFF5E1" stroke="currentColor" strokeWidth="5" strokeLinejoin="round" /><rect x="20" y="27" width="8" height="11" rx="2" fill="currentColor" /></svg>
         </button>
         {word && (
@@ -299,7 +301,7 @@ export function ColoringScreen({ resume, onHome }: Props) {
           <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 16 H36 L33 40 H15 Z" fill="#FFE3E0" stroke="currentColor" strokeWidth="4.5" strokeLinejoin="round" /><path d="M9 16 H39 M19 16 V10 H29 V16" fill="none" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </button>
         </>}
-        <button type="button" className="toy skip" aria-label="다른 낱말" onClick={() => { if (state.current.done) return; Sfx.pop(); Voice.stop(); start(); }}>
+        <button type="button" className="toy skip" aria-label="다른 낱말" {...releaseProps(() => { if (state.current.done) return; Sfx.pop(); Voice.stop(); start(); })}>
           <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 10 L34 24 L14 38 Z" fill="currentColor" stroke="currentColor" strokeWidth="6" strokeLinejoin="round" /><rect x="36" y="10" width="6" height="28" rx="3" fill="currentColor" /></svg>
         </button>
       </header>

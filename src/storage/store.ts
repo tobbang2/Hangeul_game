@@ -1,5 +1,5 @@
 // 저장소: 설정과 게임별 난이도·기록. 3차부터 IndexedDB(kv 'save')에 저장하고,
-// 1·2차의 localStorage 데이터는 처음 한 번 읽어서 옮긴다. IndexedDB를 못 쓰면 localStorage로 계속한다.
+// 1·2차의 localStorage 데이터는 처음 한 번 읽어서 옮긴다. IndexedDB를 못 쓰면 localStorage에 맡겨 두고 다음에 합친다(6차).
 // schema 버전을 두고, 옛 버전은 읽을 때 새 버전으로 옮긴다(업데이트 후에도 기록 유지).
 import { newAdaptive, isSmooth, isStruggle, type AdaptiveState, type RoundResult } from '../engines/adaptive';
 import { INITIAL_STEP as PUZZLE_START, STEPS, puzzleSmoothTime } from '../engines/puzzle/difficulty';
@@ -7,6 +7,7 @@ import { MATCH_INITIAL_STEP, MATCH_STEPS, matchSmoothTime } from '../engines/mat
 import { SENT_INITIAL_STEP, SENT_STEPS, sentenceSmoothTime } from '../engines/sentence/difficulty';
 import { CHAIN_INITIAL_STEP, CHAIN_STEPS, chainSmoothTime } from '../engines/chain/difficulty';
 import { kvGet, kvSet } from './idb';
+import { reportSaveFail, saveRecovered } from './health';
 import { recordWord, outcomeOf, type Memory } from '../engines/schedule';
 
 export type GameId = 'puzzle' | 'match' | 'sentence' | 'chain';
@@ -63,7 +64,8 @@ export function recordRound(mem: Memory, r: RoundResult): Memory {
   return r.items.reduce((m, id) => recordWord(m, id, out, r.at), mem);
 }
 
-const KEY = 'hangul-play/v1';   // 키는 그대로 두고 schema로 버전을 구분한다
+const KEY = 'hangul-play/v1';   // 1·2차 저장(그리고 6차 전에 IndexedDB 저장이 실패했을 때 남긴 것)
+const RESCUE_KEY = 'hangul-play/rescue';   // 6차: IndexedDB에 못 쓴 저장을 잠시 맡아 두는 곳
 
 export const defaultData = (): SaveData => ({
   schema: 4,
@@ -123,34 +125,86 @@ export function migrate(raw: unknown, sylOf: (id: string) => number): SaveData {
   return def;
 }
 
-/** 저장된 데이터 읽기: IndexedDB → (없으면) 옛 localStorage → 기본값 */
-export async function load(sylOf: (id: string) => number): Promise<SaveData> {
-  try {
-    const v = await kvGet<unknown>('save');
-    if (v) return migrate(v, sylOf);
-  } catch { /* IndexedDB를 못 쓰면 아래 localStorage로 */ }
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (raw) {
-      const d = migrate(JSON.parse(raw), sylOf);
-      try { await kvSet('save', d); localStorage.removeItem(KEY); } catch { /* 옮기기 실패: localStorage 유지 */ }
-      return d;
-    }
-  } catch { /* 무시 */ }
-  return defaultData();
+/* ---------- 읽기·쓰기 ---------- */
+/**
+ * 두 저장을 합친다: 설정·난이도는 main, 놀이 판은 양쪽 모두(같은 판은 한 번만), 놀이 시간은 날마다 큰 쪽.
+ * 여러 번 합쳐도 결과가 같다(합치는 도중 앱이 꺼져도 안전).
+ */
+export function mergeSaves(main: SaveData, other: SaveData): SaveData {
+  const games = { ...main.games }, words = { ...main.words };
+  for (const g of Object.keys(games) as GameId[]) {
+    const have = new Set(games[g].history.map(h => h.at));
+    const extra = other.games[g].history.filter(h => !have.has(h.at)).sort((a, b) => a.at - b.at);
+    if (!extra.length) continue;
+    games[g] = { ...games[g], history: [...games[g].history, ...extra].sort((a, b) => a.at - b.at).slice(-300) };
+    // 낱말 기억은 그 뒤에 더 나중 기록이 없는 낱말만 고친다
+    for (const r of extra) words[g] = recordRound(words[g], { ...r, items: r.items.filter(id => (words[g][id]?.last ?? 0) < r.at) });
+  }
+  const usage = { ...main.usage };
+  for (const [day, ms] of Object.entries(other.usage)) usage[day] = Math.max(usage[day] ?? 0, ms);
+  return { ...main, games, words, usage };
 }
+
+/** full: 기존 기록까지 다 들어 있는가(아니면 IndexedDB의 기록에 합쳐야 한다) */
+interface Rescue { full: boolean; data: SaveData }
+const readLocal = <T>(key: string, f: (v: unknown) => T): T | null => {
+  try { const raw = localStorage.getItem(key); return raw ? f(JSON.parse(raw)) : null; } catch { return null; }
+};
+const clearLocal = () => { try { localStorage.removeItem(RESCUE_KEY); localStorage.removeItem(KEY); } catch { /* 무시 */ } };
+
+/** 지금 앱이 든 데이터가 기기에 있던 기록을 모두 담고 있는가. 아니면 IndexedDB를 덮어쓰지 않는다. */
+let full = false;
+const RETRY_MS = [0, 500];
+
+/**
+ * 저장된 데이터 읽기: IndexedDB → (없으면) localStorage → 기본값.
+ * '기록이 없음'과 '읽지 못함'을 구분한다. 읽지 못했으면 이번에는 임시 저장소에만 쓰고, 다음에 읽힐 때 합친다
+ * (예전에는 한 번만 못 읽어도 빈 기본값으로 덮어썼다: 6차).
+ */
+export async function load(sylOf: (id: string) => number): Promise<SaveData> {
+  let main: SaveData | null = null, ok = false, err: unknown;
+  for (const ms of RETRY_MS) {
+    if (ms) await new Promise(r => setTimeout(r, ms));
+    try { const v = await kvGet<unknown>('save'); main = v ? migrate(v, sylOf) : null; ok = true; break; } catch (e) { err = e; }
+  }
+  const rescue = readLocal<Rescue>(RESCUE_KEY, v => { const r = v as Rescue; return { full: !!r.full, data: migrate(r.data, sylOf) }; });
+  const old = readLocal(KEY, v => migrate(v, sylOf));
+  if (!ok) {
+    full = rescue?.full ?? false;
+    reportSaveFail('save', err, { kept: true });
+    return rescue?.data ?? old ?? defaultData();
+  }
+  full = true;
+  let d = main && rescue && !rescue.full ? mergeSaves(main, rescue.data) : rescue?.data ?? main;
+  if (old) d = d ? mergeSaves(d, old) : old;
+  if (rescue || old) { try { await kvSet('save', d); clearLocal(); } catch { /* 옮기기 실패: 임시 저장소에 그대로 둔다 */ } }
+  saveRecovered();
+  return d ?? defaultData();
+}
+
+/** 지금 데이터가 기준이 된다(백업 불러오기·기록 지우기): 이후 저장은 기존 기록을 바꾼다 */
+export function adoptSave() { full = true; clearLocal(); }
 
 let timer: ReturnType<typeof setTimeout> | undefined;
 let pending: SaveData | null = null;
-/** 저장(0.3초 모아서). 실패해도 놀이는 계속하고, localStorage에 대신 남긴다. */
+let writing: Promise<void> = Promise.resolve();
+/** 저장(0.3초 모아서). 실패해도 놀이는 계속하고, 임시 저장소(localStorage)에 남겨 다음에 열 때 되살린다. */
 export function save(d: SaveData) {
   pending = d;
   clearTimeout(timer);
   timer = setTimeout(flush, 300);
 }
-export async function flush() {
+export function flush(): Promise<void> {
   const d = pending; pending = null;
-  if (!d) return;
-  try { await kvSet('save', d); }
-  catch { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch { /* 저장 공간 없음 */ } }
+  if (d) writing = writing.then(() => write(d));   // 차례대로: 늦게 실패한 옛 저장이 새 저장을 덮지 않게
+  return writing;
+}
+async function write(d: SaveData) {
+  let err: unknown;
+  if (full) {
+    try { await kvSet('save', d); clearLocal(); saveRecovered(); return; } catch (e) { err = e; }
+  }
+  let kept = true;
+  try { localStorage.setItem(RESCUE_KEY, JSON.stringify({ full, data: d } satisfies Rescue)); } catch (e) { kept = false; err ??= e; }
+  reportSaveFail('save', err, { kept });
 }
