@@ -46,20 +46,15 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  // 녹음 '다시 받기'(앱이 cache: 'reload'로 부름): 저장된 것을 주지 않고 꼭 인터넷에서(6차)
-  if (req.cache === 'reload' && /\/audio\/pack-[^/]*\.mp3$/.test(url.pathname)) {
-    e.respondWith(fetch(req).catch(() => new Response('', { status: 504 })));
-    return;
-  }
+  // 녹음 묶음은 건드리지 않고 그대로 인터넷으로 보낸다. 앱이 저장소에서 먼저 찾아보고 없을 때만 부르기 때문이다.
+  // 여기서 저장된 것을 찾아 주면 옛 버전 녹음이 나와, 업데이트 뒤 새 녹음을 영영 못 받는다(2026-12-28).
+  if (/\/audio\/pack-[^/]*\.mp3$/.test(url.pathname)) return;
   e.respondWith((async () => {
     const c = await caches.open(CACHE);
     if (req.mode === 'navigate') return (await c.match('./index.html', { ignoreVary: true })) || (await c.match('./', { ignoreVary: true })) || fetch(req);
     // ignoreVary: 서버가 'Vary: Origin'을 붙이면 모듈 스크립트(요청에 Origin 있음)가 저장한 것과 안 맞아 오프라인에서 못 찾는다(5차 시험에서 확인)
     const hit = await c.match(req, { ignoreSearch: true, ignoreVary: true });
     if (hit) return hit;
-    // 녹음 묶음 등 앱이 따로 저장한 파일(다른 캐시)
-    const other = await caches.match(req, { ignoreSearch: true, ignoreVary: true });
-    if (other) return other;
     try { return await fetch(req); } catch { return new Response('', { status: 504 }); }
   })());
 });
